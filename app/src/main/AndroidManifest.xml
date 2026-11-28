@@ -23,6 +23,17 @@
 
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Campsite QR codes: gambit://campsite/{campsiteId} (US 02.02.01) -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <data
+                    android:scheme="gambit"
+                    android:host="campsite" />
+            </intent-filter>
         </activity>
     </application>
 
