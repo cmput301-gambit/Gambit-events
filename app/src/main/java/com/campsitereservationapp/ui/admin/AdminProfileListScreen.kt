@@ -80,18 +80,8 @@ fun AdminProfileListScreen(
         Text("User List", fontSize = 36.sp, fontWeight = FontWeight.Medium)
         Spacer(modifier = Modifier.height(8.dp))
 
-
-        Text(
-            text = "Back",
-            modifier = Modifier.clickable { navController.popBackStack() }
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        Text(
-            text = "Profiles",
-            style = MaterialTheme.typography.headlineMedium
-        )
+        FilterCheckbox("Entrants", state.showEntrants, viewModel::onShowEntrantsChange)
+        FilterCheckbox("Campsite Owners", state.showOwners, viewModel::onShowOwnersChange)
 
         Spacer(modifier = Modifier.height(16.dp))
 
