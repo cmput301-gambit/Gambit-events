@@ -22,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
@@ -42,6 +43,13 @@ import com.campsitereservationapp.model.User
  * @param navController navigation controller used for screen transitions
  * @param viewModel view model managing the live profile list and removals
  */
+
+private val Cream = Color(0xFFEDE6DA)
+private val CardGrey = Color(0xFFC8C8C8)
+private val Green = Color(0xFF55713D)
+private val Blue = Color(0xFFA0C4E8)
+private val Red = Color(0xFFD94040)
+
 @Composable
 fun AdminProfileListScreen(
     navController: NavController,
