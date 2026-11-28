@@ -40,6 +40,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.ui.Alignment
+import com.google.firebase.firestore.core.ViewChange
 
 
 /**
@@ -169,7 +173,19 @@ fun AdminProfileListScreen(
  */
 
 @Composable
-
+private fun FilterCheckbox(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        modifier = Modifier.clickable {onChange(!checked)},
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Checkbox(
+            checked = checked,
+            onCheckedChange = onChange,
+            colors = CheckboxDefaults.colors(checkedColor = Green),
+        )
+        Text(label, fontSize = 14.sp)
+    }
+}
 
 /**
  * Card showing one profile with admin controls.
