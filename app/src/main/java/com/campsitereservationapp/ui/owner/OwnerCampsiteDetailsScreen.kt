@@ -1,6 +1,16 @@
 package com.campsitereservationapp.ui.owner
 
+import android.content.Intent
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalContext
+import com.campsitereservationapp.model.CampsiteQr
+import com.campsitereservationapp.ui.components.toImageBitmap
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -33,7 +43,8 @@ import com.campsitereservationapp.ui.campsite.CampsiteDetailsViewModel
  * offering quick navigation placeholders for lottery management and viewing booked dates.
  *
  * **Design rationale:** displays owner view badge, complete property details, and
- * owner action buttons ("View Booked Dates", "Edit Lottery", "View Reservations", "Message Guests").
+ * owner action buttons ("View Booked Dates", "Edit Lottery", "View Reservations", "Message Guests",
+ * and "Show QR Code" for the campsite's owner, US 02.02.01).
  *
  * **Outstanding issues:** "Edit Lottery" and "View Reservations" actions are placeholders for lottery/reservation stories.
  *
@@ -159,5 +170,77 @@ fun OwnerCampsiteDetailsScreen(
         ) {
             Text("Message Guests")
         }
+
+        // Owner shares a QR code that opens this campsite (US 02.02.01).
+        if (state.isViewerOwner) {
+            var showQr by remember { mutableStateOf(false) }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            OutlinedButton(
+                onClick = { showQr = true },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Show QR Code")
+            }
+
+            if (showQr) {
+                CampsiteQrDialog(
+                    campsiteId = state.viewedCampsite.id,
+                    campsiteName = state.viewedCampsite.name,
+                    onDismiss = { showQr = false }
+                )
+            }
+        }
     }
+}
+
+/**
+ * Popup showing a campsite's QR code and link, with a Share button (US 02.02.01).
+ *
+ * @param campsiteId ID of the campsite the QR code opens
+ * @param campsiteName name shown above the QR code
+ * @param onDismiss called when the popup is closed
+ */
+@Composable
+private fun CampsiteQrDialog(
+    campsiteId: String,
+    campsiteName: String,
+    onDismiss: () -> Unit
+) {
+    val context = LocalContext.current
+    val link = remember(campsiteId) { CampsiteQr.linkFor(campsiteId) }
+    val qr = remember(link) { CampsiteQr.encode(link).toImageBitmap() }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(campsiteName) },
+        text = {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Image(
+                    bitmap = qr,
+                    contentDescription = "QR code for $campsiteName",
+                    modifier = Modifier.size(240.dp)
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(link, style = MaterialTheme.typography.bodySmall)
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                val send = Intent(Intent.ACTION_SEND)
+                    .setType("text/plain")
+                    .putExtra(Intent.EXTRA_SUBJECT, campsiteName)
+                    .putExtra(Intent.EXTRA_TEXT, link)
+                context.startActivity(Intent.createChooser(send, "Share campsite"))
+            }) {
+                Text("Share")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Close")
+            }
+        }
+    )
 }

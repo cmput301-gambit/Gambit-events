@@ -9,6 +9,8 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import androidx.navigation.navDeepLink
+import com.campsitereservationapp.model.CampsiteQr
 import com.campsitereservationapp.ui.admin.AdminBrowseCampsitesScreen
 import com.campsitereservationapp.ui.admin.AdminCampsiteListScreen
 import com.campsitereservationapp.ui.admin.AdminHomeScreen
@@ -113,7 +115,11 @@ fun CampsiteAppEntry(){
         composable("EntrantCampsiteSearch") { CampsiteListScreen(navController) }
         composable(
             route = "EntrantCampsiteDetails/{campsiteId}",
-            arguments = listOf(navArgument("campsiteId"){ type = NavType.StringType})
+            arguments = listOf(navArgument("campsiteId"){ type = NavType.StringType}),
+            // Scanning a campsite QR code opens this screen (US 02.02.01)
+            deepLinks = listOf(navDeepLink {
+                uriPattern = "${CampsiteQr.SCHEME}://${CampsiteQr.HOST}/{campsiteId}"
+            })
         ) { backStackEntry ->
             Log.d("CampsiteAppEntry", "Requesting Details screen with id='${backStackEntry.arguments?.getString("campsiteId")}'")
             val campId = backStackEntry.arguments?.getString("campsiteId") ?: return@composable

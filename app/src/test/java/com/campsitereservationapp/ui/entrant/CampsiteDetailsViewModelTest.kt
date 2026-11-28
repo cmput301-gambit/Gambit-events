@@ -164,6 +164,61 @@ class CampsiteDetailsViewModelTest {
 
     }
 
+    // US 02.02.01: only the campsite's owner sees the QR code button.
+    @Test
+    fun isViewerOwner_trueForOwner() = runTest {
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.uiState.collect {  }
+        }
+        repository.add(Campsite(id = "camp-owned", ownerId = "entrant-user", name = "Mine"))
+
+        viewModel.updateViewedCampSiteId("camp-owned")
+        advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.isViewerOwner)
+        assertFalse(viewModel.uiState.value.notFound)
+    }
+
+    @Test
+    fun isViewerOwner_falseForOtherUser() = runTest {
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.uiState.collect {  }
+        }
+        repository.add(Campsite(id = "camp-theirs", ownerId = "someone-else", name = "Theirs"))
+
+        viewModel.updateViewedCampSiteId("camp-theirs")
+        advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.isViewerOwner)
+        assertFalse(viewModel.uiState.value.notFound)
+    }
+
+    // US 02.02.01: a QR code for a deleted campsite shows "not found" instead of crashing.
+    @Test
+    fun missingCampsite_isNotFoundAndNotOwned() = runTest {
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.uiState.collect {  }
+        }
+
+        viewModel.updateViewedCampSiteId("no-such-campsite")
+        advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.notFound)
+        assertFalse(viewModel.uiState.value.isViewerOwner)
+        assertEquals(CampsiteDetailsMainButtonState.UNAVAILABLE, viewModel.uiState.value.mainButtonState)
+    }
+
+    @Test
+    fun blankCampsiteId_isNotNotFound() = runTest {
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.uiState.collect {  }
+        }
+        advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.notFound)
+        assertFalse(viewModel.uiState.value.isViewerOwner)
+    }
+
     @Test
     fun rateWithReview_savesTrimmedReview_andShowsItAsMine() = runTest {
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }

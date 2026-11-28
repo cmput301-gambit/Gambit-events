@@ -100,6 +100,15 @@ fun CampsiteDetailsScreen(
         )
         Spacer(modifier = Modifier.padding(vertical = 8.dp))
 
+        // Shown when a link or QR code points at a campsite that no longer exists (US 02.02.01)
+        if (state.notFound) {
+            Text(
+                text = "Campsite not found. It may have been removed.",
+                color = MaterialTheme.colorScheme.error
+            )
+            Spacer(modifier = Modifier.padding(vertical = 4.dp))
+        }
+
         // Admin Tag (US 03.04.01)
         if (isAdmin) {
             Text(

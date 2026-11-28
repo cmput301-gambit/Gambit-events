@@ -35,6 +35,9 @@ import kotlin.coroutines.cancellation.CancellationException
  * @property ratingCount how many campers have rated the viewed campsite
  * @property reviews the written reviews for the viewed campsite, plus the user's own rating
  * even without text so they can delete it; the user's own comes first (US 01.13.02)
+ * @property isViewerOwner true if the current user owns the viewed campsite (US 02.02.01)
+ * @property notFound true if an ID was given but no campsite exists for it, e.g. a deleted
+ * campsite opened from a QR code (US 02.02.01)
  */
 data class CampsiteDetailsUiState(
     val mainButtonState: CampsiteDetailsMainButtonState = CampsiteDetailsMainButtonState.JOIN,
@@ -45,6 +48,8 @@ data class CampsiteDetailsUiState(
     val hasGivenRating: Boolean = false,
     val ratingCount: Int = 0,
     val reviews: List<CampsiteReview> = emptyList(),
+    val isViewerOwner: Boolean = false,
+    val notFound: Boolean = false,
 )
 
 /**
@@ -154,17 +159,20 @@ class CampsiteDetailsViewModel(
             popupState,
         ) { lotteries, newButtonState, campsiteId, ratingInfo ->
             //Log.d("CampsiteDetails", "Fetching campsite with id='$campsiteId'")
+            val found = if (campsiteId.isBlank()) null else campsiteRepository.get(campsiteId)
+            val campsite = found ?: Campsite() //Returns an empty campsite if no campsite is found.
             // Turn raw data into exactly what the screen needs to draw.
             CampsiteDetailsUiState(
                 newButtonState,
                 campsiteId,
-                viewedCampsite = if (campsiteId.isBlank()) Campsite()
-                else campsiteRepository.get(campsiteId) ?: Campsite(), //Returns an empty campsite if no campsite is found.
+                viewedCampsite = campsite,
                 viewedCampsiteScore = ratingInfo.score,
                 giveRatingPopupOpen = ratingInfo.popupOpen,
                 hasGivenRating = ratingInfo.hasRated,
                 ratingCount = ratingInfo.count,
                 reviews = ratingInfo.reviews,
+                isViewerOwner = campsite.ownerId.isNotBlank() && campsite.ownerId == currentEntrantId,
+                notFound = campsiteId.isNotBlank() && found == null,
                 )
         }
             // stateIn() turns the stream into a StateFlow the screen can read.
