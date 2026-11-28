@@ -3,13 +3,16 @@ package com.campsitereservationapp.ui.admin
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -40,10 +43,16 @@ import androidx.compose.material3.Icon
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextOverflow
 import com.google.firebase.firestore.core.ViewChange
+import java.nio.file.WatchEvent
 
 
 /**
@@ -112,7 +121,7 @@ fun AdminProfileListScreen(
                     ProfileTile(
                         user = user,
                         showRemove = user.id != state.currentUserId,
-                        onRemove = {
+                        onRemoval = {
                             if (user.isOwner) viewModel.requestOwnerRemoval(user)
                             else viewModel.requestProfileRemoval(user)
                         },
@@ -187,66 +196,57 @@ private fun FilterCheckbox(label: String, checked: Boolean, onChange: (Boolean) 
     }
 }
 
-/**
- * Card showing one profile with admin controls.
- *
- * @param user the profile to display
- * @param isCurrentUser true for the admin's own card, which has no Remove buttons
- * @param onRemoveProfile callback when "Remove profile" is clicked
- * @param onRemoveOwner callback when "Remove as owner" is clicked
- */
 @Composable
-private fun AdminProfileCard(
-    user: User,
-    isCurrentUser: Boolean,
-    onRemoveProfile: () -> Unit,
-    onRemoveOwner: () -> Unit,
-) {
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(16.dp)) {
+private fun ProfileTile(user: User, showRemove: Boolean, onRemoval: () -> Unit) {
+    val isOwner = user.isOwner
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .aspectRatio(0.85f)
+            .clip(RoundedCornerShape(28.dp))
+            .background(CardGrey)
+    ) {
+        Column(
+            modifier = Modifier
+                .align(Alignment.Center)
+                .padding(horizontal = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Icon(
+                Icons.Filled.Person,
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier
+                    .size(68.dp)
+                    .clip(CircleShape)
+                    .background(if (isOwner) Blue else Green)
+                    .padding(10.dp)
+            )
+            Spacer(Modifier.height(8.dp))
             Text(
-                text = AdminProfileListViewModel.displayName(user) + if (isCurrentUser) " (you)" else "",
-                style = MaterialTheme.typography.titleMedium
+                AdminProfileListViewModel.displayName(user),
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
-
-            val roles = listOfNotNull(
-                "Entrant".takeIf { user.isEntrant },
-                "Owner".takeIf { user.isOwner },
-                "Admin".takeIf { user.isAdmin },
-            )
-            Text(
-                text = "Roles: " + roles.ifEmpty { listOf("None") }.joinToString(", "),
-                style = MaterialTheme.typography.bodyMedium
-            )
-
-            if (user.email.isNotBlank()) {
-                Text(text = user.email, style = MaterialTheme.typography.bodySmall)
-            }
-
-            if (!isCurrentUser) {
-                Spacer(modifier = Modifier.height(12.dp))
-
-                Row(modifier = Modifier.fillMaxWidth()) {
-                    if (user.isOwner) {
-                        OutlinedButton(
-                            onClick = onRemoveOwner,
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text("Remove as owner")
-                        }
-
-                        Spacer(modifier = Modifier.width(8.dp))
-                    }
-
-                    Button(
-                        onClick = onRemoveProfile,
-                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Text("Remove profile")
-                    }
-                }
+            Text(if (isOwner) "Campsite Owner" else "Camper", fontSize = 14.sp)
+        }
+        if (showRemove) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(10.dp)
+                    .size(32.dp)
+                    .clip(CircleShape)
+                    .background(Red)
+                    .clickable(onClick = onRemoval)
+            ) {
+                Text("X", color = Color.White, fontSize = 14.sp)
             }
         }
     }
 }
+
+
