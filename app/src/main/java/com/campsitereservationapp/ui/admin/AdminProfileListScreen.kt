@@ -2,7 +2,9 @@ package com.campsitereservationapp.ui.admin
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -10,6 +12,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -35,6 +39,8 @@ import com.campsitereservationapp.model.User
 import androidx.compose.material3.Icon
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.lazy.grid.items
+
 
 /**
  * Screen listing every profile for admin management (US 03.02.01, 03.07.01).
@@ -92,14 +98,23 @@ fun AdminProfileListScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         } else {
-            state.users.forEach { user ->
-                AdminProfileCard(
-                    user = user,
-                    isCurrentUser = user.id == state.currentUserId,
-                    onRemoveProfile = { viewModel.requestProfileRemoval(user) },
-                    onRemoveOwner = { viewModel.requestOwnerRemoval(user) },
-                )
-                Spacer(modifier = Modifier.height(12.dp))
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(2),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+                contentPadding = PaddingValues(bottom = 24.dp),
+            ) {
+                items(state.users, key = {it.id}) { user ->
+                    ProfileTile(
+                        user = user,
+                        showRemove = user.id != state.currentUserId,
+                        onRemove = {
+                            if (user.isOwner) viewModel.requestOwnerRemoval(user)
+                            else viewModel.requestProfileRemoval(user)
+                        },
+                    )
+
+                }
             }
         }
     }
@@ -144,6 +159,17 @@ fun AdminProfileListScreen(
         )
     }
 }
+
+/**
+ * Labelled checkbox to show or hide a type of profile
+ *
+ * @param label
+ * @param checked
+ * @param onChange
+ */
+
+@Composable
+
 
 /**
  * Card showing one profile with admin controls.
