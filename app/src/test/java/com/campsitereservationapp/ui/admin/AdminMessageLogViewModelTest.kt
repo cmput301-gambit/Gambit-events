@@ -2,6 +2,7 @@ package com.campsitereservationapp.ui.admin
 
 import com.campsitereservationapp.data.CampsiteRepository
 import com.campsitereservationapp.data.MessageRepository
+import com.campsitereservationapp.data.ImageRepository
 import com.campsitereservationapp.data.MockDataSource
 import com.campsitereservationapp.data.ReservationRepository
 import com.campsitereservationapp.data.UserRepository
@@ -9,6 +10,8 @@ import com.campsitereservationapp.model.Campsite
 import com.campsitereservationapp.model.CampsiteOwner
 import com.campsitereservationapp.model.DateRange
 import com.campsitereservationapp.model.Entrant
+import com.campsitereservationapp.model.Image
+import com.campsitereservationapp.model.ImageKind
 import com.campsitereservationapp.model.Message
 import com.campsitereservationapp.model.Reservation
 import com.campsitereservationapp.model.User
@@ -89,15 +92,21 @@ class AdminMessageLogViewModelTest {
             MockDataSource(listOf(bobbyToPriya, jillToNoah, priyaReply, orphanMessage))
         )
         val userRepository = UserRepository(MockDataSource(listOf(
-            User("entrant-priya", name = "Priya Patel", entrant = Entrant("entrant-priya")),
+            User(
+                "entrant-priya", name = "Priya Patel", profileImageId = "image-priya-face",
+                entrant = Entrant("entrant-priya"),
+            ),
             User("entrant-noah", name = "Noah Walters", entrant = Entrant("entrant-noah")),
             User("owner-bobby", name = "Bobby Singh", owner = CampsiteOwner("owner-bobby")),
             User("owner-jill", name = "Jill Chen", owner = CampsiteOwner("owner-jill")),
         )))
         val reservationRepository = ReservationRepository(MockDataSource(listOf(priyaAtPine, noahAtAspen)))
         val campsiteRepository = CampsiteRepository(MockDataSource(listOf(pineRidge, aspenHollow)))
+        val imageRepository = ImageRepository(MockDataSource(listOf(
+            Image("image-priya-face", "entrant-priya", ImageKind.PROFILE, "entrant-priya", PRIYA_FACE),
+        )))
         viewModel = AdminMessageLogViewModel(
-            messageRepository, userRepository, reservationRepository, campsiteRepository,
+            messageRepository, userRepository, reservationRepository, campsiteRepository, imageRepository,
         )
     }
 
@@ -175,5 +184,19 @@ class AdminMessageLogViewModelTest {
 
         assertEquals(newMessage.id, ids().first())
         assertEquals(4, viewModel.uiState.value.messages.size)
+    }
+
+    @Test
+    fun eachRowShowsProfilePictures_whenTheUserHasOne() = runTest {
+        startCollecting()
+        advanceUntilIdle()
+
+        val row = viewModel.uiState.value.messages.first { it.message.id == bobbyToPriya.id }
+        assertEquals(PRIYA_FACE, row.recipientPicture)
+        assertNull(row.senderPicture)
+    }
+
+    private companion object {
+        const val PRIYA_FACE = "/9j/4AAQSkZJRgABAQEAYABgAAD/2wBD"
     }
 }

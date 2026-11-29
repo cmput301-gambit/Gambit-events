@@ -1,36 +1,57 @@
 package com.campsitereservationapp.ui.theme
 
-import android.os.Build
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
 
+/**
+ * The app's one colour scheme.
+ *
+ * Material fills any colour left unset with its own purple defaults, which
+ * showed up as lavender cards, chat bubbles, chips and popups. So every
+ * container, outline and error colour is set here too: plain `Card()`s come
+ * out grey, popups cream, and selected chips light blue.
+ */
 private val LightColorScheme = lightColorScheme(
     primary = CampPrimary,
-    secondary = CampSecondary,
-    tertiary = CampTertiary,
-    background = CampBackground,
-    surface = CampBackground,
     onPrimary = CampWhite,
+    primaryContainer = CampPrimaryLight,
+    onPrimaryContainer = CampPrimaryDark,
+    secondary = CampSecondary,
     onSecondary = CampText,
+    secondaryContainer = CampSecondary,
+    onSecondaryContainer = CampText,
+    tertiary = CampTertiary,
     onTertiary = CampWhite,
+    tertiaryContainer = CampTertiary,
+    onTertiaryContainer = CampText,
+    background = CampBackground,
     onBackground = CampText,
+    surface = CampBackground,
     onSurface = CampText,
-
+    surfaceVariant = CampTertiary,
+    onSurfaceVariant = CampSubtleText,
+    surfaceContainerLowest = CampWhite,
+    surfaceContainerLow = CampCream,
+    surfaceContainer = CampCream,
+    surfaceContainerHigh = CampCream,
+    surfaceContainerHighest = CampTertiary,
+    outline = CampOutline,
+    outlineVariant = CampTertiary,
+    error = CampRed,
+    onError = CampWhite,
 )
 
+/**
+ * Wraps the app in the Gambit colours and text styles. Always light: the app
+ * has no dark mode.
+ *
+ * @param content the screens to draw
+ */
 @Composable
 fun CampsiteReservationAppTheme(
-    darkTheme: Boolean = false,
-    // Dynamic color is available on Android 12+
-    dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
-
     MaterialTheme(
         colorScheme = LightColorScheme,
         typography = Typography,

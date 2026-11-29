@@ -1,10 +1,13 @@
 package com.campsitereservationapp.ui.admin
 
+import com.campsitereservationapp.data.ImageRepository
 import com.campsitereservationapp.data.MockDataSource
 import com.campsitereservationapp.data.NotificationRepository
 import com.campsitereservationapp.data.UserRepository
 import com.campsitereservationapp.model.CampsiteOwner
 import com.campsitereservationapp.model.Entrant
+import com.campsitereservationapp.model.Image
+import com.campsitereservationapp.model.ImageKind
 import com.campsitereservationapp.model.Notification
 import com.campsitereservationapp.model.NotificationType
 import com.campsitereservationapp.model.User
@@ -31,7 +34,7 @@ import java.time.LocalDateTime
  * Unit tests for [AdminNotificationLogViewModel].
  *
  * **Purpose:** checks the admin sees every notification newest first, with
- * the names of who received and sent it, that filtering by kind works, and
+ * the names and pictures of who received and sent it, that filtering by kind works, and
  * that the log updates when a new notification is sent (US 03.08.01).
  *
  * **Design rationale:** repositories backed by [MockDataSource], so nothing
@@ -78,9 +81,15 @@ class AdminNotificationLogViewModelTest {
         val userRepository = UserRepository(MockDataSource(listOf(
             User("entrant-priya", name = "Priya Patel", entrant = Entrant("entrant-priya")),
             User("entrant-noah", name = "Noah Walters", entrant = Entrant("entrant-noah")),
-            User("owner-bobby", name = "Bobby Singh", owner = CampsiteOwner("owner-bobby")),
+            User(
+                "owner-bobby", name = "Bobby Singh", profileImageId = "image-bobby-face",
+                owner = CampsiteOwner("owner-bobby"),
+            ),
         )))
-        viewModel = AdminNotificationLogViewModel(notificationRepository, userRepository)
+        val imageRepository = ImageRepository(MockDataSource(listOf(
+            Image("image-bobby-face", "owner-bobby", ImageKind.PROFILE, "owner-bobby", BOBBY_FACE),
+        )))
+        viewModel = AdminNotificationLogViewModel(notificationRepository, userRepository, imageRepository)
     }
 
     @After
@@ -134,6 +143,16 @@ class AdminNotificationLogViewModelTest {
     }
 
     @Test
+    fun eachRowShowsProfilePictures_whenTheUserHasOne() = runTest {
+        startCollecting()
+        advanceUntilIdle()
+
+        val message = rowFor(afternoonMessage)
+        assertEquals(BOBBY_FACE, message.senderPicture)
+        assertNull(message.recipientPicture)
+    }
+
+    @Test
     fun notificationToDeletedUser_stillShows_withNoName() = runTest {
         startCollecting()
         advanceUntilIdle()
@@ -184,5 +203,9 @@ class AdminNotificationLogViewModelTest {
 
         assertEquals(6, viewModel.uiState.value.totalCount)
         assertEquals(newMessage.id, ids().first())
+    }
+
+    private companion object {
+        const val BOBBY_FACE = "/9j/4AAQSkZJRgABAQEASABIAAD/2wBD"
     }
 }
