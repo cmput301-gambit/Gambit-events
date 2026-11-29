@@ -7,6 +7,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.campsitereservationapp.CampsiteApp
 import com.campsitereservationapp.data.CampsiteRepository
+import com.campsitereservationapp.data.RatingRepository
 import com.campsitereservationapp.data.SampleData.campsites
 import com.campsitereservationapp.data.UserRepository
 import com.campsitereservationapp.model.Campsite
@@ -29,6 +30,7 @@ import kotlinx.coroutines.launch
 data class EntrantHomeUiState(
     val entrantName: String = "",
     val campsites: List<Campsite> = emptyList(),
+    val campsiteRating: Map<String, Float> = emptyMap(),
 )
 
 /**
@@ -51,6 +53,7 @@ data class EntrantHomeUiState(
 class EntrantHomeScreenViewModel(
     private val userRepository: UserRepository,
     campsiteRepository: CampsiteRepository,
+    private val ratingRepository: RatingRepository,
     private val currentEntrantId: String,
 ) : ViewModel() {
 
@@ -74,11 +77,17 @@ class EntrantHomeScreenViewModel(
     val uiState: StateFlow<EntrantHomeUiState> =
 
         combine(
-            userRepository.observe(currentEntrantId), campsiteRepository.observeAll(),
-        ) { /*lotteries,*/ user, campsites  -> //The lotteries observing will be used to add an icon over the menu if any have changed
+            userRepository.observe(currentEntrantId), campsiteRepository.observeAll(), ratingRepository.observeAll()
+        ) { /*lotteries,*/ user, campsites, ratings  -> //The lotteries observing will be used to add an icon over the menu if any have changed
+            val ratingsMap: Map <String, Float> = ratings
+                .groupBy { it.campsiteId }
+                .mapValues { (_, list) ->
+                    list.map { it.score }.average().toFloat()
+                }
             EntrantHomeUiState(
                 user?.name ?: "", //Not sure why this needs to be indexed at 0... it works when I add it though.
                 campsites = campsites.sortedBy {it.name.lowercase()},
+                campsiteRating = ratingsMap,
             )
         }
             .stateIn(
@@ -104,6 +113,7 @@ class EntrantHomeScreenViewModel(
                 EntrantHomeScreenViewModel(
                     app.container.userRepository,
                     app.container.campsiteRepository,
+                    app.container.ratingRepository,
                     app.container.currentUserId
                 )
             }
