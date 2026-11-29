@@ -2,6 +2,7 @@ package com.campsitereservationapp.ui.discovery
 
 import com.campsitereservationapp.data.CampsiteRepository
 import com.campsitereservationapp.data.ImageRepository
+import com.campsitereservationapp.data.LotteryRepository
 import com.campsitereservationapp.data.MockDataSource
 import com.campsitereservationapp.data.RatingRepository
 import com.campsitereservationapp.model.Campsite
@@ -49,7 +50,10 @@ class CampsiteListViewModelTest {
         campsiteRepository = CampsiteRepository(MockDataSource())
         ratingRepository = RatingRepository(MockDataSource())
         imageRepository = ImageRepository(MockDataSource())
-        viewModel = CampsiteListViewModel(campsiteRepository, ratingRepository, imageRepository)
+        viewModel = CampsiteListViewModel(
+            campsiteRepository, ratingRepository, imageRepository,
+            LotteryRepository(MockDataSource(), campsiteRepository),
+        )
     }
 
     @After

@@ -39,9 +39,11 @@ data class SharedLotteryItem(
 /**
  * UI state for the shared lotteries board (US 02.04.08).
  *
+ * @property hosted shared lotteries the viewer created, at any stage, so they can open them
  * @property joinable shared DRAFT lotteries hosted by other owners that the viewer hasn't joined
  * @property joined lotteries the viewer is a co-owner of, at any stage
  * @property freeCampsites the viewer's campsites that aren't in any lottery yet
+ * @property hasCampsites true if the viewer has registered any campsite at all
  * @property addingToLotteryId the lottery the viewer is picking campsites for, or null
  * @property selectedCampsiteIds the campsites picked so far
  * @property isWorking true while adding or withdrawing
@@ -49,9 +51,11 @@ data class SharedLotteryItem(
  * @property isLoading true until the first data arrives
  */
 data class SharedLotteriesUiState(
+    val hosted: List<SharedLotteryItem> = emptyList(),
     val joinable: List<SharedLotteryItem> = emptyList(),
     val joined: List<SharedLotteryItem> = emptyList(),
     val freeCampsites: List<Campsite> = emptyList(),
+    val hasCampsites: Boolean = false,
     val addingToLotteryId: String? = null,
     val selectedCampsiteIds: Set<String> = emptySet(),
     val isWorking: Boolean = false,
@@ -71,8 +75,9 @@ private data class SharedLotteriesInput(
  * ViewModel for the shared lotteries board, where owners list their campsites in another
  * owner's lottery (US 02.04.08).
  *
- * **Purpose:** shows the shared DRAFT lotteries other owners are hosting and the ones the
- * current owner has joined, and lets them add their free campsites to one or withdraw them.
+ * **Purpose:** shows the shared lotteries the current owner hosts (so they can open them from
+ * Edit Lottery), the shared DRAFT lotteries other owners are hosting, and the ones the current
+ * owner has joined, and lets them add their free campsites to one or withdraw them.
  *
  * **Design rationale:** MVVM. Combines live lotteries and campsites so the board updates when
  * another owner joins or the host opens the lottery. Adding and withdrawing call the named
@@ -104,16 +109,22 @@ class SharedLotteriesViewModel(
     ) { lotteries, campsites, input ->
         val byId = campsites.associateBy { it.id }
         val taken = lotteries.flatMap { it.campsiteIds }.toSet()
+        val hosted = lotteries
+            .filter { it.shared && it.ownerId == currentUserId }
+            .map { toItem(it, byId) }
         val joinable = lotteries
             .filter { it.isOpenToCoOwners && !it.isRunBy(currentUserId) }
             .map { toItem(it, byId) }
         val joined = lotteries
             .filter { currentUserId in it.coOwnerIds }
             .map { toItem(it, byId) }
+        val mine = campsites.filter { it.ownerId == currentUserId }
         SharedLotteriesUiState(
+            hosted = hosted,
             joinable = joinable,
             joined = joined,
-            freeCampsites = campsites.filter { it.ownerId == currentUserId && it.id !in taken },
+            freeCampsites = mine.filter { it.id !in taken },
+            hasCampsites = mine.isNotEmpty(),
             addingToLotteryId = input.addingToLotteryId,
             selectedCampsiteIds = input.selectedCampsiteIds,
             isWorking = input.isWorking,
@@ -134,7 +145,9 @@ class SharedLotteriesViewModel(
             otherCampsiteNames = campsites
                 .filter { it.ownerId != lottery.ownerId && it.ownerId != currentUserId }
                 .map { it.name },
-            myCampsiteNames = campsites.filter { it.ownerId == currentUserId }.map { it.name },
+            // For the host, their campsites are already the card's title.
+            myCampsiteNames = if (lottery.ownerId == currentUserId) emptyList()
+            else campsites.filter { it.ownerId == currentUserId }.map { it.name },
             canWithdraw = currentUserId in lottery.coOwnerIds && lottery.isOpenToCoOwners,
         )
     }

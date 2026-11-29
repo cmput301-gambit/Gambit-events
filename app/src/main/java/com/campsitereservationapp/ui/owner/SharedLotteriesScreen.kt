@@ -47,9 +47,9 @@ import com.campsitereservationapp.ui.theme.CampYellow
  * Board of shared lotteries, where an owner lists their campsites in another owner's lottery
  * (US 02.04.08).
  *
- * **Purpose:** shows the shared lotteries the owner has joined and the ones still taking
- * campsites, and lets the owner add their free campsites to one or withdraw them while it is
- * still a DRAFT.
+ * **Purpose:** shows the shared lotteries the owner hosts (with a shortcut to Edit Lottery,
+ * where they open them), the ones they have joined, and the ones still taking campsites, and
+ * lets the owner add their free campsites to one or withdraw them while it is still a DRAFT.
  *
  * **Design rationale:** uses the shared [ScreenHeader], cards and [IconActionButton] like the
  * restyled admin screens. Picking campsites happens in a dialog, so the board stays one list.
@@ -96,6 +96,35 @@ fun SharedLotteriesScreen(
             contentPadding = PaddingValues(bottom = 20.dp),
             modifier = Modifier.fillMaxSize()
         ) {
+            if (state.hosted.isNotEmpty()) {
+                item { SectionTitle("Lotteries you're hosting") }
+                items(state.hosted, key = { "hosted-${it.lottery.id}" }) { item ->
+                    SharedLotteryCard(item = item, othersLabel = "From other owners") {
+                        val coOwners = item.lottery.coOwnerIds.size
+                        Text(
+                            text = if (item.lottery.isOpenToCoOwners) {
+                                when (coOwners) {
+                                    0 -> "No other owners have joined yet. Open it from Edit Lottery whenever you're ready."
+                                    1 -> "1 other owner has joined. Open it from Edit Lottery when you're ready."
+                                    else -> "$coOwners other owners have joined. Open it from Edit Lottery when you're ready."
+                                }
+                            } else {
+                                "Open to entrants. Its campsites are locked."
+                            },
+                            fontSize = 13.sp,
+                            color = CampSubtleText,
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        IconActionButton(
+                            text = if (item.lottery.isOpenToCoOwners) "Edit / open lottery" else "Edit lottery",
+                            icon = AppIcons.Edit,
+                            onClick = { navController.navigate("EditLottery/${item.lottery.id}") },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+            }
+
             if (state.joined.isNotEmpty()) {
                 item { SectionTitle("Lotteries you've joined") }
                 items(state.joined, key = { "joined-${it.lottery.id}" }) { item ->
@@ -142,7 +171,8 @@ fun SharedLotteriesScreen(
                     )
                     if (state.freeCampsites.isEmpty()) {
                         Text(
-                            "All your campsites are already in a lottery.",
+                            if (state.hasCampsites) "All your campsites are already in a lottery."
+                            else "You don't have any campsites yet. Register one from Owner Home first.",
                             fontSize = 13.sp,
                             color = CampSubtleText,
                         )
@@ -208,10 +238,15 @@ private fun SectionTitle(text: String) {
  * action that fits the viewer underneath.
  *
  * @param item the lottery and its campsite names
+ * @param othersLabel how to introduce the co-owners' campsites
  * @param actions the buttons or notes to show at the bottom
  */
 @Composable
-private fun SharedLotteryCard(item: SharedLotteryItem, actions: @Composable () -> Unit) {
+private fun SharedLotteryCard(
+    item: SharedLotteryItem,
+    othersLabel: String = "Also listed",
+    actions: @Composable () -> Unit,
+) {
     val lottery = item.lottery
     Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp)) {
         Column(modifier = Modifier.padding(16.dp)) {
@@ -236,7 +271,7 @@ private fun SharedLotteryCard(item: SharedLotteryItem, actions: @Composable () -
                 if (lottery.winnerAmount == 1) "1 winner" else "${lottery.winnerAmount} winners",
             )
             if (item.otherCampsiteNames.isNotEmpty()) {
-                DetailLine(AppIcons.Campsite, "Also listed: ${item.otherCampsiteNames.joinToString(", ")}")
+                DetailLine(AppIcons.Campsite, "$othersLabel: ${item.otherCampsiteNames.joinToString(", ")}")
             }
             if (item.myCampsiteNames.isNotEmpty()) {
                 DetailLine(AppIcons.Campsite, "Yours: ${item.myCampsiteNames.joinToString(", ")}")

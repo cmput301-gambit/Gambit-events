@@ -36,6 +36,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDateRangePickerState
@@ -66,6 +68,7 @@ import com.campsitereservationapp.ui.theme.CampBackground
 import com.campsitereservationapp.ui.theme.CampPrimary
 import com.campsitereservationapp.ui.theme.CampSecondary
 import com.campsitereservationapp.ui.theme.CampTertiary
+import com.campsitereservationapp.ui.theme.CampWhite
 import com.campsitereservationapp.ui.theme.CampText
 import java.time.Instant
 import java.time.LocalDate
@@ -149,6 +152,7 @@ fun CampsiteListScreen(
                         onLocationChange = viewModel::onFilterLocation,
                         onPickDates = { showDatePicker = true },
                         onClearDates = { viewModel.onFilterDateRange(null, null) },
+                        onActiveLotteryChange = viewModel::onFilterActiveLottery,
                     )
                 }
             }
@@ -169,6 +173,7 @@ fun CampsiteListScreen(
                 campsite = campsite,
                 rating = state.campsiteRatings[campsite.id],
                 poster = state.posters[campsite.id],
+                hasActiveLottery = campsite.id in state.activeLotteryCampsiteIds,
                 onClickDetails = {
                     navController.navigate("EntrantCampsiteDetails/${campsite.id}")
                 },
@@ -225,13 +230,14 @@ private fun SearchBar(text: String, onTextChange: (String) -> Unit, modifier: Mo
 }
 
 /**
- * Cream panel with the guest capacity, location and available dates filters.
+ * Cream panel with the guest capacity, location, available dates and active lottery filters.
  *
  * @param filter the filter currently applied
  * @param onOccupancyChange called with the new minimum guest capacity
  * @param onLocationChange called as the location is typed or cleared
  * @param onPickDates opens the date range picker
  * @param onClearDates removes the date filter
+ * @param onActiveLotteryChange called when the "Active Lotteries" switch is flipped
  */
 @Composable
 private fun FilterPanel(
@@ -240,6 +246,7 @@ private fun FilterPanel(
     onLocationChange: (String) -> Unit,
     onPickDates: () -> Unit,
     onClearDates: () -> Unit,
+    onActiveLotteryChange: (Boolean) -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -331,6 +338,20 @@ private fun FilterPanel(
                 Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null, modifier = Modifier.size(18.dp))
             }
         }
+
+        // Only campsites whose lottery is open for entrants to join
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Active Lotteries", fontSize = 14.sp, modifier = Modifier.weight(1f))
+            Switch(
+                checked = filter.activeLotteryOnly,
+                onCheckedChange = onActiveLotteryChange,
+                colors = SwitchDefaults.colors(
+                    checkedThumbColor = CampWhite,
+                    checkedTrackColor = CampSecondary,
+                    uncheckedTrackColor = CampTertiary,
+                ),
+            )
+        }
     }
 }
 
@@ -341,6 +362,8 @@ private fun FilterPanel(
  * @param campsite the campsite to show
  * @param rating its average star score, or null if nobody has rated it
  * @param poster its poster as Base64 JPEG text, or null if it has none
+ * @param hasActiveLottery true if the campsite is in an OPEN lottery, which shows an
+ * "ACTIVE LOTTERY" tag above the name, as on the owner's campsite list
  * @param onClickDetails opens the campsite's details screen
  */
 @Composable
@@ -348,6 +371,7 @@ fun CampsiteSummaryCard(
     campsite: Campsite,
     rating: Float?,
     poster: String? = null,
+    hasActiveLottery: Boolean = false,
     onClickDetails: () -> Unit,
 ) {
     val bitmap = rememberImageBitmap(poster)
@@ -358,6 +382,16 @@ fun CampsiteSummaryCard(
             .background(CampBackground)
             .padding(12.dp),
     ) {
+        if (hasActiveLottery) {
+
+            Text(
+                text = "ACTIVE LOTTERY",
+                color = CampSecondary,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+            )
+            Spacer(Modifier.height(2.dp))
+        }
         Text(
             campsite.name,
             fontSize = 24.sp,

@@ -73,8 +73,7 @@ fun EditLotteryScreen(
 
     LaunchedEffect(state.isSaved) {
         if (state.isSaved) {
-            navController.popBackStack()
-            navController.popBackStack()
+            leaveEditLottery(navController)
         }
         // Hides default "no waitlist cap" option.
         if (waitlistCapacityInitialText.value == "-1") {
@@ -117,8 +116,7 @@ fun EditLotteryScreen(
 
         Text(
             text = "Back",
-            modifier = Modifier.clickable { navController.popBackStack()
-                navController.popBackStack() }
+            modifier = Modifier.clickable { leaveEditLottery(navController) }
         )
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -228,6 +226,21 @@ fun EditLotteryScreen(
     }
 }
 
+
+/**
+ * Leaves Edit Lottery. When the owner came through the campsite chooser
+ * (Waitlists → choose campsites → Edit Lottery), that step is closed too;
+ * from anywhere else, such as campsite details or Shared Lotteries, only this
+ * screen is closed, so the owner lands back where they started.
+ *
+ * @param navController navigation controller to pop
+ */
+private fun leaveEditLottery(navController: NavController) {
+    val cameFromChooser = navController.previousBackStackEntry?.destination?.route
+        ?.startsWith("OwnerEditLotteryCampsiteSelectionScreen") == true
+    navController.popBackStack()
+    if (cameFromChooser) navController.popBackStack()
+}
 
 /**
  * What a co-owner sees when they open a shared lottery they joined: the host's dates and a

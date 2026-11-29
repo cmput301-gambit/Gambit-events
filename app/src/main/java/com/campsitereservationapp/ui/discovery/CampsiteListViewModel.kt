@@ -10,6 +10,8 @@ import com.campsitereservationapp.data.CampsiteFilter
 import com.campsitereservationapp.data.CampsiteRepository
 import com.campsitereservationapp.data.RatingRepository
 import com.campsitereservationapp.data.ImageRepository
+import com.campsitereservationapp.model.LotteryStatus
+import com.campsitereservationapp.data.LotteryRepository
 import com.campsitereservationapp.model.ImageKind
 import com.campsitereservationapp.model.Campsite
 import com.campsitereservationapp.model.DateRange
@@ -38,6 +40,7 @@ import java.util.Dictionary
  * @property isLoading true until the first list of campsites arrives
  * @property campsiteRatings average rating for each campsite, by campsite ID; campsites with no ratings are missing
  * @property posters each campsite's poster as Base64 JPEG text, by campsite ID; campsites with no poster are missing
+ * @property activeLotteryCampsiteIds campsites in an OPEN lottery, so their cards show an "ACTIVE LOTTERY" tag
  */
 data class CampsiteListUiState(
     val campsites: List<Campsite> = emptyList(),
@@ -45,6 +48,7 @@ data class CampsiteListUiState(
     val isLoading: Boolean = true,
     val campsiteRatings: Map<String, Float> = emptyMap(),
     val posters: Map<String, String> = emptyMap(),
+    val activeLotteryCampsiteIds: Set<String> = emptySet(),
 )
 
 /**
@@ -63,11 +67,13 @@ data class CampsiteListUiState(
  * @property campsiteRepository The shared repository campsites come from
  * @property ratingRepository The shared repository ratings come from, for each card's stars
  * @property imageRepository The shared repository posters come from, for each card's picture
+ * @property lotteryRepository The shared repository lotteries come from, for each card's active lottery tag
  */
 class CampsiteListViewModel(
     private val campsiteRepository: CampsiteRepository,
     private val ratingRepository: RatingRepository,
     private val imageRepository: ImageRepository,
+    private val lotteryRepository: LotteryRepository,
 ) : ViewModel() {
 
     // State that belongs to this screen only: what the user typed.
@@ -87,11 +93,17 @@ class CampsiteListViewModel(
             campsiteFilter,                 // live filter from the user
             ratingRepository.observeAll(),  // live ratings, so averages stay current
             imageRepository.observeAll(),   // live posters for the cards
-        ) { campsites, filter, ratings, images ->
+            lotteryRepository.observeAll(), // live lotteries, for the active lottery tag
+        ) { campsites, filter, ratings, images, lotteries ->
             val posterData = images.filter { it.kind == ImageKind.CAMPSITE }.associate { it.id to it.data }
+            // Same rule as the owner's list: only OPEN lotteries count as active.
+            val activeIds = lotteries
+                .filter { it.stage == LotteryStatus.OPEN }
+                .flatMap { it.campsiteIds }
+                .toSet()
             // Turn raw data into exactly what the screen needs to draw.
             CampsiteListUiState(
-                campsites = filter.apply(campsites),//.filter { it.name.contains(query, ignoreCase = true) },
+                campsites = filter.apply(campsites, activeIds),//.filter { it.name.contains(query, ignoreCase = true) },
                 campsiteFilter = filter,
                 isLoading = false, // data has arrived, so we're done loading
                 // One download of all ratings, averaged per campsite on the device.
@@ -100,6 +112,7 @@ class CampsiteListViewModel(
                 posters = campsites.mapNotNull { campsite ->
                     campsite.posterImageId?.let { posterData[it] }?.let { campsite.id to it }
                 }.toMap(),
+                activeLotteryCampsiteIds = activeIds,
             )
         }
             // stateIn() turns the stream into a StateFlow the screen can read.
@@ -166,6 +179,18 @@ class CampsiteListViewModel(
         campsiteFilter.update { it.copy(dateRange = newRange) }
     }
 
+    /**
+     * Called by the screen when the "Active Lotteries" switch changes.
+     *
+     * Updating [campsiteFilter] makes combine() recalculate the state,
+     * so the filtered list updates automatically.
+     *
+     * @param activeOnly true to show only campsites in an OPEN lottery
+     */
+    fun onFilterActiveLottery(activeOnly: Boolean) {
+        campsiteFilter.update { it.copy(activeLotteryOnly = activeOnly) }
+    }
+
 
 
     companion object {
@@ -184,6 +209,7 @@ class CampsiteListViewModel(
                     app.container.campsiteRepository,
                     app.container.ratingRepository,
                     app.container.imageRepository,
+                    app.container.lotteryRepository,
                 )
             }
         }
