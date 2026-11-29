@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSizeIn
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -29,11 +30,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -41,6 +44,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.campsitereservationapp.R
+import com.campsitereservationapp.model.Campsite
 import com.campsitereservationapp.model.Image
 import com.campsitereservationapp.ui.components.EntrantBottomBar
 
@@ -222,6 +226,33 @@ fun EntrantHomeContent(
  */
 
 @Composable
+private fun HomeCampsiteCard(campsite: Campsite, onClick:() -> Unit) {
+    Box(
+        modifier = Modifier
+            .width(240.dp)
+            .height(160.dp)
+            .clip(RoundedCornerShape(28.dp))
+            .background(MaterialTheme.colorScheme.primary)
+            .clickable(onClick = onClick)
+            .padding(20.dp)
+    ) {
+        Column(modifier = Modifier.align(Alignment.BottomStart)) {
+            Text(
+                campsite.name,
+                color = MaterialTheme.colorScheme.onPrimary,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                "Sleeps ${campsite.capacity}",
+                color = MaterialTheme.colorScheme.onPrimary,
+                fontSize = 14.sp,
+            )
+        }
+    }
+}
 
 
 
