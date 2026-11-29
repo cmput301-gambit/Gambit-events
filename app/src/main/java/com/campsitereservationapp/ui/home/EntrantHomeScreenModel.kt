@@ -1,5 +1,6 @@
 package com.campsitereservationapp.ui.home
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.viewModelScope
@@ -15,6 +16,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * Everything the entrant home screen needs to properly address the current user.
@@ -56,8 +58,14 @@ class EntrantHomeScreenViewModel(
     //is done, this should always return a real name instead of a blank or the device ID.
     init {
         viewModelScope.launch {
-            val user: User = userRepository.getOrCreate(currentEntrantId)
-            entrantName.update { user.name }
+            try {
+                val user: User = userRepository.getOrCreate(currentEntrantId)
+                entrantName.update { user.name }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("EntrantHome", "Failed to load user $currentEntrantId", e)
+            }
         }
     }
 

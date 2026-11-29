@@ -1,5 +1,6 @@
 package com.campsitereservationapp.ui.owner
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.viewModelScope
@@ -18,10 +19,10 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * One of the owner's lotteries and who has joined it.
@@ -91,17 +92,23 @@ class OwnerWaitlistViewModel(
      */
     fun removeLottery(lotteryId: String) {
         viewModelScope.launch {
-            lotteryRepository.get(lotteryId) ?: return@launch
-            val campsiteIds = lotteryRepository.listLotteries(lotteryId=lotteryId).first().first().campsiteIds
-            campsiteIds.forEach { campsiteId ->
-                updateCampsite(campsiteId, ::removeAvailability)
-            }
+            try {
+                // Null if it was already removed, for example by a second tap.
+                val lottery = lotteryRepository.get(lotteryId) ?: return@launch
+                lottery.campsiteIds.forEach { campsiteId ->
+                    updateCampsite(campsiteId, ::removeAvailability)
+                }
 
-            val reservationList = reservationRepository.deleteByLottery(lotteryId)
-            reservationList.forEach {reservation ->
-                messageRepository.deleteByReservation(reservation.id)
+                val reservationList = reservationRepository.deleteByLottery(lotteryId)
+                reservationList.forEach {reservation ->
+                    messageRepository.deleteByReservation(reservation.id)
+                }
+                lotteryRepository.delete(lotteryId)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("OwnerWaitlist", "Failed to remove lottery $lotteryId", e)
             }
-            lotteryRepository.delete(lotteryId)
         }
     }
 
@@ -155,11 +162,12 @@ class OwnerWaitlistViewModel(
     suspend fun updateCampsite(campsiteId: String, update: (MutableStateFlow<CampsiteFormUiState>?)-> Unit) {
         val _uiStateC = MutableStateFlow(CampsiteFormUiState(isLoading = true))
         val uiStateC: StateFlow<CampsiteFormUiState> = _uiStateC.asStateFlow()
-        val loaded = campsiteRepository.get(campsiteId)
+        // A campsite deleted since the lottery was made has nothing to update.
+        val loaded = campsiteRepository.get(campsiteId) ?: return
         var originalCampsite: Campsite? = null
         originalCampsite = loaded
         // Load in original campsite
-        if (loaded != null) {
+        run {
             _uiStateC.update {
                 it.copy(
                     isLoading = false,
@@ -196,16 +204,14 @@ class OwnerWaitlistViewModel(
             availability = uiStateC.value.availability,
         )
         _uiStateC.update { it.copy(isSaving = true, saveError = false) }
-        viewModelScope.launch {
-            campsiteRepository.update(campsite)
-            _uiStateC.update {
-                it.copy(
-                    isSaving = false,
-                    isSaved = true,
-                    errors = emptyList(),
-                    saveError = false
-                )
-            }
+        campsiteRepository.update(campsite)
+        _uiStateC.update {
+            it.copy(
+                isSaving = false,
+                isSaved = true,
+                errors = emptyList(),
+                saveError = false
+            )
         }
     }
 

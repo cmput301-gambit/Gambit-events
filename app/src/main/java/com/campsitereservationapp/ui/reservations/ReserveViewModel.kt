@@ -136,24 +136,44 @@ class ReserveViewModel(
      */
     fun load(lotteryId: String): MutableList<Campsite> {
         val campsites = mutableListOf<Campsite>()
-        viewModelScope.launch { campsites.addAll(loadNow(lotteryId))
+        viewModelScope.launch {
+            try {
+                campsites.addAll(loadNow(lotteryId))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to load lottery $lotteryId", e)
+                _uiState.value = blocked(LOAD_FAILED)
+            }
             _campsites.value = campsites
         }
         return campsites
     }
 
-
+    /**
+     * Called when a winner of a lottery with several campsites picks one.
+     * Shows that campsite's details and free dates.
+     *
+     * @param _campsiteId the campsite picked
+     */
     fun onCampsiteChange(_campsiteId: String) {
+        val currentLotteryId = lotteryId ?: return
         viewModelScope.launch {
-            if (lotteryId == null) return@launch
-            val campsite = campsiteRepository.get(_campsiteId) ?: return@launch
-            _uiState.update { it.copy(
-                campsiteName = campsite.name,
-                campsiteLocation = campsite.location,
-                campsiteCapacity = campsite.capacity.toString()
-            ) }
-            campsiteId = _campsiteId
-            loadNow(lotteryId!!, campsite.id)
+            try {
+                val campsite = campsiteRepository.get(_campsiteId) ?: return@launch
+                _uiState.update { it.copy(
+                    campsiteName = campsite.name,
+                    campsiteLocation = campsite.location,
+                    campsiteCapacity = campsite.capacity.toString()
+                ) }
+                campsiteId = _campsiteId
+                loadNow(currentLotteryId, campsite.id)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to load campsite $_campsiteId", e)
+                _uiState.value = blocked(LOAD_FAILED)
+            }
         }
     }
 
@@ -193,7 +213,16 @@ class ReserveViewModel(
      * reservation, and shows the confirmation, or shows what went wrong.
      */
     fun reserve() {
-        viewModelScope.launch { reserveNow() }
+        viewModelScope.launch {
+            try {
+                reserveNow()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to save reservation", e)
+                showError("Couldn't save your reservation. Check your connection and try again.")
+            }
+        }
     }
 
     /**
@@ -415,6 +444,9 @@ class ReserveViewModel(
     }
 
     companion object {
+        private const val TAG = "ReserveViewModel"
+        private const val LOAD_FAILED = "Couldn't load this lottery. Check your connection and try again."
+
         /**
          * Works out which dates in a range are not booked.
          *

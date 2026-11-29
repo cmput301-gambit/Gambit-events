@@ -213,9 +213,15 @@ class EntrantSettingsViewModel(
      */
     fun toggleReceiveNotifications(){
         viewModelScope.launch {
-            updateUserDetails(
-                newNotificationsEnabled = !userRepository.getOrCreate(currentUserId).notificationsEnabled
-            )
+            try {
+                updateUserDetails(
+                    newNotificationsEnabled = !userRepository.getOrCreate(currentUserId).notificationsEnabled
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("EntrantSettings", "Failed to toggle notifications", e)
+            }
         }
     }
     /**

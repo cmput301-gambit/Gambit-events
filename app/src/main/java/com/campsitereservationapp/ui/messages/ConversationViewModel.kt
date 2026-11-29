@@ -1,5 +1,6 @@
 package com.campsitereservationapp.ui.messages
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.viewModelScope
@@ -114,7 +115,16 @@ class ConversationViewModel(
      * @param reservationId the reservation the conversation is about
      */
     fun load(reservationId: String) {
-        viewModelScope.launch { loadNow(reservationId) }
+        viewModelScope.launch {
+            try {
+                loadNow(reservationId)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("Conversation", "Failed to load reservation $reservationId", e)
+                _uiState.value = blocked("Couldn't load this conversation. Check your connection and try again.")
+            }
+        }
     }
 
     /**
@@ -183,9 +193,15 @@ class ConversationViewModel(
     private fun watchMessages(reservationId: String) {
         watchJob?.cancel()
         watchJob = viewModelScope.launch {
-            messageRepository.observeForReservation(reservationId).collect { messages ->
-                _uiState.update { state -> state.copy(messages = messages.map { it.toShown() }) }
-                messages.filter { it.recipientId == currentUserId && !it.read }.forEach { markRead(it) }
+            try {
+                messageRepository.observeForReservation(reservationId).collect { messages ->
+                    _uiState.update { state -> state.copy(messages = messages.map { it.toShown() }) }
+                    messages.filter { it.recipientId == currentUserId && !it.read }.forEach { markRead(it) }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("Conversation", "Stopped watching messages for $reservationId", e)
             }
         }
     }
