@@ -83,7 +83,7 @@ fun PolicyAndGuidelinesScreen(
                 "Images used both for campsites and profile pictures can and will be removed if they are deemed unfit for the platform.\n" +
                 "\n" +
                 "We reserve the right to delete user profiles in the case that any rules are violated.",
-            
+
         )
     }
 }
