@@ -9,9 +9,13 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import com.campsitereservationapp.ui.admin.AdminBrowseCampsitesScreen
+import androidx.navigation.navDeepLink
+import com.campsitereservationapp.model.CampsiteQr
 import com.campsitereservationapp.ui.admin.AdminCampsiteListScreen
 import com.campsitereservationapp.ui.admin.AdminHomeScreen
+import com.campsitereservationapp.ui.admin.AdminImageListScreen
+import com.campsitereservationapp.ui.admin.AdminMessageLogScreen
+import com.campsitereservationapp.ui.admin.AdminNotificationLogScreen
 import com.campsitereservationapp.ui.admin.AdminProfileListScreen
 import com.campsitereservationapp.ui.admin.AdminRatingListScreen
 import com.campsitereservationapp.ui.campsite.BookedDatesScreen
@@ -25,6 +29,8 @@ import com.campsitereservationapp.ui.owner.OwnerCampsiteDetailsScreen
 import com.campsitereservationapp.ui.owner.OwnerCampsiteListScreen
 import com.campsitereservationapp.ui.owner.OwnerHomeScreen
 import com.campsitereservationapp.ui.owner.OwnerWaitlistScreen
+import com.campsitereservationapp.ui.owner.NotifyWaitlistScreen
+import com.campsitereservationapp.ui.owner.SentNotificationsScreen
 import com.campsitereservationapp.ui.campsite.RegisterCampsiteScreen
 import com.campsitereservationapp.ui.campsite.CampsiteDetailsScreen
 import com.campsitereservationapp.ui.discovery.CampsiteListScreen
@@ -34,6 +40,8 @@ import com.campsitereservationapp.ui.notifications.InboxScreen
 import com.campsitereservationapp.ui.reservations.ReservationListScreen
 import com.campsitereservationapp.ui.reservations.ReserveScreen
 import com.campsitereservationapp.ui.home.PolicyAndGuidelinesScreen
+import com.campsitereservationapp.ui.messages.ConversationScreen
+import com.campsitereservationapp.ui.messages.OwnerGuestsScreen
 import com.campsitereservationapp.ui.owner.OwnerReservationListScreen
 
 /**
@@ -100,14 +108,20 @@ fun CampsiteAppEntry(){
             EditCampsiteScreen(navController, campsiteId = campId)
         }
         composable("AdminHome") { AdminHomeScreen(navController) }
-        composable("AdminBrowseCampsites") { AdminBrowseCampsitesScreen(navController) }
         composable("AdminCampsiteList") { AdminCampsiteListScreen(navController) }
         composable("AdminProfileList") { AdminProfileListScreen(navController) }
         composable("AdminRatingList") { AdminRatingListScreen(navController) }
+        composable("AdminImageList") { AdminImageListScreen(navController) }
+        composable("AdminNotificationLog") { AdminNotificationLogScreen(navController) }
+        composable("AdminMessageLog") { AdminMessageLogScreen(navController) }
         composable("EntrantCampsiteSearch") { CampsiteListScreen(navController) }
         composable(
             route = "EntrantCampsiteDetails/{campsiteId}",
-            arguments = listOf(navArgument("campsiteId"){ type = NavType.StringType})
+            arguments = listOf(navArgument("campsiteId"){ type = NavType.StringType}),
+            // Scanning a campsite QR code opens this screen (US 02.02.01)
+            deepLinks = listOf(navDeepLink {
+                uriPattern = "${CampsiteQr.SCHEME}://${CampsiteQr.HOST}/{campsiteId}"
+            })
         ) { backStackEntry ->
             Log.d("CampsiteAppEntry", "Requesting Details screen with id='${backStackEntry.arguments?.getString("campsiteId")}'")
             val campId = backStackEntry.arguments?.getString("campsiteId") ?: return@composable
@@ -122,6 +136,14 @@ fun CampsiteAppEntry(){
         }
         composable("UserSettings") { EntrantSettingsScreen(navController) }
         composable("OwnerWaitlists") { OwnerWaitlistScreen(navController) }
+        composable(
+            route = "NotifyWaitlist/{lotteryId}",
+            arguments = listOf(navArgument("lotteryId") { type = NavType.StringType })
+        ) { backStackEntry ->
+            val lotteryId = backStackEntry.arguments?.getString("lotteryId") ?: return@composable
+            NotifyWaitlistScreen(navController, lotteryId = lotteryId)
+        }
+        composable("SentNotifications") { SentNotificationsScreen(navController) }
         composable("Inbox") { InboxScreen(navController) }
         composable(
             route = "Reserve/{lotteryId}",
@@ -131,6 +153,20 @@ fun CampsiteAppEntry(){
             ReserveScreen(navController, lotteryId = lotteryId)
         }
         composable("PolicyAndGuidelines") { PolicyAndGuidelinesScreen(navController) }
+        composable(
+            route = "OwnerGuests/{campsiteId}",
+            arguments = listOf(navArgument("campsiteId") { type = NavType.StringType })
+        ) { backStackEntry ->
+            val campId = backStackEntry.arguments?.getString("campsiteId") ?: return@composable
+            OwnerGuestsScreen(navController, campsiteId = campId)
+        }
+        composable(
+            route = "Conversation/{reservationId}",
+            arguments = listOf(navArgument("reservationId") { type = NavType.StringType })
+        ) { backStackEntry ->
+            val reservationId = backStackEntry.arguments?.getString("reservationId") ?: return@composable
+            ConversationScreen(navController, reservationId = reservationId)
+        }
         composable("OwnerReservations") { OwnerReservationListScreen(navController) }
     }
 }

@@ -1,6 +1,7 @@
 package com.campsitereservationapp.ui.admin
 
 import com.campsitereservationapp.data.CampsiteRepository
+import com.campsitereservationapp.data.ImageRepository
 import com.campsitereservationapp.data.LotteryRepository
 import com.campsitereservationapp.data.MessageRepository
 import com.campsitereservationapp.data.MockDataSource
@@ -12,6 +13,8 @@ import com.campsitereservationapp.model.Admin
 import com.campsitereservationapp.model.Campsite
 import com.campsitereservationapp.model.CampsiteOwner
 import com.campsitereservationapp.model.Entrant
+import com.campsitereservationapp.model.Image
+import com.campsitereservationapp.model.ImageKind
 import com.campsitereservationapp.model.User
 import com.campsitereservationapp.service.CascadeDeleter
 import kotlinx.coroutines.Dispatchers
@@ -39,7 +42,8 @@ import org.junit.Test
  * **Purpose:** checks the admin sees every profile, that both kinds of
  * removal ask for confirmation first, that cancelling keeps everything, and
  * that confirming removes the profile (US 03.02.01) or the owner's listings
- * and role (US 03.07.01). Also checks the admin can't remove themselves.
+ * and role (US 03.07.01). Also checks the admin can't remove themselves,
+ * and that each profile comes with its picture.
  *
  * **Design rationale:** repositories backed by [MockDataSource], so nothing
  * touches Firestore. The full cleanup rules are tested in CascadeDeleterTest;
@@ -55,7 +59,12 @@ class AdminProfileListViewModelTest {
     private lateinit var viewModel: AdminProfileListViewModel
 
     private val sam = User("admin-sam", name = "Sam Okafor", entrant = Entrant("admin-sam"), admin = Admin("admin-sam"))
-    private val priya = User("entrant-priya", name = "Priya Shah", entrant = Entrant("entrant-priya"))
+    private val priya = User(
+        "entrant-priya", name = "Priya Shah", profileImageId = "image-priya-face",
+        entrant = Entrant("entrant-priya"),
+    )
+    private val priyaFace = Image("image-priya-face", "entrant-priya", ImageKind.PROFILE, "entrant-priya", "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBD")
+    private val pineRidgePoster = Image("image-pine-ridge", "owner-bobby", ImageKind.CAMPSITE, "campsite-pine-ridge", "/9j/4AAQSkZJRgABAgAAZABkAAD/7AAR")
     private val bobby = User(
         "owner-bobby", name = "Bobby Smith",
         entrant = Entrant("owner-bobby"), owner = CampsiteOwner("owner-bobby"),
@@ -75,8 +84,10 @@ class AdminProfileListViewModelTest {
             NotificationRepository(MockDataSource()),
             RatingRepository(MockDataSource()),
             MessageRepository(MockDataSource()),
+            ImageRepository(MockDataSource()),
         )
-        viewModel = AdminProfileListViewModel(userRepository, deleter, currentUserId = "admin-sam")
+        val imageRepository = ImageRepository(MockDataSource(listOf(priyaFace, pineRidgePoster)))
+        viewModel = AdminProfileListViewModel(userRepository, imageRepository, deleter, currentUserId = "admin-sam")
     }
 
     @After
@@ -102,6 +113,17 @@ class AdminProfileListViewModelTest {
 
         val names = viewModel.uiState.value.users.map { it.name }
         assertEquals(listOf("Bobby Smith", "Priya Shah", "Sam Okafor"), names)
+    }
+
+    @Test
+    fun profilesComeWithTheirPictures_onlyForUsersWhoHaveOne() = runTest {
+        startCollecting()
+        advanceUntilIdle()
+
+        val pictures = viewModel.uiState.value.pictures
+        assertEquals(priyaFace.data, pictures["entrant-priya"])
+        assertNull(pictures["owner-bobby"])
+        assertEquals(1, pictures.size)
     }
 
     @Test

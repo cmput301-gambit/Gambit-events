@@ -17,6 +17,7 @@ uiGraphics = "1.12.1"
 runtime = "1.12.1"
 material3 = "1.4.0"
 material3Version = "1.5.0"
+zxing = "3.5.3"
 mlkit-barcode-scanning = "17.3.0"
 camerax = "1.7.0"
 
@@ -49,6 +50,7 @@ androidx-camera-core = { module = "androidx.camera:camera-core", version.ref = "
 androidx-camera-lifecycle = { module = "androidx.camera:camera-lifecycle", version.ref = "camerax" }
 androidx-camera-view = { module = "androidx.camera:camera-view", version.ref = "camerax" }
 google-mlkit-barcode-scanning = { module = "com.google.mlkit:barcode-scanning", version.ref = "mlkit-barcode-scanning" }
+zxing-core = { group = "com.google.zxing", name = "core", version.ref = "zxing" }
 
 [plugins]
 google-services = { id = "com.google.gms.google-services", version.ref = "googleServices" }
