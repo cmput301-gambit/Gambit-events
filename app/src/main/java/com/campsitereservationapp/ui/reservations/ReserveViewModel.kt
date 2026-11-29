@@ -256,7 +256,7 @@ class ReserveViewModel(
         }
         if (wasRejected) {
             _uiState.value = blocked("The campsite owner rejected your reservation.", name)
-            return
+            return mutableListOf()
         }
         if (lottery.stage != LotteryStatus.CLOSED) {
             _uiState.value = blocked("This lottery hasn't been drawn yet.", name)

@@ -45,7 +45,7 @@ data class CampsiteListUiState(
     val campsiteFilter: CampsiteFilter = CampsiteFilter(),
     val isLoading: Boolean = true,
     val campsiteRatings: Map<String, Float> = emptyMap(),
-    val scannedCampsiteExists: Boolean? = null
+    val scannedCampsiteExists: Boolean? = null,
     val posters: Map<String, String> = emptyMap(),
 )
 
