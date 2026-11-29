@@ -16,11 +16,11 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 
 /**
- * Home screen for campsite owners (US 02.01.01, US 02.03.01, US 02.09.01, US 02.10.02).
+ * Home screen for campsite owners (US 02.01.01, US 02.03.01, US 02.09.01, US 02.10.02, US 02.04.08).
  *
  * **Purpose:** provides entry points for campsite owner management tasks,
  * including registering a campsite, viewing the list of owned campsites, viewing waitlists,
- * and viewing sent notifications.
+ * viewing sent notifications, and joining other owners' shared lotteries.
  *
  * **Design rationale:** barebones layout using Material 3 text and buttons
  * to provide navigation options for campsite owners without styling bloat.
@@ -95,6 +95,16 @@ fun OwnerHomeScreen(
             modifier = Modifier.fillMaxWidth()
         ) {
             Text("Create Lottery")
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        // Lets owners list campsites in another owner's lottery (US 02.04.08).
+        OutlinedButton(
+            onClick = { navController.navigate("SharedLotteries") },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Shared Lotteries")
         }
 
         Spacer(modifier = Modifier.height(12.dp))

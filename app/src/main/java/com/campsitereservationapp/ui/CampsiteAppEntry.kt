@@ -31,6 +31,7 @@ import com.campsitereservationapp.ui.owner.OwnerHomeScreen
 import com.campsitereservationapp.ui.owner.OwnerWaitlistScreen
 import com.campsitereservationapp.ui.owner.NotifyWaitlistScreen
 import com.campsitereservationapp.ui.owner.SentNotificationsScreen
+import com.campsitereservationapp.ui.owner.SharedLotteriesScreen
 import com.campsitereservationapp.ui.campsite.RegisterCampsiteScreen
 import com.campsitereservationapp.ui.campsite.CampsiteDetailsScreen
 import com.campsitereservationapp.ui.discovery.CampsiteListScreen
@@ -144,6 +145,7 @@ fun CampsiteAppEntry(){
             NotifyWaitlistScreen(navController, lotteryId = lotteryId)
         }
         composable("SentNotifications") { SentNotificationsScreen(navController) }
+        composable("SharedLotteries") { SharedLotteriesScreen(navController) }
         composable("Inbox") { InboxScreen(navController) }
         composable(
             route = "Reserve/{lotteryId}",

@@ -1,5 +1,6 @@
 package com.campsitereservationapp.data
 
+import com.campsitereservationapp.model.Campsite
 import com.campsitereservationapp.model.DateRange
 import com.campsitereservationapp.model.Lottery
 import com.campsitereservationapp.model.LotteryStatus
@@ -7,6 +8,7 @@ import com.campsitereservationapp.model.NotificationType
 import com.campsitereservationapp.model.WaitingList
 import com.campsitereservationapp.service.NotificationHandler
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -22,7 +24,7 @@ import java.time.LocalDate
  *
  * **Purpose:** verifies that [LotteryRepository] correctly handles saving, updating,
  * and deleting lotteries, including campsite deletions via [LotteryRepository.deleteByCampsite],
- * and leaving a waiting list (US 01.02.02).
+ * leaving a waiting list (US 01.02.02), and shared lotteries (US 02.04.08).
  *
  *  *
  *  * **Design rationale:** each test gets fresh repositories backed by
@@ -214,5 +216,245 @@ class LotteryRepositoryTest {
 
         assertFalse(lotteryRepository.drawDueLotteries(drawDay))
         assertEquals(LotteryStatus.OPEN, lotteryRepository.get("lottery-pine-summer")!!.stage)
+    }
+
+    // ---------- Shared lotteries (US 02.04.08) ----------
+
+    private suspend fun setUpSharedDraft(): Lottery {
+        campsiteRepository.add(Campsite(id = "camp-host", ownerId = "owner-host", name = "Host Camp"))
+        campsiteRepository.add(Campsite(id = "camp-g1", ownerId = "owner-guest", name = "Guest One"))
+        campsiteRepository.add(Campsite(id = "camp-g2", ownerId = "owner-guest", name = "Guest Two"))
+        campsiteRepository.add(Campsite(id = "camp-other", ownerId = "owner-other", name = "Other"))
+        return lotteryRepository.add(
+            Lottery(
+                id = "lottery-shared",
+                ownerId = "owner-host",
+                campsiteIds = mutableListOf("camp-host"),
+                registrationPeriod = regPeriod,
+                reservationPeriod = resPeriod,
+                stage = LotteryStatus.DRAFT,
+                shared = true,
+            )
+        )
+    }
+
+    @Test
+    fun addCampsitesToShared_addsCampsitesAndSetsAvailability() = runTest {
+        setUpSharedDraft()
+
+        val saved = lotteryRepository.addCampsitesToShared("lottery-shared", "owner-guest", listOf("camp-g1"))
+
+        assertNotNull(saved)
+        assertEquals(listOf("camp-host", "camp-g1"), lotteryRepository.get("lottery-shared")!!.campsiteIds)
+        assertEquals(listOf("owner-guest"), lotteryRepository.get("lottery-shared")!!.coOwnerIds)
+        assertEquals(resPeriod, campsiteRepository.get("camp-g1")!!.availability)
+    }
+
+    @Test
+    fun addCampsitesToShared_refusesSomeoneElsesCampsite() = runTest {
+        setUpSharedDraft()
+
+        assertNull(lotteryRepository.addCampsitesToShared("lottery-shared", "owner-guest", listOf("camp-other")))
+        assertEquals(listOf("camp-host"), lotteryRepository.get("lottery-shared")!!.campsiteIds)
+    }
+
+    @Test
+    fun addCampsitesToShared_refusesCampsiteAlreadyInALottery() = runTest {
+        setUpSharedDraft()
+        lotteryRepository.add(
+            Lottery(
+                id = "lottery-g", ownerId = "owner-guest", campsiteIds = mutableListOf("camp-g1"),
+                registrationPeriod = regPeriod, reservationPeriod = resPeriod,
+            )
+        )
+
+        assertNull(lotteryRepository.addCampsitesToShared("lottery-shared", "owner-guest", listOf("camp-g1")))
+    }
+
+    @Test
+    fun addCampsitesToShared_refusesMissingCampsiteOrLottery() = runTest {
+        setUpSharedDraft()
+
+        assertNull(lotteryRepository.addCampsitesToShared("lottery-shared", "owner-guest", listOf("camp-missing")))
+        assertNull(lotteryRepository.addCampsitesToShared("lottery-missing", "owner-guest", listOf("camp-g1")))
+        assertNull(campsiteRepository.get("camp-g1")!!.availability)
+    }
+
+    @Test
+    fun withdrawFromShared_removesOnlyTheirCampsitesAndClearsAvailability() = runTest {
+        setUpSharedDraft()
+        lotteryRepository.addCampsitesToShared("lottery-shared", "owner-guest", listOf("camp-g1", "camp-g2"))
+
+        val saved = lotteryRepository.withdrawFromShared("lottery-shared", "owner-guest")
+
+        assertNotNull(saved)
+        val lottery = lotteryRepository.get("lottery-shared")!!
+        assertEquals(listOf("camp-host"), lottery.campsiteIds)
+        assertTrue(lottery.coOwnerIds.isEmpty())
+        assertNull(campsiteRepository.get("camp-g1")!!.availability)
+        assertNull(campsiteRepository.get("camp-g2")!!.availability)
+    }
+
+    @Test
+    fun withdrawFromShared_refusedOnceOpen() = runTest {
+        setUpSharedDraft()
+        lotteryRepository.addCampsitesToShared("lottery-shared", "owner-guest", listOf("camp-g1"))
+        lotteryRepository.update(lotteryRepository.get("lottery-shared")!!.opened()!!)
+
+        assertNull(lotteryRepository.withdrawFromShared("lottery-shared", "owner-guest"))
+        assertEquals(resPeriod, campsiteRepository.get("camp-g1")!!.availability)
+    }
+
+    @Test
+    fun removeCoOwner_onlyTheHostCanRemove() = runTest {
+        setUpSharedDraft()
+        lotteryRepository.addCampsitesToShared("lottery-shared", "owner-guest", listOf("camp-g1"))
+
+        assertNull(lotteryRepository.removeCoOwner("lottery-shared", "owner-other", "owner-guest"))
+        assertNotNull(lotteryRepository.removeCoOwner("lottery-shared", "owner-host", "owner-guest"))
+        assertEquals(listOf("camp-host"), lotteryRepository.get("lottery-shared")!!.campsiteIds)
+    }
+
+    @Test
+    fun listLotteries_byOwner_includesLotteriesTheyCoOwn() = runTest {
+        setUpSharedDraft()
+        lotteryRepository.addCampsitesToShared("lottery-shared", "owner-guest", listOf("camp-g1"))
+
+        assertEquals(1, lotteryRepository.listLotteries(ownerId = "owner-guest").first().size)
+        assertEquals(1, lotteryRepository.listLotteries(ownerId = "owner-host").first().size)
+        assertTrue(lotteryRepository.listLotteries(ownerId = "owner-other").first().isEmpty())
+    }
+
+    @Test
+    fun saveAsHost_keepsCoOwnerCampsitesAddedWhileEditing() = runTest {
+        val loaded = setUpSharedDraft()
+        // A co-owner joins after the host opened the edit form.
+        lotteryRepository.addCampsitesToShared("lottery-shared", "owner-guest", listOf("camp-g1"))
+
+        lotteryRepository.saveAsHost(loaded.copy(winnerAmount = 4))
+
+        val saved = lotteryRepository.get("lottery-shared")!!
+        assertEquals(4, saved.winnerAmount)
+        assertEquals(listOf("camp-host", "camp-g1"), saved.campsiteIds)
+        assertEquals(listOf("owner-guest"), saved.coOwnerIds)
+    }
+
+    @Test
+    fun saveAsHost_cannotUnshareWhileCoOwnersRemain() = runTest {
+        val loaded = setUpSharedDraft()
+        lotteryRepository.addCampsitesToShared("lottery-shared", "owner-guest", listOf("camp-g1"))
+
+        lotteryRepository.saveAsHost(loaded.copy(shared = false))
+
+        assertTrue(lotteryRepository.get("lottery-shared")!!.shared)
+    }
+
+    @Test
+    fun saveAsHost_addsANewLottery() = runTest {
+        val lottery = Lottery(
+            id = "lottery-new", ownerId = "owner-host", campsiteIds = mutableListOf("camp-host"),
+            registrationPeriod = regPeriod, reservationPeriod = resPeriod,
+        )
+
+        lotteryRepository.saveAsHost(lottery)
+
+        assertEquals(lottery, lotteryRepository.get("lottery-new"))
+    }
+
+    @Test
+    fun deleteByCampsite_coOwnersLastCampsite_removesThemAsCoOwner() = runTest {
+        setUpSharedDraft()
+        lotteryRepository.addCampsitesToShared("lottery-shared", "owner-guest", listOf("camp-g1", "camp-g2"))
+
+        // Still has camp-g2 in the lottery, so still a co-owner.
+        lotteryRepository.deleteByCampsite("camp-g1")
+        assertEquals(listOf("owner-guest"), lotteryRepository.get("lottery-shared")!!.coOwnerIds)
+
+        // That was their last one.
+        lotteryRepository.deleteByCampsite("camp-g2")
+        val lottery = lotteryRepository.get("lottery-shared")!!
+        assertEquals(listOf("camp-host"), lottery.campsiteIds)
+        assertTrue(lottery.coOwnerIds.isEmpty())
+    }
+
+    @Test
+    fun deleteByOwner_hostOfSharedLottery_handsItToCoOwner() = runTest {
+        setUpSharedDraft()
+        lotteryRepository.addCampsitesToShared("lottery-shared", "owner-guest", listOf("camp-g1"))
+
+        lotteryRepository.deleteByOwner("owner-host")
+
+        val lottery = lotteryRepository.get("lottery-shared")!!
+        assertEquals("owner-guest", lottery.ownerId)
+        assertEquals(listOf("camp-g1"), lottery.campsiteIds)
+        assertTrue(lottery.coOwnerIds.isEmpty())
+    }
+
+    @Test
+    fun deleteByOwner_coOwner_leavesTheHostsLottery() = runTest {
+        setUpSharedDraft()
+        lotteryRepository.addCampsitesToShared("lottery-shared", "owner-guest", listOf("camp-g1"))
+
+        lotteryRepository.deleteByOwner("owner-guest")
+
+        val lottery = lotteryRepository.get("lottery-shared")!!
+        assertEquals("owner-host", lottery.ownerId)
+        assertEquals(listOf("camp-host"), lottery.campsiteIds)
+    }
+
+    // A repository that sends notifications, for the "lottery opened" notice.
+    private fun useNotifyingRepository() {
+        lotteryRepository = LotteryRepository(
+            MockDataSource(), campsiteRepository, NotificationHandler(notificationRepository)
+        )
+    }
+
+    @Test
+    fun saveAsHost_openingSharedDraft_notifiesEachCoOwner() = runTest {
+        useNotifyingRepository()
+        val loaded = setUpSharedDraft()
+        lotteryRepository.addCampsitesToShared("lottery-shared", "owner-guest", listOf("camp-g1"))
+
+        lotteryRepository.saveAsHost(loaded.copy(stage = LotteryStatus.OPEN))
+
+        val notices = notificationRepository.getAll()
+        assertEquals(1, notices.size)
+        assertEquals("owner-guest", notices.single().recipientId)
+        assertEquals("owner-host", notices.single().senderId)
+        assertEquals(NotificationType.SHARED_LOTTERY_OPENED, notices.single().type)
+        assertEquals("lottery-shared", notices.single().lotteryId)
+    }
+
+    @Test
+    fun saveAsHost_withoutOpening_sendsNothing() = runTest {
+        useNotifyingRepository()
+        val loaded = setUpSharedDraft()
+        lotteryRepository.addCampsitesToShared("lottery-shared", "owner-guest", listOf("camp-g1"))
+
+        lotteryRepository.saveAsHost(loaded.copy(winnerAmount = 3))
+
+        assertTrue(notificationRepository.getAll().isEmpty())
+    }
+
+    @Test
+    fun saveAsHost_openingWithNoCoOwners_sendsNothing() = runTest {
+        useNotifyingRepository()
+        val loaded = setUpSharedDraft()
+
+        lotteryRepository.saveAsHost(loaded.copy(stage = LotteryStatus.OPEN))
+
+        assertTrue(notificationRepository.getAll().isEmpty())
+    }
+
+    @Test
+    fun saveAsHost_savingAnAlreadyOpenLottery_doesNotNotifyAgain() = runTest {
+        useNotifyingRepository()
+        val loaded = setUpSharedDraft()
+        lotteryRepository.addCampsitesToShared("lottery-shared", "owner-guest", listOf("camp-g1"))
+        lotteryRepository.saveAsHost(loaded.copy(stage = LotteryStatus.OPEN))
+
+        lotteryRepository.saveAsHost(loaded.copy(stage = LotteryStatus.OPEN, winnerAmount = 2))
+
+        assertEquals(1, notificationRepository.getAll().size)
     }
 }

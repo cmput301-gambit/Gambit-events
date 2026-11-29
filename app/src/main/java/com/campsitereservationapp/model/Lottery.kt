@@ -16,6 +16,8 @@ enum class LotteryError {
     RESERVATION_PERIOD_IN_PAST,
     INVALID_WAITING_LIST,
     NO_OWNER_ID,
+    /** A newly shared lottery must be saved as a DRAFT first so other owners can add campsites (US 02.04.08). */
+    SHARED_MUST_START_AS_DRAFT,
 
 }
 
@@ -34,6 +36,7 @@ enum class LotteryStatus {
  * Completes US 02.04.01 and resolved issue #24
  * Completes US 02.04.05 and resolves issue #28
  * Completes US 02.04.04 and partially resolves #27
+ * Completes US 02.04.08 (shared lotteries with other campsite owners)
  *
  * **Purpose:** [LotteryRepository] is able to create and operate a [Lottery] which
  * holds information such as the campsites, the registration and reservation periods,
@@ -45,8 +48,16 @@ enum class LotteryStatus {
  * the change isn't allowed, so [LotteryRepository] can save changes safely
  * with modify.
  *
+ * A lottery can be shared (US 02.04.08): the owner who made it is the host
+ * and keeps control of the periods, winner count and stage, while other
+ * owners ([coOwnerIds]) add their own campsites while it is still a DRAFT.
+ * Co-owner IDs are stored on the lottery, not worked out from its
+ * campsites, so "lotteries this owner runs" needs no campsite lookups.
+ *
  * **Outstanding issues:** the DRAWN stage is only set by the automatic draw;
- * owners can't trigger a draw by hand yet. Easy fix though
+ * owners can't trigger a draw by hand yet. Easy fix though. The model doesn't
+ * know which campsite belongs to which owner, so callers pass a co-owner's
+ * campsite IDs in when removing them.
  *
  * @property id unique ID, also used as the Firestore document ID
  * @property ownerId The userId of the campsite owner who created the lottery.
@@ -57,6 +68,8 @@ enum class LotteryStatus {
  * @property winnerAmount The amount of winners to be drawn from the waitlist
  * @property waitingList Contains the list of waiting entrants
  * @property sentNotifications true once win/lose notifications have been saved
+ * @property shared true if other owners may add their campsites while it is a DRAFT (US 02.04.08)
+ * @property coOwnerIds owners, other than the host [ownerId], who added campsites (US 02.04.08)
  * @constructor Creates a lottery. registrationPeriod and reservationPeriod do not have default
  * arguments.
  */
@@ -71,7 +84,24 @@ data class Lottery(
     val winnerAmount: Int = 1,
     val waitingList: WaitingList = WaitingList(),
     val sentNotifications: Boolean = false,
+    val shared: Boolean = false,
+    val coOwnerIds: List<String> = emptyList(),
 ) : Identifiable {
+
+    /**
+     * Checks whether an owner runs this lottery, as its host or as a
+     * co-owner of a shared lottery (US 02.04.08).
+     *
+     * @param userId the owner's userId
+     * @return true if [userId] is the host or a co-owner
+     */
+    fun isRunBy(userId: String): Boolean = userId == ownerId || userId in coOwnerIds
+
+    /**
+     * True while other owners can still add campsites: shared and a DRAFT.
+     */
+    val isOpenToCoOwners: Boolean
+        get() = shared && stage == LotteryStatus.DRAFT
 
     fun validate() : List<LotteryError> {
         val errors = mutableListOf<LotteryError>()
@@ -205,4 +235,59 @@ data class Lottery(
      */
     fun withoutUser(userId: String): Lottery? =
         waitingList.withoutUser(userId)?.let { copy(waitingList = it) }
+
+    /**
+     * Returns a copy of this shared lottery with another owner's campsites
+     * added, making that owner a co-owner (US 02.04.08).
+     *
+     * @param coOwnerId the owner adding campsites; must not be the host
+     * @param campsiteIds the campsites to add, all owned by [coOwnerId]
+     * @return the updated lottery, or null if it isn't shared, isn't a DRAFT,
+     * [coOwnerId] is the host, no campsites were given, or one is already in it
+     */
+    fun withSharedCampsites(coOwnerId: String, campsiteIds: List<String>): Lottery? {
+        if (!isOpenToCoOwners || coOwnerId.isBlank() || coOwnerId == ownerId) return null
+        if (campsiteIds.isEmpty() || campsiteIds.any { it in this.campsiteIds }) return null
+        return copy(
+            campsiteIds = (this.campsiteIds + campsiteIds.distinct()).toMutableList(),
+            coOwnerIds = (coOwnerIds + coOwnerId).distinct(),
+        )
+    }
+
+    /**
+     * Returns a copy of this lottery without a co-owner and their campsites,
+     * used when they withdraw or the host removes them (US 02.04.08). Only
+     * allowed while the lottery is a DRAFT, so entrants never see campsites
+     * disappear from a lottery they joined.
+     *
+     * @param coOwnerId the co-owner to remove
+     * @param theirCampsiteIds the co-owner's campsites; any not in the lottery are ignored
+     * @return the updated lottery, or null if it isn't a DRAFT or
+     * [coOwnerId] isn't a co-owner
+     */
+    fun withoutCoOwner(coOwnerId: String, theirCampsiteIds: Collection<String>): Lottery? {
+        if (stage != LotteryStatus.DRAFT || coOwnerId !in coOwnerIds) return null
+        return withoutOwner(coOwnerId, theirCampsiteIds)
+    }
+
+    /**
+     * Returns a copy of this lottery without a deleted owner and their
+     * campsites, at any stage (US 03.07.01, 01.08.01). If the host is
+     * removed, the first co-owner becomes the host, so the other owners'
+     * campsites stay listed.
+     *
+     * @param userId the owner being removed
+     * @param theirCampsiteIds that owner's campsites; any not in the lottery are ignored
+     * @return the updated lottery, or null if [userId] doesn't run it or it
+     * has no other owner to take over (the caller should delete it then)
+     */
+    fun withoutOwner(userId: String, theirCampsiteIds: Collection<String>): Lottery? {
+        if (!isRunBy(userId)) return null
+        val remaining = campsiteIds.filterNot { it in theirCampsiteIds }.toMutableList()
+        if (userId in coOwnerIds) {
+            return copy(campsiteIds = remaining, coOwnerIds = coOwnerIds - userId)
+        }
+        val newHost = coOwnerIds.firstOrNull() ?: return null
+        return copy(ownerId = newHost, campsiteIds = remaining, coOwnerIds = coOwnerIds - newHost)
+    }
 }

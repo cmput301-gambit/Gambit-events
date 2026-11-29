@@ -14,6 +14,7 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DateRangePicker
 import androidx.compose.material3.ExposedDropdownMenu
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
@@ -30,11 +31,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,11 +51,11 @@ import java.time.ZoneOffset
 
 
 /**
- * Screen for setting the details of new lotteries. (US 02.04.07, US 02.04.03)
+ * Screen for setting the details of new lotteries. (US 02.04.07, US 02.04.03, US 02.04.08)
  *
  * **Purpose:** allows campsite owners to enter the details of the lottery they would like to create.
  * This includes the registration date, reservation date, amount of winners, optional waitlist cap, and
- * whether it's status is OPEN or DRAFT.
+ * whether it's status is OPEN or DRAFT, and whether other owners may add their campsites to it.
  *
  * **Design rationale:** collects state from [LotteryFormViewModel], renders
  * text input fields, displays field validation errors inline, and automatically
@@ -124,10 +123,11 @@ fun OwnerLotteryDetailsScreen(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // dateRangeModifier for both registration and reservation periods.
+        // dateRangeModifier for both registration and reservation periods. Full width, because
+        // the picker draws days at a fixed size and anything narrower cuts off the last column.
         val dateRangeModifier = Modifier
             .height(400.dp)
-            .fillMaxWidth(0.8f)
+            .fillMaxWidth()
             .align(Alignment.CenterHorizontally)
 
         // Registration Date Period
@@ -173,7 +173,9 @@ fun OwnerLotteryDetailsScreen(
             }
         }
 
-        MinimalDropdownMenu(viewModel)
+        SharedLotteryToggle(state, viewModel)
+
+        MinimalDropdownMenu(viewModel, selected = state.lotteryStage)
         if (state.lotteryStage=="DRAWN") {
             Text(
                 text = "Cannot start a lottery in the DRAWN stage. Create an OPEN lottery first.",
@@ -221,17 +223,72 @@ fun OwnerLotteryDetailsScreen(
 }
 
 
+/**
+ * Checkbox for sharing a lottery with other campsite owners (US 02.04.08). Other owners can add
+ * their campsites while it is a DRAFT; it can't be unticked once they have.
+ *
+ * @param state the lottery form state
+ * @param viewModel view model that stores the choice
+ */
 @Composable
-fun MinimalDropdownMenu(viewModel: LotteryFormViewModel, lotteryStage: MutableState<String>? = null) {
+internal fun SharedLotteryToggle(state: LotteryFormUiState, viewModel: LotteryFormViewModel) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 12.dp)
+    ) {
+        Checkbox(
+            checked = state.shared,
+            onCheckedChange = viewModel::onSharedChange,
+            enabled = state.coOwners.isEmpty() && (state.shared || viewModel.canTurnOnSharing()),
+        )
+        Column {
+            Text("Share with other owners", style = MaterialTheme.typography.labelLarge)
+            Text(
+                text = if (!state.shared && !viewModel.canTurnOnSharing()) {
+                    "Only a DRAFT lottery can be shared, since other owners can't join once it's open."
+                } else if (viewModel.isNewlyShared()) {
+                    "It will be saved as a DRAFT so other owners can add their campsites. " +
+                        "Open it from Edit Lottery when they're done."
+                } else if (state.coOwners.isEmpty()) {
+                    "Other owners can add their campsites while this lottery is a DRAFT."
+                } else {
+                    "Other owners have added campsites, so this lottery stays shared."
+                },
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+    }
+}
+
+/**
+ * Dropdown for picking a lottery's stage. Only offers [LotteryFormViewModel.stageOptions], so a
+ * new shared lottery can only start as a DRAFT (US 02.04.08).
+ *
+ * @param viewModel view model that stores the chosen stage
+ * @param lotteryStage the stage to show first when editing, or null for "Select Option"
+ * @param selected the stage currently in the form; when it changes (for example, sharing sets it
+ * to DRAFT) the dropdown shows it. Blank leaves the text alone.
+ */
+@Composable
+fun MinimalDropdownMenu(
+    viewModel: LotteryFormViewModel,
+    lotteryStage: MutableState<String>? = null,
+    selected: String = "",
+) {
     var expanded by remember { mutableStateOf(false) }
     var initialText = "Select Option"
     if (lotteryStage != null) {
         initialText = lotteryStage.value
     }
     val textFieldState = rememberTextFieldState(initialText)
+    LaunchedEffect(selected) {
+        if (selected.isNotBlank()) textFieldState.setTextAndPlaceCursorAtEnd(selected)
+    }
 
-    val options: List<String> = listOf("DRAFT", "OPEN", "DRAWN")
-    var checkedIndex by rememberSaveable { mutableIntStateOf(0) }
+    val options: List<String> = viewModel.stageOptions()
+    val checkedIndex = options.indexOf(textFieldState.text.toString())
     Box(
         modifier = Modifier
             .padding(16.dp)
@@ -266,7 +323,6 @@ fun MinimalDropdownMenu(viewModel: LotteryFormViewModel, lotteryStage: MutableSt
                         selected = index == checkedIndex,
                         onClick = {
                             textFieldState.setTextAndPlaceCursorAtEnd(option)
-                            checkedIndex = index
                             expanded = false
                             viewModel.onStageChange(option)
                         },
@@ -295,6 +351,7 @@ private fun formatLotteryError(error: LotteryError): String {
         LotteryError.RESERVATION_PERIOD_IN_PAST -> "Reservation period cannot be set in the past."
         LotteryError.INVALID_WAITING_LIST -> "Waiting list must be valid."
         LotteryError.NO_OWNER_ID -> "Owner must be identified."
+        LotteryError.SHARED_MUST_START_AS_DRAFT -> "A newly shared lottery must be saved as a DRAFT first, so other owners can add their campsites. Open it from Edit Lottery afterwards."
     }
 }
 

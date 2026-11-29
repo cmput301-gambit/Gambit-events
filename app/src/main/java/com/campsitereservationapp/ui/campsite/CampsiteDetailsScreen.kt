@@ -343,6 +343,8 @@ internal fun CampsiteDetailsLayout(
             campsite.availability?.let {
                 DetailLine("Available", "${it.start} to ${it.finish}")
             }
+            // What kind of lottery this campsite is in, and what one entry covers (US 02.04.08)
+            state.lotterySummary?.let { LotteryKindLine(it) }
             Spacer(Modifier.height(12.dp))
 
             // Reviews campers wrote (US 01.13.02)
@@ -424,6 +426,27 @@ private fun DetailLine(label: String, value: String) {
         Text("$label: ", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = CampText)
         Text(value, fontSize = 15.sp, color = CampText)
     }
+}
+
+/**
+ * Tells entrants what kind of lottery this campsite is in: just this campsite, several
+ * campsites from the same owner, or a lottery shared between owners, and what else one waitlist
+ * entry covers (US 02.04.08).
+ *
+ * @param summary the lottery's kind, other campsites and owners
+ */
+@Composable
+private fun LotteryKindLine(summary: LotterySummary) {
+    val others = summary.otherCampsites.joinToString(", ")
+    val text = when (summary.kind) {
+        LotteryKind.SOLO -> "Solo lottery for this campsite only."
+        LotteryKind.ONE_OWNER ->
+            "Multi-campsite lottery from this owner. One entry also covers $others."
+        LotteryKind.SHARED ->
+            "Shared lottery between ${summary.ownerNames.joinToString(", ")}." +
+                if (others.isBlank()) "" else " One entry also covers $others."
+    }
+    DetailLine("Lottery", text)
 }
 
 /**
