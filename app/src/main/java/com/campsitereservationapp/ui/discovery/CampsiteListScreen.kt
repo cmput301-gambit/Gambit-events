@@ -1,12 +1,15 @@
 package com.campsitereservationapp.ui.discovery
 
-import androidx.compose.foundation.Image
+import android.graphics.Bitmap
+import android.util.Log
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.result.launch
+import androidx.camera.view.PreviewView
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -25,22 +28,21 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.rememberDateRangePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import java.time.LocalDate
-import com.campsitereservationapp.data.SampleData
 import com.campsitereservationapp.model.Campsite
-import kotlinx.coroutines.launch
-import java.time.DateTimeException
+import com.campsitereservationapp.model.QrScanner
 import java.time.Instant
 import java.time.ZoneOffset
 import kotlin.math.roundToInt
@@ -53,9 +55,17 @@ fun CampsiteListScreen(
     navController: NavController,
     viewModel: CampsiteListViewModel = viewModel(factory = CampsiteListViewModel.Factory),
 ) {
+    val qrScanner = QrScanner()
+    var capturedBitmap by remember { mutableStateOf<Bitmap?>(null) }
 
+    val failedQRScan = remember {mutableStateOf(false)}
+    val cameraLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.TakePicturePreview()
+    ) { bitmap: Bitmap? ->
+        capturedBitmap = bitmap
+    }
 
-    val state by viewModel.uiState.collectAsState()
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
     var displayFilters by remember { mutableStateOf(false) }
 
     //Checking if the row is
@@ -66,6 +76,15 @@ fun CampsiteListScreen(
     var showDatePicker by remember {mutableStateOf(false)}
 
     val showFiltersButton = searchBarHovered || searchFieldFocused || displayFilters
+
+    val qrInput: MutableState<String?> = remember {mutableStateOf<String?>(null)}
+    LaunchedEffect(state.scannedCampsiteExists) {
+        Log.d("qrcode", "scannedCampsite Compose updated")
+        if (state.scannedCampsiteExists == true) {
+            Log.d("qrcode", "campsite FOUND, NAVIGATING")
+            navController.navigate("EntrantCampsiteDetails/${qrInput.value}")
+        }
+    }
     Column(
         Modifier.padding(16.dp)
     ) {
@@ -80,13 +99,48 @@ fun CampsiteListScreen(
                         }
                     )
             )
-            /* Search bar */
-            TextField(
-                value = state.campsiteFilter.searchText,
-                onValueChange = viewModel::onFilterName,
-                placeholder = { Text("Search") },
-                interactionSource = searchFieldInteraction
-            )
+            Row () {
+                /* Search bar */
+                TextField(
+                    value = state.campsiteFilter.searchText,
+                    onValueChange = viewModel::onFilterName,
+                    placeholder = { Text("Search") },
+                    interactionSource = searchFieldInteraction
+                )
+                PreviewView(LocalContext.current)
+
+                Button(
+                    onClick = {
+                        cameraLauncher.launch()
+                    }
+                ) {
+                    Text("Scan QR Code")
+                    capturedBitmap?.let { bitmap ->
+                        qrScanner.scanQrFromBitmap(bitmap,
+                            {
+                                if (it.isNotEmpty()) {
+                                    qrInput.value = it.first()
+                                    viewModel.campsiteExistsById(it.first())
+                                    Log.d("qrcode", "qr input: ${it.first()}")
+                                }
+                                if (it.isNotEmpty() && state.scannedCampsiteExists == true) {
+                                    Log.d("qrcode","CAMPSITE FOUND")
+                                    failedQRScan.value = false
+                                    //navController.navigate("EntrantCampsiteDetails/${it}")
+                                } else {
+                                    Log.d("qrcode","CAMPSITE NOT FOUND")
+                                    failedQRScan.value = false
+                                }
+
+                            },
+                            {
+                                Log.d("qrcode","QR CODE FAILED")
+                                failedQRScan.value=true
+                            })
+                    }
+                }
+            }
+
             /* Filters Enable Button */
             if(showFiltersButton){
                 TextButton(
@@ -97,7 +151,12 @@ fun CampsiteListScreen(
                     Text("Filters")
                 }
         }
-
+        if (viewModel.scannedCampsiteExists == false) {
+            Text("Scanned QR code returned invalid campsite")
+        }
+        if (failedQRScan.value) {
+            Text("No QR code detected, please try again.")
+        }
 
 
         /*Filters menu*/
@@ -200,6 +259,13 @@ fun DateFilterMenu(
         DateRangePicker(state = pickerState)
     }
 }
+fun qrResult(output: List<String>) {
+    Log.d("output", output.toString())
+}
+fun qrError(output: Exception) {
+    Log.d("output", output.toString())
+}
+
 
 private fun Long.toLocalDate(): LocalDate =
     Instant.ofEpochMilli(this).atZone(ZoneOffset.UTC).toLocalDate() //Currently uses UTC, not sure if this needs to be changed

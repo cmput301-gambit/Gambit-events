@@ -1,5 +1,6 @@
 package com.campsitereservationapp.ui.discovery
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.viewModelScope
@@ -41,6 +42,7 @@ data class CampsiteListUiState(
     val campsiteFilter: CampsiteFilter = CampsiteFilter(),
     val isLoading: Boolean = true,
     val campsiteRatings: Map<String, Float> = emptyMap(),
+    val scannedCampsiteExists: Boolean? = null
 )
 
 /**
@@ -66,6 +68,9 @@ class CampsiteListViewModel(
     // State that belongs to this screen only: what the user typed.
     // Private and mutable, so only this ViewModel can change it.
     private val campsiteFilter : MutableStateFlow<CampsiteFilter> = MutableStateFlow(CampsiteFilter())
+
+    var scannedCampsiteExists: Boolean? = null
+
 
     /**
      * The current screen state. The screen collects this and redraws
@@ -152,6 +157,13 @@ class CampsiteListViewModel(
             DateRange(start, finish)
         }else null
         campsiteFilter.update { it.copy(dateRange = newRange) }
+    }
+
+    fun campsiteExistsById(campsiteId: String) {
+        viewModelScope.launch {
+            scannedCampsiteExists = (campsiteRepository.get(campsiteId) != null)
+            Log.d("qr", "Scanned Campsite Exists: $scannedCampsiteExists")
+        }
     }
 
 

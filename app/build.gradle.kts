@@ -37,6 +37,10 @@ android {
 }
 
 dependencies {
+    implementation(libs.androidx.camera.core)
+    implementation(libs.androidx.camera.lifecycle)
+    implementation(libs.androidx.camera.view)
+    implementation(libs.google.mlkit.barcode.scanning)
     implementation(platform(libs.firebase.bom))
     implementation(libs.androidx.material3)
     implementation(libs.firebase.firestore)
