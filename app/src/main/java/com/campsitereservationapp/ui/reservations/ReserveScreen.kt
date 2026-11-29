@@ -85,7 +85,7 @@ fun ReserveScreen(
     LaunchedEffect(state.isLoading) {
         if (!state.isLoading) {
             isLoaded.value = true
-            campsitesAvailable.addAll(viewModel.campsites.value as Collection<Campsite>)
+            campsitesAvailable.addAll(viewModel.campsites.value.orEmpty())
         } else {
             viewModel.load(lotteryId)
         }

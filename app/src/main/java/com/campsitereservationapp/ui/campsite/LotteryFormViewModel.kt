@@ -1,5 +1,6 @@
 package com.campsitereservationapp.ui.campsite
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.viewModelScope
@@ -152,11 +153,19 @@ class LotteryFormViewModel(
 
     /**
      * Returns a list of campsites based on the owner's id [currentUserId].
+     * Screens call this from a LaunchedEffect, so a failed read (for example,
+     * no network) is logged and gives an empty list instead of crashing.
      *
      * */
-    suspend fun getCampsites(): List<Campsite> {
-        return campsiteRepository.getByOwner(currentUserId)
-    }
+    suspend fun getCampsites(): List<Campsite> =
+        try {
+            campsiteRepository.getByOwner(currentUserId)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e("LotteryForm", "Failed to load campsites", e)
+            emptyList()
+        }
 
     /**
      * Updates the lottery's assigned winner amount from input in the form state.
@@ -390,12 +399,19 @@ class LotteryFormViewModel(
      * Returns whether the passed campsiteId is associated with a lottery. We can do this by just
      * getting the very first lottery listed with the campsiteId as an argument.
      * @param campsiteId campsiteId of the campsite to determine if it is already in a lottery.
-     * @return Returns true if it is already in a lottery, false otherwise.
+     * @return Returns true if it is already in a lottery, false otherwise (or if the
+     * lotteries couldn't be read, since screens call this from a LaunchedEffect).
      */
-    suspend fun campsiteHasLottery(campsiteId: String): Boolean {
-        val lottery: Lottery? = lotteryRepository.listLotteries(campsiteId=campsiteId).first().firstOrNull()
-        return (lottery != null)
-    }
+    suspend fun campsiteHasLottery(campsiteId: String): Boolean =
+        try {
+            val lottery: Lottery? = lotteryRepository.listLotteries(campsiteId=campsiteId).first().firstOrNull()
+            lottery != null
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e("LotteryForm", "Failed to check lotteries for $campsiteId", e)
+            false
+        }
 
 
     /**
@@ -433,11 +449,12 @@ class LotteryFormViewModel(
     suspend fun updateCampsite(campsiteId: String, update: (MutableStateFlow<CampsiteFormUiState>?)-> Unit) {
         val _uiStateC = MutableStateFlow(CampsiteFormUiState(isLoading = true))
         val uiStateC: StateFlow<CampsiteFormUiState> = _uiStateC.asStateFlow()
-        val loaded = campsiteRepository.get(campsiteId)
+        // A campsite deleted since the lottery was made has nothing to update.
+        val loaded = campsiteRepository.get(campsiteId) ?: return
         var originalCampsite: Campsite? = null
         originalCampsite = loaded
         // Load in original campsite
-        if (loaded != null) {
+        run {
             _uiStateC.update {
                 it.copy(
                     isLoading = false,

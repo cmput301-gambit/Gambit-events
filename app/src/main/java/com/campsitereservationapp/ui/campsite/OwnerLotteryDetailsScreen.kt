@@ -84,7 +84,10 @@ fun OwnerLotteryDetailsScreen(
         if (state.isSaved) {
             navController.popBackStack()
         }
-        campsites.addAll(viewModel.getCampsites())
+        // Replace, not add, so the list isn't doubled when this runs again.
+        val loaded = viewModel.getCampsites()
+        campsites.clear()
+        campsites.addAll(loaded)
     }
 
     LaunchedEffect( registrationPeriodEnd) {
