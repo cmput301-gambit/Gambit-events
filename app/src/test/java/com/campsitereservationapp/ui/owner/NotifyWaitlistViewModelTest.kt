@@ -125,6 +125,21 @@ class NotifyWaitlistViewModelTest {
     }
 
     @Test
+    fun coOwnerOfSharedLottery_canOpenScreen() = runTest {
+        // US 02.04.08: owners who added campsites to a shared lottery can message its waitlist.
+        lotteryRepository.add(
+            lottery("lottery-shared", listOf("entrant-priya"))
+                .copy(shared = true, coOwnerIds = listOf("owner-dana"))
+        )
+        val viewModel = loaded("owner-dana", "lottery-shared")
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertNull(state.blockedReason)
+        assertEquals(1, state.waitlistCount)
+    }
+
+    @Test
     fun nonOwner_isBlocked_andCantSend() = runTest {
         val viewModel = loaded("entrant-priya", "lottery-full")
         advanceUntilIdle()

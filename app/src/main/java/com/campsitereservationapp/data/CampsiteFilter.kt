@@ -29,7 +29,8 @@ data class CampsiteFilter (
      var searchText: String = "",
      var location: String = "",
      var occupancy: Int = 0,
-     var dateRange: DateRange? = null
+     var dateRange: DateRange? = null,
+     var activeLotteryOnly: Boolean = false,
 ) {
     val occupancyText: String
         get() = if (occupancy == 0) "" else occupancy.toString()
@@ -37,12 +38,18 @@ data class CampsiteFilter (
     * Returns a static list of all campsites that fulfill the current filter.
     *
     * @param inputCampsites List of the campsites to apply the filter to
+    * @param activeLotteryCampsiteIds campsites in an OPEN lottery; only used when
+    * [activeLotteryOnly] is on, since the filter can't look lotteries up itself
     * @return a list of campsites that fulfill the filter
     */
-    public fun apply(inputCampsites: List<Campsite>): List<Campsite>{
+    public fun apply(
+        inputCampsites: List<Campsite>,
+        activeLotteryCampsiteIds: Set<String> = emptySet(),
+    ): List<Campsite>{
         val ret = mutableListOf<Campsite>()
         inputCampsites.forEach {
-            if(nameMatch(it) && locationMatch(it) && occupancyMatch(it) && dateRangeMatch(it)){
+            if(nameMatch(it) && locationMatch(it) && occupancyMatch(it) && dateRangeMatch(it) &&
+                (!activeLotteryOnly || it.id in activeLotteryCampsiteIds)){
                     ret.add(it)
             }
         }

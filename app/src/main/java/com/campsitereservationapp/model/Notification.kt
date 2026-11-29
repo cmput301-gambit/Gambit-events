@@ -18,6 +18,9 @@ enum class NotificationType {
 
     /** The campsite owner rejected the entrant's reservation (US 02.08.01). */
     RESERVATION_REJECTED,
+
+    /** The host opened a shared lottery a co-owner added campsites to (US 02.04.08). */
+    SHARED_LOTTERY_OPENED,
 }
 
 /**
@@ -197,6 +200,35 @@ data class Notification(
                 if (reservation.rejectionReason.isBlank()) "" else " Reason: ${reservation.rejectionReason}",
             createdAt = createdAt,
             senderId = ownerId,
+        )
+
+        /**
+         * Creates a notice telling a co-owner that the host opened the shared lottery they
+         * added campsites to, so entrants can now join it (US 02.04.08).
+         *
+         * @param id unique ID for the notification
+         * @param recipientId the co-owner to tell
+         * @param lottery the shared lottery that was opened
+         * @param campsiteNames names of the campsites in the lottery, shown in the message
+         * @param createdAt the date the notification is created
+         * @return a new unread notice, sent by the lottery's host
+         */
+        fun sharedLotteryOpened(
+            id: String,
+            recipientId: String,
+            lottery: Lottery,
+            campsiteNames: String,
+            createdAt: LocalDate,
+        ): Notification = Notification(
+            id = id,
+            recipientId = recipientId,
+            lotteryId = lottery.id,
+            type = NotificationType.SHARED_LOTTERY_OPENED,
+            message = "The shared lottery for $campsiteNames is now open to entrants. Registration " +
+                "runs ${lottery.registrationPeriod.start} to ${lottery.registrationPeriod.finish}, " +
+                "and its campsites can no longer change.",
+            createdAt = createdAt,
+            senderId = lottery.ownerId,
         )
 
         /**

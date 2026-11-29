@@ -139,6 +139,34 @@ class NotificationTest {
     }
 
     @Test
+    fun sharedLotteryOpened_isAValidNoticeToTheCoOwnerFromTheHost() {
+        // US 02.04.08
+        val lottery = Lottery(
+            id = "lottery-shared",
+            ownerId = "owner-host",
+            campsiteIds = mutableListOf("camp-a", "camp-b"),
+            registrationPeriod = DateRange(LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 5)),
+            reservationPeriod = DateRange(LocalDate.of(2026, 12, 10), LocalDate.of(2026, 12, 20)),
+            stage = LotteryStatus.OPEN,
+            shared = true,
+            coOwnerIds = listOf("owner-guest"),
+        )
+
+        val notice = Notification.sharedLotteryOpened(
+            "n-2", "owner-guest", lottery, "Camp A, Camp B", LocalDate.of(2026, 11, 29)
+        )
+
+        assertEquals("owner-guest", notice.recipientId)
+        assertEquals("owner-host", notice.senderId)
+        assertEquals("lottery-shared", notice.lotteryId)
+        assertEquals(NotificationType.SHARED_LOTTERY_OPENED, notice.type)
+        assertTrue(notice.message.contains("Camp A, Camp B"))
+        assertTrue(notice.message.contains("2026-12-01"))
+        assertFalse(notice.read)
+        assertTrue(notice.isValid())
+    }
+
+    @Test
     fun reservationRejected_isAValidNoticeToTheEntrantFromTheOwner() {
         val reservation = Reservation(
             id = "res-1",

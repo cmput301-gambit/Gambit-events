@@ -268,6 +268,7 @@ private fun typeLabel(type: NotificationType): String = when (type) {
     NotificationType.LOTTERY_LOST -> "Not selected"
     NotificationType.OWNER_MESSAGE -> "Owner message"
     NotificationType.RESERVATION_REJECTED -> "Rejected"
+    NotificationType.SHARED_LOTTERY_OPENED -> "Lottery opened"
 }
 
 private fun typeColor(type: NotificationType): Color = when (type) {
@@ -275,4 +276,5 @@ private fun typeColor(type: NotificationType): Color = when (type) {
     NotificationType.LOTTERY_LOST -> CampYellow
     NotificationType.OWNER_MESSAGE -> CampSecondary
     NotificationType.RESERVATION_REJECTED -> CampRed
+    NotificationType.SHARED_LOTTERY_OPENED -> CampYellow
 }
