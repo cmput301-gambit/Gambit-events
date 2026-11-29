@@ -183,4 +183,48 @@ class AdminProfileListViewModelTest {
 
         assertEquals(3, userRepository.getAll().size)
     }
+    @Test
+    fun bothFiltersOnByDefault() = runTest {
+        startCollecting()
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertTrue(state.showEntrants)
+        assertTrue(state.showOwners)
+        assertEquals(3, state.users.size)
+    }
+
+    @Test
+    fun hidingOwners_removesOwnersWhoAreNotAlsoShownAsEntrants() = runTest {
+        startCollecting()
+        viewModel.onShowOwnersChange(false)
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertFalse(state.showOwners)
+        // Bobby is an entrant too, so he stays while Entrants is checked
+        assertEquals(listOf("Bobby Smith", "Priya Shah", "Sam Okafor"), state.users.map { it.name })
+    }
+
+    @Test
+    fun hidingEntrants_leavesOnlyOwnersAndProfilesWithNeither() = runTest {
+        startCollecting()
+        viewModel.onShowEntrantsChange(false)
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertFalse(state.showEntrants)
+        // Only Bobby is an owner. Priya and Sam are entrants, so they are hidden.
+        assertEquals(listOf("Bobby Smith"), state.users.map { it.name })
+    }
+
+    @Test
+    fun hidingBothFilters_showsNoOneWhoHasARole() = runTest {
+        startCollecting()
+        viewModel.onShowEntrantsChange(false)
+        viewModel.onShowOwnersChange(false)
+        advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.users.isEmpty())
+    }
 }
