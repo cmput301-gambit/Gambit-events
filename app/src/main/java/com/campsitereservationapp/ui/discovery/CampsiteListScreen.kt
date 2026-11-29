@@ -83,7 +83,6 @@ import com.campsitereservationapp.ui.theme.CampTertiary
 import com.campsitereservationapp.ui.theme.CampText
 import com.campsitereservationapp.model.QrScanner
 import java.time.Instant
-import java.time.LocalDate
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import kotlin.math.roundToInt
@@ -135,13 +134,31 @@ fun CampsiteListScreen(
 
     val qrInput: MutableState<String?> = remember {mutableStateOf<String?>(null)}
     LaunchedEffect(state.scannedCampsiteExists) {
-        Log.d("qrcode", "scannedCampsite Compose updated")
         if (state.scannedCampsiteExists == true) {
             viewModel.resetScannedCampsiteExists()
             if (qrInput.value != null) {
                 navController.navigate("EntrantCampsiteDetails/${qrInput.value}")
+
             }
         }
+    }
+    LaunchedEffect(capturedBitmap) {
+        val bitmap = capturedBitmap ?: return@LaunchedEffect
+        capturedBitmap = null
+        qrScanner.scanQrFromBitmap(bitmap,
+            {
+                if (it.isNotEmpty()) {
+                    qrInput.value = it.first().removePrefix("gambit://campsite/")
+                    viewModel.campsiteExistsById(qrInput.value!!)
+                    failedQRScan.value = false
+                } else {
+                    failedQRScan.value=true
+                }
+            },
+            {
+                failedQRScan.value=true
+            })
+
     }
 
     LazyColumn(
@@ -162,7 +179,6 @@ fun CampsiteListScreen(
                     onTextChange = viewModel::onFilterName,
                     modifier = Modifier.weight(1f),
                 )
-                PreviewView(LocalContext.current)
 
                 Button(
                     onClick = {
@@ -170,21 +186,6 @@ fun CampsiteListScreen(
                     }
                 ) {
                     Text("Scan QR Code")
-                    capturedBitmap?.let { bitmap ->
-                        qrScanner.scanQrFromBitmap(bitmap,
-                            {
-                                if (it.isNotEmpty()) {
-                                    qrInput.value = it.first()
-                                    viewModel.campsiteExistsById(it.first())
-                                    failedQRScan.value = false
-                                } else {
-                                    failedQRScan.value=true
-                                }
-                            },
-                            {
-                                failedQRScan.value=true
-                            })
-                    }
                 }
             }
         }
@@ -208,8 +209,10 @@ fun CampsiteListScreen(
                 }
 
             when {
-                state.scannedCampsiteExists == false -> Text("Scanned QR code returned invalid campsite")
-                failedQRScan.value -> Text("No QR code detected, please try again.")
+                state.scannedCampsiteExists == false -> Text("Scanned QR code returned invalid campsite, please try again.",color = Color.White,
+                    modifier = Modifier.padding(8.dp),)
+                failedQRScan.value -> Text("No QR code detected, please try again.",color = Color.White,
+                    modifier = Modifier.padding(8.dp),)
             }
                 if (displayFilters) {
                     Spacer(Modifier.height(4.dp))
