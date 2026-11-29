@@ -249,7 +249,12 @@ fun EntrantHomeContent(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 items(state.campsites, key = {it.id} ) {campsite ->
-                    HomeCampsiteCard(campsite, onClick = {onCampsiteClick(campsite.id)}, rating = state.campsiteRating[campsite.id],)
+                    HomeCampsiteCard(
+                        campsite,
+                        onClick = { onCampsiteClick(campsite.id) },
+                        rating = state.campsiteRating[campsite.id],
+                        poster = state.campsitePosters[campsite.id],
+                    )
                 }
             }
         }
