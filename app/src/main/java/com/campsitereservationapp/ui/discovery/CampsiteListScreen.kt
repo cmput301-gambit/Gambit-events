@@ -2,9 +2,18 @@ package com.campsitereservationapp.ui.discovery
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import android.graphics.Bitmap
+import android.util.Log
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.result.launch
+import androidx.camera.view.PreviewView
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -42,6 +51,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDateRangePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -56,12 +67,16 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.campsitereservationapp.data.CampsiteFilter
+import java.time.LocalDate
 import com.campsitereservationapp.model.Campsite
+import com.campsitereservationapp.model.CampsiteQr
 import com.campsitereservationapp.ui.components.StarRow
 import com.campsitereservationapp.ui.components.rememberImageBitmap
 import com.campsitereservationapp.ui.theme.CampBackground
@@ -70,8 +85,8 @@ import com.campsitereservationapp.ui.theme.CampSecondary
 import com.campsitereservationapp.ui.theme.CampTertiary
 import com.campsitereservationapp.ui.theme.CampWhite
 import com.campsitereservationapp.ui.theme.CampText
+import com.campsitereservationapp.model.QrScanner
 import java.time.Instant
-import java.time.LocalDate
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import kotlin.math.roundToInt
@@ -106,6 +121,52 @@ fun CampsiteListScreen(
     var displayFilters by remember { mutableStateOf(true) }
     var showDatePicker by remember { mutableStateOf(false) }
 
+    val qrScanner = QrScanner()
+    var capturedBitmap by remember { mutableStateOf<Bitmap?>(null) }
+
+    val failedQRScan = remember {mutableStateOf(false)}
+    val cameraLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.TakePicturePreview()
+    ) { bitmap: Bitmap? ->
+        capturedBitmap = bitmap
+    }
+
+    val searchBarInteraction = remember { MutableInteractionSource() }
+    val searchFieldInteraction = remember { MutableInteractionSource() }
+    val searchBarHovered by searchBarInteraction.collectIsHoveredAsState()
+    val searchFieldFocused by searchFieldInteraction.collectIsFocusedAsState()
+
+
+    val qrInput: MutableState<String?> = remember {mutableStateOf<String?>(null)}
+    LaunchedEffect(state.scannedCampsiteExists) {
+        if (state.scannedCampsiteExists == true) {
+            viewModel.resetScannedCampsiteExists()
+            if (qrInput.value != null) {
+                navController.navigate("EntrantCampsiteDetails/${qrInput.value}")
+
+            }
+        }
+    }
+    LaunchedEffect(capturedBitmap) {
+        val bitmap = capturedBitmap ?: return@LaunchedEffect
+        capturedBitmap = null
+        qrScanner.scanQrFromBitmap(bitmap,
+            {
+                if (it.isNotEmpty()) {
+                    qrInput.value = it.first()
+                    qrInput.value = CampsiteQr.campsiteIdFrom(qrInput.value!!)
+                    viewModel.campsiteExistsById(qrInput.value.toString())
+                    failedQRScan.value = false
+                } else {
+                    failedQRScan.value=true
+                }
+            },
+            {
+                failedQRScan.value=true
+            })
+
+    }
+
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -124,6 +185,14 @@ fun CampsiteListScreen(
                     onTextChange = viewModel::onFilterName,
                     modifier = Modifier.weight(1f),
                 )
+
+                Button(
+                    onClick = {
+                        cameraLauncher.launch()
+                    }
+                ) {
+                    Text("Scan QR Code")
+                }
             }
         }
 
@@ -144,6 +213,13 @@ fun CampsiteListScreen(
                         modifier = Modifier.size(18.dp),
                     )
                 }
+
+            when {
+                state.scannedCampsiteExists == false -> Text("Scanned QR code returned invalid campsite, please try again.",color = Color.White,
+                    modifier = Modifier.padding(8.dp),)
+                failedQRScan.value -> Text("No QR code detected, please try again.",color = Color.White,
+                    modifier = Modifier.padding(8.dp),)
+            }
                 if (displayFilters) {
                     Spacer(Modifier.height(4.dp))
                     FilterPanel(
@@ -475,6 +551,13 @@ fun DateFilterMenu(
         DateRangePicker(state = pickerState)
     }
 }
+fun qrResult(output: List<String>) {
+    Log.d("output", output.toString())
+}
+fun qrError(output: Exception) {
+    Log.d("output", output.toString())
+}
+
 
 private fun Long.toLocalDate(): LocalDate =
     Instant.ofEpochMilli(this).atZone(ZoneOffset.UTC).toLocalDate() //Currently uses UTC, not sure if this needs to be changed
