@@ -59,6 +59,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import com.campsitereservationapp.ui.components.StarRow
 
 /**
  * @param navController
@@ -182,12 +183,12 @@ fun EntrantHomeContent(
 
                 // Top-right: Search icon
                 IconButton(
-                    onClick = { isSearchOpen = true },
+                    onClick = onSearchClick,
                     modifier = Modifier.align(Alignment.CenterEnd)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Search,
-                        contentDescription = "Open search",
+                        contentDescription = "Search campsites",
                         tint = MaterialTheme.colorScheme.onBackground,
                         modifier = Modifier.size(60.dp)
                     )
@@ -266,33 +267,66 @@ fun EntrantHomeContent(
  */
 
 @Composable
-private fun HomeCampsiteCard(campsite: Campsite, onClick:() -> Unit) {
+private fun HomeCampsiteCard(campsite: Campsite, onClick:() -> Unit, rating: Float? = null,) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = 200.dp)
             .clip(RoundedCornerShape(28.dp))
             .background(MaterialTheme.colorScheme.primary)
-            .clickable(onClick = onClick)
             .padding(20.dp)
     ) {
-        Column(modifier = Modifier.align(Alignment.BottomStart)) {
-            Text(
-                campsite.name,
-                color = MaterialTheme.colorScheme.onPrimary,
-                fontSize = 22.sp,
-                fontWeight = FontWeight.Bold,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                "Capacity: ${campsite.capacity}",
-                color = MaterialTheme.colorScheme.onPrimary,
-                fontSize = 14.sp,
-            )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .align(Alignment.BottomStart),
+            verticalAlignment = Alignment.Bottom
+        ) {
+            Column(
+                modifier = Modifier.weight(1f)
+            ) {
+                if (rating != null) {
+                    StarRow(score = rating, starSize = 24.dp)
+                } else {
+                    Text(
+                        "No ratings yet",
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.8f)
+                    )
+                }
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    campsite.name,
+                    color = MaterialTheme.colorScheme.onPrimary,
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    "Capacity: ${campsite.capacity}",
+                    color = MaterialTheme.colorScheme.onPrimary,
+                    fontSize = 14.sp,
+                )
+            }
+
+            Spacer(Modifier.width(12.dp))
+
+            Button(
+                onClick = onClick,
+                shape = RoundedCornerShape(16.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.secondary,
+                    contentColor = MaterialTheme.colorScheme.onSecondary
+                ),
+                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
+            ) {
+                Text("Details", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            }
         }
     }
 }
+
 @Preview(showBackground = true, name = "Long name, large font", fontScale = 1.5f)
 @Composable
 private fun EntrantHomeLongNamePreview() {
