@@ -41,14 +41,13 @@ import com.campsitereservationapp.ui.theme.CampsiteReservationAppTheme
  * name and capacity, plus one action button ("Details" for entrants, "Edit"
  * for owners).
  *
- * **Design rationale:** copies the card from the new entrant home page so
- * both home pages look the same, but lives in components so any screen can
- * use it. The button's text, icon and action are parameters, which is the
- * only thing that differs between the two homes. A dark overlay keeps the
+ * **Design rationale:** started as the card on the new entrant home page;
+ * it lives in components so both home pages share it. The button's text,
+ * icon and action are parameters, which is the only thing that differs
+ * between the two homes. A dark overlay keeps the
  * white text readable on light photos; with no poster the card is plain green.
  *
- * **Outstanding issues:** the entrant home page still has its own private
- * copy of this card. It can switch to this one once its PR is merged.
+ * **Outstanding issues:** none.
  *
  * @param campsite the campsite to show
  * @param rating its average star rating, or null for "No ratings yet"

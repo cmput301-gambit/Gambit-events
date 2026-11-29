@@ -1,32 +1,46 @@
-package com.campsitereservationapp.ui.owner
+package com.campsitereservationapp.ui.components
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -34,34 +48,42 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.campsitereservationapp.ui.components.AppIcons
-import com.campsitereservationapp.ui.components.isDark
+import com.campsitereservationapp.R
+import com.campsitereservationapp.ui.theme.CampBackground
+import com.campsitereservationapp.ui.theme.CampPrimary
 import com.campsitereservationapp.ui.theme.CampPrimaryDark
+import com.campsitereservationapp.ui.theme.CampTertiary
 import com.campsitereservationapp.ui.theme.CampText
 import com.campsitereservationapp.ui.theme.CampWhite
 
 /*
- * The owner home page's bottom bar, whose buttons open upwards into a small
+ * The shared frame of the entrant and owner home pages: the top bar, the
+ * welcome line, and a bottom bar whose buttons can open upwards into a small
  * menu (a "speed dial").
  *
- * Purpose: gives the owner every task in three taps or fewer without a wall of
- * buttons. Tapping any bar button opens a dark pill above it with 2-3 round
- * buttons, each with its label beside it.
+ * Purpose: keeps both home pages looking and behaving the same, so each page
+ * only supplies its own list and its own bar buttons.
  *
- * Design rationale: the bar only draws itself; the page owns which tab is
- * open, so it can also darken the rest of the screen and close the menu on
- * Back. Labels are drawn outside the round buttons so they don't widen the
- * bar's columns; tabs on the right half put their labels on the left so long
- * ones like "Sent Notifications" stay on screen.
+ * Design rationale: [HomeLayout] owns which menu is open, so it can darken the
+ * rest of the page behind an open menu and close it on Back or a tap on the
+ * dark area. A bar button either opens a menu of 2-3 round buttons (each with
+ * its label beside it) or, with no menu, just runs its action. Labels are
+ * drawn outside the round buttons so they don't widen the bar's columns, and
+ * buttons on the right half put their labels on the left so long ones stay on
+ * screen.
  *
  * Outstanding issues: none.
  */
 
 /** Height of the grey bar behind the buttons, so the page can leave room for it. */
-val OwnerBottomBarHeight = 104.dp
+private val BottomBarHeight = 104.dp
 
 /** How long the dark pill takes to grow behind an opening menu. */
 private const val PILL_MILLIS = 220
@@ -84,26 +106,138 @@ data class MenuAction(val label: String, val icon: ImageVector, val onClick: () 
  * @property label the text under the button
  * @property icon the button's icon
  * @property color the button's fill
- * @property actions the menu it opens, bottom to top
+ * @property actions the menu it opens, bottom to top; empty means it runs [onClick] instead
+ * @property onClick what a button with no menu does
  */
 data class BarTab(
     val label: String,
     val icon: ImageVector,
     val color: Color,
-    val actions: List<MenuAction>,
+    val actions: List<MenuAction> = emptyList(),
+    val onClick: () -> Unit = {},
 )
 
 /**
- * The bar's row of buttons. The grey background and the dimming are drawn
- * by the page, so an open menu can rise above everything else.
+ * A home page: the page's content on top, the bottom bar underneath, and the
+ * dimming that appears while one of the bar's menus is open.
  *
- * @param tabs the buttons, left to right
- * @param openTab the index of the tab whose menu is open, or null
- * @param onOpenTabChange called with a tab's index to open it, or null to close
- * @param modifier extra layout options
+ * @param tabs the bar's buttons, left to right
+ * @param content the page above the bar, usually a [HomeTopBar], a [WelcomeLine] and a list
  */
 @Composable
-fun OwnerBottomBar(
+fun HomeLayout(tabs: List<BarTab>, content: @Composable ColumnScope.() -> Unit) {
+    var openTab by rememberSaveable { mutableStateOf<Int?>(null) }
+    BackHandler(enabled = openTab != null) { openTab = null }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(CampBackground)
+    ) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            content()
+            // Leaves room for the bar, which is drawn on top of the page.
+            Spacer(Modifier.navigationBarsPadding().height(BottomBarHeight))
+        }
+
+        // Grey bar background.
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
+                .background(CampTertiary)
+                .navigationBarsPadding()
+                .height(BottomBarHeight)
+        )
+
+        // Darkens everything else while a menu is open; tapping it closes the menu.
+        AnimatedVisibility(visible = openTab != null, enter = fadeIn(), exit = fadeOut()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.5f))
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = { openTab = null },
+                    )
+            )
+        }
+
+        BottomBar(
+            tabs = tabs,
+            openTab = openTab,
+            onOpenTabChange = { openTab = it },
+            modifier = Modifier.align(Alignment.BottomCenter),
+        )
+    }
+}
+
+/**
+ * The home pages' top bar: the mail icon on the left, the logo in the middle,
+ * and an optional button on the right.
+ *
+ * @param onInboxClick called when the mail icon is tapped
+ * @param trailing an optional button for the right side, such as search
+ */
+@Composable
+fun HomeTopBar(onInboxClick: () -> Unit, trailing: (@Composable BoxScope.() -> Unit)? = null) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .statusBarsPadding()
+            .height(110.dp)
+            .padding(top = 16.dp, start = 16.dp, end = 16.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        IconButton(onClick = onInboxClick, modifier = Modifier.align(Alignment.CenterStart)) {
+            Image(
+                painter = painterResource(R.drawable.notification_icon),
+                contentDescription = "Messages",
+                modifier = Modifier.size(60.dp)
+            )
+        }
+        Image(
+            painter = painterResource(R.drawable.primary_logo),
+            contentDescription = "App logo",
+            modifier = Modifier.height(100.dp)
+        )
+        trailing?.invoke(this)
+    }
+}
+
+/**
+ * The big greeting under the top bar, with the user's name in bold green on
+ * its own line.
+ *
+ * @param greeting the first line, e.g. "Welcome back"
+ * @param name the user's name; blank leaves the name line out
+ */
+@Composable
+fun WelcomeLine(greeting: String, name: String) {
+    Text(
+        text = buildAnnotatedString {
+            append(greeting)
+            if (name.isNotBlank()) {
+                append("\n")
+                withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = CampPrimary)) {
+                    append(name)
+                }
+            }
+        },
+        fontSize = 32.sp,
+        lineHeight = 40.sp,
+        color = CampText,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 8.dp)
+    )
+}
+
+/** The bar's row of buttons. The grey background and the dimming are drawn by [HomeLayout]. */
+@Composable
+private fun BottomBar(
     tabs: List<BarTab>,
     openTab: Int?,
     onOpenTabChange: (Int?) -> Unit,
@@ -122,7 +256,13 @@ fun OwnerBottomBar(
                 tab = tab,
                 isOpen = openTab == index,
                 labelsOnLeft = index >= tabs.size / 2,
-                onTap = { onOpenTabChange(if (openTab == index) null else index) },
+                onTap = {
+                    when {
+                        tab.actions.isEmpty() -> { onOpenTabChange(null); tab.onClick() }
+                        openTab == index -> onOpenTabChange(null)
+                        else -> onOpenTabChange(index)
+                    }
+                },
                 onAction = { action -> onOpenTabChange(null); action.onClick() },
             )
         }

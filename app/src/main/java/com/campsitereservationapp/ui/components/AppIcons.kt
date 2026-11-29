@@ -20,6 +20,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.AccountBox
+import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
@@ -35,6 +36,7 @@ import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.Button
@@ -95,13 +97,15 @@ object AppIcons {
     val Lottery = Icons.AutoMirrored.Filled.List
     val Dates = Icons.Filled.DateRange
 
-    // Owner home bar and its menus
+    // Home page bars and their menus
     val Tent = Icons.Filled.Festival
     val LotteryTab = Icons.Filled.Star
     val Guests = Icons.Filled.People
     val Group = Icons.Filled.Groups
     val ListView = Icons.AutoMirrored.Filled.FormatListBulleted
     val SwitchView = Icons.Filled.SwapHoriz
+    val Search = Icons.Filled.Search
+    val Admin = Icons.Filled.AdminPanelSettings
 
     // Details on a card
     val Location = Icons.Filled.LocationOn
