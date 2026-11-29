@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSizeIn
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -24,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -39,6 +42,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.campsitereservationapp.R
 import com.campsitereservationapp.model.Image
+import com.campsitereservationapp.ui.components.EntrantBottomBar
 
 /**
  * @param navController
@@ -161,10 +165,63 @@ fun EntrantHomeContent(
                 ) {
                     append(state.entrantName)
                 }
-            }
+            },
+            style = MaterialTheme.typography.bodyLarge,
+            fontSize = 32.sp,
+            lineHeight = 40.sp,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp, vertical = 8.dp)
         )
+        Text(
+            "Available Campsites",
+            fontSize = 22.sp,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp, vertical = 8.dp)
+        )
+        if (state.campsites.isEmpty()) {
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+                contentAlignment = Alignment.Center
+            ) {
+                Text("No campsites yet.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+
+        }
+        else {
+            LazyColumn(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                items(state.campsites, key {it.id}) {campsite ->
+                    HomeCampsiteCard(campsite, onClick = {onCampsiteClick(campsite.id)})
+                }
+            }
+        }
+
+        EntrantBottomBar(
+            onCampsites = onSearchClick,
+            onReservations = onReservationClick,
+            onLotteries = onLotteriesClick,
+            onProfile = onProfileClick,
+            )
 
     }
 }
+
+/**
+ * @param campsite
+ * @param onClick
+ */
+
+@Composable
+
 
 
