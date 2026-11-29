@@ -128,7 +128,8 @@ class NotifyWaitlistViewModel(
                 _uiState.value = blocked(LOTTERY_GONE)
                 return
             }
-            if (lottery.ownerId != currentUserId) {
+            // Co-owners of a shared lottery can message its waitlist too (US 02.04.08).
+            if (!lottery.isRunBy(currentUserId)) {
                 _uiState.value = blocked(NOT_OWNER)
                 return
             }
@@ -171,7 +172,7 @@ class NotifyWaitlistViewModel(
                 stop(LOTTERY_GONE)
                 return
             }
-            if (latest.ownerId != currentUserId) {
+            if (!latest.isRunBy(currentUserId)) {
                 stop(NOT_OWNER)
                 return
             }
