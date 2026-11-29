@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSizeIn
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -119,7 +120,10 @@ fun EntrantHomeContent(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .fillMaxHeight(0.125f)
+                .statusBarsPadding()
+                .height(110.dp)
+                .padding(top = 16.dp, start = 16.dp, end = 16.dp),
+            contentAlignment = Alignment.Center
         ) {
             if(isSearchOpen) {
                 Row(
@@ -163,7 +167,7 @@ fun EntrantHomeContent(
                     Image(
                         painter = painterResource(R.drawable.notification_icon),
                         contentDescription = "Messages",
-                        modifier = Modifier.size(30.dp)
+                        modifier = Modifier.size(60.dp)
                     )
                 }
 
@@ -172,7 +176,7 @@ fun EntrantHomeContent(
                     painter = painterResource(R.drawable.primary_logo),
                     contentDescription = "App logo",
                     modifier = Modifier
-                        .height(48.dp)
+                        .height(100.dp)
                         .align(Alignment.Center)
                 )
 
@@ -185,7 +189,7 @@ fun EntrantHomeContent(
                         imageVector = Icons.Default.Search,
                         contentDescription = "Open search",
                         tint = MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier.size(28.dp)
+                        modifier = Modifier.size(60.dp)
                     )
                 }
             }
@@ -193,17 +197,6 @@ fun EntrantHomeContent(
 
         Spacer(Modifier.height(12.dp))
 
-        Box(Modifier.fillMaxWidth()) {
-            Image(
-                painter = painterResource(R.drawable.notification_icon),
-                contentDescription = "To notifications icon",
-                modifier = Modifier
-                    .align(Alignment.CenterEnd)
-                    .padding(horizontal = 30.dp)
-                    .clickable(onClick = onNotificationsClick)
-                    .size(40.dp),
-            )
-        }
 
         Text(
             text = buildAnnotatedString {
