@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.campsitereservationapp.CampsiteApp
+import com.campsitereservationapp.data.ImageRepository
 import com.campsitereservationapp.data.UserRepository
 import com.campsitereservationapp.model.User
 import com.campsitereservationapp.service.CascadeDeleter
@@ -36,6 +37,8 @@ sealed interface ProfileRemoval {
  * UI state for the admin profile list screen.
  *
  * @property users every profile in the app
+ * @property pictures each user's profile picture as Base64 JPEG text, keyed by
+ * user ID; users without a picture are left out
  * @property currentUserId the admin's own ID, so the screen can hide Remove on their own card
  * @property isLoading true until the first list of users arrives
  * @property pendingRemoval what the admin tapped Remove on, waiting for them to
@@ -44,6 +47,7 @@ sealed interface ProfileRemoval {
  */
 data class AdminProfileListUiState(
     val users: List<User> = emptyList(),
+    val pictures: Map<String, String> = emptyMap(),
     val currentUserId: String = "",
     val isLoading: Boolean = true,
     val pendingRemoval: ProfileRemoval? = null,
@@ -63,15 +67,16 @@ data class AdminProfileListUiState(
  * remove themselves here, so they can't lock themselves out by accident.
  *
  * **Outstanding issues:** the admin screens don't yet check that the current
- * user is actually an admin. Browsing profiles (US 03.05.01) may want a
- * nicer card layout on top of this list.
+ * user is actually an admin.
  *
  * @property userRepository the shared repository providing profiles
+ * @property imageRepository the shared repository providing profile pictures
  * @property cascadeDeleter removes a profile or owner along with their data
  * @property currentUserId the ID of the admin using the screen
  */
 class AdminProfileListViewModel(
-    private val userRepository: UserRepository,
+    userRepository: UserRepository,
+    imageRepository: ImageRepository,
     private val cascadeDeleter: CascadeDeleter,
     private val currentUserId: String,
 ) : ViewModel() {
@@ -79,11 +84,19 @@ class AdminProfileListViewModel(
     private val pendingRemoval = MutableStateFlow<ProfileRemoval?>(null)
     private val errorMessage = MutableStateFlow<String?>(null)
 
-    /** Live screen state: every profile, plus any popup or error. */
+    /** Live screen state: every profile with its picture, plus any popup or error. */
     val uiState: StateFlow<AdminProfileListUiState> =
-        combine(userRepository.observeAll(), pendingRemoval, errorMessage) { users, pending, error ->
+        combine(
+            userRepository.observeAll(),
+            imageRepository.observeProfilePictures(),
+            pendingRemoval,
+            errorMessage,
+        ) { users, pictures, pending, error ->
             AdminProfileListUiState(
                 users = users.sortedBy { it.name.ifBlank { it.id }.lowercase() },
+                pictures = users.mapNotNull { user ->
+                    user.profileImageId?.let(pictures::get)?.let { user.id to it }
+                }.toMap(),
                 currentUserId = currentUserId,
                 isLoading = false,
                 pendingRemoval = pending,
@@ -170,6 +183,7 @@ class AdminProfileListViewModel(
                 val app = this[APPLICATION_KEY] as CampsiteApp
                 AdminProfileListViewModel(
                     app.container.userRepository,
+                    app.container.imageRepository,
                     app.container.cascadeDeleter,
                     app.container.currentUserId,
                 )

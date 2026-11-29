@@ -64,6 +64,13 @@ class ImageRepositoryTest {
     }
 
     @Test
+    fun observeProfilePictures_mapsOnlyProfilePicturesToTheirData() = runTest {
+        val pictures = images.observeProfilePictures().first()
+
+        assertEquals(mapOf("image-priya" to jpegData), pictures)
+    }
+
+    @Test
     fun deleteByTarget_removesOnlyThatCampsitesPoster() = runTest {
         images.deleteByTarget("campsite-pine-ridge")
 

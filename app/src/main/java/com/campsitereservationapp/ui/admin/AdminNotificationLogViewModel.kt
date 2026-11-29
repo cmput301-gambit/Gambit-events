@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.campsitereservationapp.CampsiteApp
+import com.campsitereservationapp.data.ImageRepository
 import com.campsitereservationapp.data.NotificationRepository
 import com.campsitereservationapp.data.UserRepository
 import com.campsitereservationapp.model.Notification
@@ -24,11 +25,15 @@ import kotlinx.coroutines.flow.stateIn
  * @property recipientName the recipient's name; null if they haven't set one or their profile is gone
  * @property senderName the owner's name; null for notifications the app sent
  * by itself, or if the owner hasn't set a name or their profile is gone
+ * @property recipientPicture the recipient's profile picture as Base64 JPEG text; null if they have none
+ * @property senderPicture the owner's profile picture as Base64 JPEG text; null if they have none
  */
 data class AdminNotificationRow(
     val notification: Notification,
     val recipientName: String? = null,
     val senderName: String? = null,
+    val recipientPicture: String? = null,
+    val senderPicture: String? = null,
 )
 
 /**
@@ -54,8 +59,8 @@ data class AdminNotificationLogUiState(
  * newest first, with who received and who sent each one.
  *
  * **Design rationale:** MVVM, following [AdminRatingListViewModel]. Combines
- * the live notifications and users streams so each row shows names instead
- * of raw IDs, and the log updates as soon as a new notification is sent.
+ * the live notifications, users and profile pictures streams so each row
+ * shows names and faces instead of raw IDs, and the log updates as soon as a new notification is sent.
  * Uses [Notification.sortTime] so owner messages (which have a time) and
  * lottery results (which only have a date) sort together. The log is
  * read-only: the story is about reviewing, and notifications are kept on
@@ -69,10 +74,12 @@ data class AdminNotificationLogUiState(
  *
  * @property notificationRepository the shared repository providing every notification
  * @property userRepository the shared repository providing recipients' and senders' names
+ * @property imageRepository the shared repository providing profile pictures
  */
 class AdminNotificationLogViewModel(
     notificationRepository: NotificationRepository,
     userRepository: UserRepository,
+    imageRepository: ImageRepository,
 ) : ViewModel() {
 
     private val typeFilter = MutableStateFlow<NotificationType?>(null)
@@ -82,9 +89,11 @@ class AdminNotificationLogViewModel(
         combine(
             notificationRepository.observeAll(),
             userRepository.observeAll(),
+            imageRepository.observeProfilePictures(),
             typeFilter,
-        ) { notifications, users, filter ->
+        ) { notifications, users, pictures, filter ->
             val userNames = users.associate { it.id to it.name.ifBlank { null } }
+            val userPictures = users.associate { it.id to it.profileImageId?.let(pictures::get) }
             AdminNotificationLogUiState(
                 notifications = notifications
                     .filter { filter == null || it.type == filter }
@@ -94,6 +103,8 @@ class AdminNotificationLogViewModel(
                             notification = it,
                             recipientName = userNames[it.recipientId],
                             senderName = userNames[it.senderId],
+                            recipientPicture = userPictures[it.recipientId],
+                            senderPicture = userPictures[it.senderId],
                         )
                     },
                 totalCount = notifications.size,
@@ -125,6 +136,7 @@ class AdminNotificationLogViewModel(
                 AdminNotificationLogViewModel(
                     app.container.notificationRepository,
                     app.container.userRepository,
+                    app.container.imageRepository,
                 )
             }
         }

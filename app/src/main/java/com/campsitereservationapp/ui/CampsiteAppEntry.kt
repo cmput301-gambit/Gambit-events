@@ -11,7 +11,6 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import androidx.navigation.navDeepLink
 import com.campsitereservationapp.model.CampsiteQr
-import com.campsitereservationapp.ui.admin.AdminBrowseCampsitesScreen
 import com.campsitereservationapp.ui.admin.AdminCampsiteListScreen
 import com.campsitereservationapp.ui.admin.AdminHomeScreen
 import com.campsitereservationapp.ui.admin.AdminImageListScreen
@@ -109,7 +108,6 @@ fun CampsiteAppEntry(){
             EditCampsiteScreen(navController, campsiteId = campId)
         }
         composable("AdminHome") { AdminHomeScreen(navController) }
-        composable("AdminBrowseCampsites") { AdminBrowseCampsitesScreen(navController) }
         composable("AdminCampsiteList") { AdminCampsiteListScreen(navController) }
         composable("AdminProfileList") { AdminProfileListScreen(navController) }
         composable("AdminRatingList") { AdminRatingListScreen(navController) }

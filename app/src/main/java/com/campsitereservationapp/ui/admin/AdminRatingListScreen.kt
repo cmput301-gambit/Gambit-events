@@ -1,10 +1,8 @@
 package com.campsitereservationapp.ui.admin
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,15 +14,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -33,21 +24,21 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
-import com.campsitereservationapp.R
-import com.campsitereservationapp.ui.components.RejectRed
+import com.campsitereservationapp.ui.components.AppIcons
+import com.campsitereservationapp.ui.components.IconActionButton
+import com.campsitereservationapp.ui.components.ScreenHeader
 import com.campsitereservationapp.ui.components.StarRow
 import com.campsitereservationapp.ui.components.formatScore
 import com.campsitereservationapp.ui.theme.CampBackground
+import com.campsitereservationapp.ui.theme.CampRed
+import com.campsitereservationapp.ui.theme.CampSubtleText
 import com.campsitereservationapp.ui.theme.CampText
-import com.campsitereservationapp.ui.theme.CampWhite
 
 /**
  * Screen listing every campsite rating and its written review for admin
@@ -56,8 +47,8 @@ import com.campsitereservationapp.ui.theme.CampWhite
  * **Purpose:** lets an admin read ratings and reviews and remove ones that
  * break the app's rules, after confirming in a popup.
  *
- * **Design rationale:** styled like [AdminImageListScreen] (cream background,
- * back arrow and logo header, bold title, grey rounded cards), bound to
+ * **Design rationale:** styled like [AdminImageListScreen] (shared [ScreenHeader],
+ * theme colours, grey rounded cards), bound to
  * [AdminRatingListViewModel]. A review is part of its rating, so the review
  * text shows on the rating's card and Remove deletes both.
  *
@@ -77,49 +68,25 @@ fun AdminRatingListScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(CampBackground)
-            .padding(20.dp)
+            .padding(horizontal = 20.dp)
             .verticalScroll(rememberScrollState())
     ) {
-        Spacer(modifier = Modifier.height(20.dp))
-
-        // Header row: back arrow and logo, as on the other admin screens
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(onClick = { navController.popBackStack() }) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Back",
-                    modifier = Modifier.size(32.dp),
-                    tint = CampText
-                )
-            }
-            Spacer(modifier = Modifier.weight(1f))
-            Image(
-                painter = painterResource(R.drawable.primary_logo),
-                contentDescription = "App Logo",
-                modifier = Modifier.height(60.dp)
-            )
-        }
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        Text(
-            text = "Ratings",
-            fontSize = 36.sp,
-            fontWeight = FontWeight.Bold,
-            color = CampText
+        ScreenHeader(
+            title = "Ratings",
+            onBack = { navController.popBackStack() },
+            subtitle = when {
+                state.isLoading -> "Loading..."
+                state.ratings.size == 1 -> "1 rating"
+                else -> "${state.ratings.size} ratings"
+            },
         )
-
-        Spacer(modifier = Modifier.height(20.dp))
 
         if (state.ratings.isEmpty() && !state.isLoading) {
             Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Text(
                     text = "No ratings found.",
                     style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = CampSubtleText
                 )
             }
         } else {
@@ -144,7 +111,7 @@ fun AdminRatingListScreen(
             },
             confirmButton = {
                 TextButton(onClick = viewModel::confirmRemoval) {
-                    Text("Remove", color = MaterialTheme.colorScheme.error)
+                    Text("Remove", color = CampRed)
                 }
             },
             dismissButton = {
@@ -182,7 +149,6 @@ private fun AdminRatingCard(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFFCCCCCC))
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -207,14 +173,12 @@ private fun AdminRatingCard(
 
                 Spacer(modifier = Modifier.width(8.dp))
 
-                Button(
+                IconActionButton(
+                    text = "Remove",
+                    icon = AppIcons.Delete,
                     onClick = onRemove,
-                    shape = RoundedCornerShape(16.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = RejectRed, contentColor = CampWhite),
-                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
-                ) {
-                    Text("Remove", fontWeight = FontWeight.Bold)
-                }
+                    color = CampRed,
+                )
             }
 
             Spacer(modifier = Modifier.height(10.dp))
@@ -229,7 +193,7 @@ private fun AdminRatingCard(
                     text = "No written review",
                     fontSize = 15.sp,
                     fontStyle = FontStyle.Italic,
-                    color = Color.DarkGray,
+                    color = CampSubtleText,
                 )
             }
 
@@ -244,7 +208,7 @@ private fun AdminRatingCard(
             Text(
                 text = "Device ID: ${row.rating.userId}",
                 fontSize = 11.sp,
-                color = Color.DarkGray,
+                color = CampSubtleText,
                 lineHeight = 14.sp
             )
         }

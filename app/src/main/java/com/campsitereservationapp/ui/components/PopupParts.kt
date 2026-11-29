@@ -21,6 +21,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.campsitereservationapp.ui.theme.CampPrimary
+import com.campsitereservationapp.ui.theme.CampRed
 import com.campsitereservationapp.ui.theme.CampWhite
 
 /**
@@ -106,4 +107,4 @@ fun CircleActionButton(
 }
 
 /** The red used for reject/cancel buttons on mockup M34. */
-val RejectRed = Color(0xFFE53935)
+val RejectRed = CampRed

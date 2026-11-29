@@ -3,6 +3,7 @@ package com.campsitereservationapp.data
 import com.campsitereservationapp.model.Image
 import com.campsitereservationapp.model.ImageKind
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
 /**
  * Stores and provides [Image] objects.
@@ -47,6 +48,16 @@ class ImageRepository(dataSource: DataSource<Image>) : Repository<Image>(dataSou
      */
     fun observeByUploader(uploaderId: String): Flow<List<Image>> =
         observeWhere(Filter("uploaderId", uploaderId) { it.uploaderId == uploaderId })
+
+    /**
+     * Live map of every profile picture, from image ID to its Base64 JPEG text.
+     * Screens look a user's picture up with `pictures[user.profileImageId]`.
+     *
+     * @return a stream that emits the map every time a profile picture changes
+     */
+    fun observeProfilePictures(): Flow<Map<String, String>> =
+        observeWhere(Filter("kind", ImageKind.PROFILE.name) { it.kind == ImageKind.PROFILE })
+            .map { images -> images.associate { it.id to it.data } }
 
     /**
      * Deletes every image attached to a campsite or user, used when that

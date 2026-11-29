@@ -1,31 +1,50 @@
 package com.campsitereservationapp.ui.admin
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.campsitereservationapp.model.Campsite
+import com.campsitereservationapp.ui.components.AppIcons
+import com.campsitereservationapp.ui.components.DetailLine
+import com.campsitereservationapp.ui.components.IconActionButton
+import com.campsitereservationapp.ui.components.ScreenHeader
+import com.campsitereservationapp.ui.theme.CampBackground
+import com.campsitereservationapp.ui.theme.CampPrimary
+import com.campsitereservationapp.ui.theme.CampRed
+import com.campsitereservationapp.ui.theme.CampSubtleText
+import com.campsitereservationapp.ui.theme.CampText
+import com.campsitereservationapp.ui.theme.CampWhite
 
 /**
  * Screen displaying the full list of campsites for admin management (US 03.04.01, 03.01.01).
@@ -33,8 +52,9 @@ import com.campsitereservationapp.model.Campsite
  * **Purpose:** allows administrators to view all campsites in the app, view details,
  * and remove any campsite after confirming in a popup.
  *
- * **Design rationale:** barebones card list displaying campsite summaries with "View More"
- * and "Remove" buttons bound to [AdminCampsiteListViewModel]. Removing asks for
+ * **Design rationale:** uses the shared [ScreenHeader] and theme colours like the
+ * other admin screens. Each card shows the campsite's summary with "View More" and
+ * "Remove" buttons bound to [AdminCampsiteListViewModel]. Removing asks for
  * confirmation first, since it also deletes the campsite's lotteries, reservations
  * and ratings, and can't be undone.
  *
@@ -52,49 +72,49 @@ fun AdminCampsiteListScreen(
 
     Column(
         modifier = Modifier
-            .fillMaxWidth()
-            .padding(16.dp)
-            .verticalScroll(rememberScrollState())
+            .fillMaxSize()
+            .background(CampBackground)
+            .padding(horizontal = 20.dp)
     ) {
-        Spacer(modifier = Modifier.height(30.dp))
-
-        Text(
-            text = "Back",
-            modifier = Modifier.clickable { navController.popBackStack() }
+        ScreenHeader(
+            title = "Campsites",
+            onBack = { navController.popBackStack() },
+            subtitle = when {
+                state.isLoading -> "Loading..."
+                state.campsites.size == 1 -> "1 campsite"
+                else -> "${state.campsites.size} campsites"
+            },
         )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        Text(
-            text = "Campsite List",
-            style = MaterialTheme.typography.headlineMedium
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
 
         if (state.campsites.isEmpty() && !state.isLoading) {
-            Text(
-                text = "No campsites found.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        } else {
-            state.campsites.forEach { campsite ->
-                AdminCampsiteCard(
-                    campsite = campsite,
-                    onViewMore = {
-                        navController.navigate("AdminCampsiteDetails/${campsite.id}")
-                    },
-                    onRemove = {
-                        viewModel.requestRemoval(campsite)
-                    }
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text(
+                    text = "No campsites found.",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = CampSubtleText
                 )
-                Spacer(modifier = Modifier.height(12.dp))
+            }
+        } else {
+            LazyColumn(
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                contentPadding = PaddingValues(bottom = 20.dp),
+                modifier = Modifier.fillMaxSize()
+            ) {
+                items(state.campsites, key = { it.id }) { campsite ->
+                    AdminCampsiteCard(
+                        campsite = campsite,
+                        onViewMore = {
+                            navController.navigate("AdminCampsiteDetails/${campsite.id}")
+                        },
+                        onRemove = {
+                            viewModel.requestRemoval(campsite)
+                        }
+                    )
+                }
             }
         }
     }
 
-    // "Are you sure?" popup, shown while a removal is waiting for confirmation.
     state.campsitePendingRemoval?.let { campsite ->
         AlertDialog(
             onDismissRequest = viewModel::cancelRemoval,
@@ -104,7 +124,7 @@ fun AdminCampsiteListScreen(
             },
             confirmButton = {
                 TextButton(onClick = viewModel::confirmRemoval) {
-                    Text("Remove", color = MaterialTheme.colorScheme.error)
+                    Text("Remove", color = CampRed)
                 }
             },
             dismissButton = {
@@ -117,9 +137,9 @@ fun AdminCampsiteListScreen(
 }
 
 /**
- * Card displaying a campsite summary with admin controls.
+ * Card displaying campsite summary information with View More and Remove buttons.
  *
- * @param campsite campsite data to display
+ * @param campsite the campsite to show
  * @param onViewMore callback when "View More" is clicked
  * @param onRemove callback when "Remove" is clicked
  */
@@ -130,49 +150,42 @@ private fun AdminCampsiteCard(
     onRemove: () -> Unit
 ) {
     Card(
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp)
     ) {
-        Column(
-            modifier = Modifier.padding(16.dp)
-        ) {
+        Column(modifier = Modifier.padding(16.dp)) {
             Text(
                 text = campsite.name,
-                style = MaterialTheme.typography.titleMedium
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                color = CampText
             )
-
+            Spacer(modifier = Modifier.height(6.dp))
             if (campsite.location.isNotBlank()) {
-                Text(
-                    text = "Location: ${campsite.location}",
-                    style = MaterialTheme.typography.bodyMedium
-                )
+                DetailLine(AppIcons.Location, campsite.location)
             }
-
-            Text(
-                text = "Capacity: ${campsite.capacity}",
-                style = MaterialTheme.typography.bodySmall
+            DetailLine(
+                AppIcons.Capacity,
+                if (campsite.capacity == 1) "Fits 1 person" else "Fits ${campsite.capacity} people"
             )
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            Row(
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                OutlinedButton(
+            Row(modifier = Modifier.fillMaxWidth()) {
+                IconActionButton(
+                    text = "View More",
+                    icon = AppIcons.Info,
                     onClick = onViewMore,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text("View More")
-                }
-
+                    modifier = Modifier.weight(1f),
+                )
                 Spacer(modifier = Modifier.width(8.dp))
-
-                Button(
+                IconActionButton(
+                    text = "Remove",
+                    icon = AppIcons.Delete,
                     onClick = onRemove,
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text("Remove")
-                }
+                    color = CampRed,
+                    modifier = Modifier.weight(1f),
+                )
             }
         }
     }

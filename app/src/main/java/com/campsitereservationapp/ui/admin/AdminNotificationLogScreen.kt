@@ -1,6 +1,5 @@
 package com.campsitereservationapp.ui.admin
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -20,12 +19,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,15 +29,27 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
-import com.campsitereservationapp.R
 import com.campsitereservationapp.model.Notification
 import com.campsitereservationapp.model.NotificationType
+import com.campsitereservationapp.ui.components.PersonLine
+import com.campsitereservationapp.ui.components.Pill
+import com.campsitereservationapp.ui.components.ScreenHeader
+import com.campsitereservationapp.ui.components.isDark
+import com.campsitereservationapp.ui.theme.CampBackground
+import com.campsitereservationapp.ui.theme.CampCream
+import com.campsitereservationapp.ui.theme.CampOutline
+import com.campsitereservationapp.ui.theme.CampPrimary
+import com.campsitereservationapp.ui.theme.CampRed
+import com.campsitereservationapp.ui.theme.CampSecondary
+import com.campsitereservationapp.ui.theme.CampSubtleText
+import com.campsitereservationapp.ui.theme.CampText
+import com.campsitereservationapp.ui.theme.CampWhite
+import com.campsitereservationapp.ui.theme.CampYellow
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -54,10 +60,11 @@ import java.util.Locale
  * first, see who got each one and who sent it, and narrow the log down to
  * one kind of notification.
  *
- * **Design rationale:** styled like [AdminImageListScreen] (cream page, back
- * arrow and logo header, large title, grey rounded cards). Each card has a
- * coloured pill for its kind so the admin can scan the log quickly. Read-only:
- * there is nothing to remove, so there are no popups.
+ * **Design rationale:** uses the shared [ScreenHeader] and theme colours like
+ * the other admin screens. Each card has a coloured pill for its kind so the
+ * admin can scan the log quickly, the message sits in a lighter box, and the
+ * sender and recipient show their profile pictures. Read-only: there is
+ * nothing to remove, so there are no popups.
  *
  * **Outstanding issues:** None.
  *
@@ -71,101 +78,60 @@ fun AdminNotificationLogScreen(
 ) {
     val state by viewModel.uiState.collectAsState()
 
-    Box(
+    Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFEDE6DA))
+            .background(CampBackground)
+            .padding(horizontal = 20.dp)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(20.dp)
-        ) {
-            Spacer(modifier = Modifier.height(20.dp))
+        ScreenHeader(
+            title = "Notification Log",
+            onBack = { navController.popBackStack() },
+            subtitle = countLabel(state),
+        )
 
-            // Top Header Row (Back Arrow and Logo)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(onClick = { navController.popBackStack() }) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Back",
-                        modifier = Modifier.size(32.dp),
-                        tint = Color.Black
-                    )
-                }
-
-                Spacer(modifier = Modifier.weight(1f))
-
-                Image(
-                    painter = painterResource(R.drawable.primary_logo),
-                    contentDescription = "App Logo",
-                    modifier = Modifier.height(60.dp)
+        // Filter pills: All plus one per notification kind
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            item {
+                FilterPill(
+                    label = "All",
+                    color = CampPrimary,
+                    selected = state.typeFilter == null,
+                    onClick = { viewModel.onTypeFilterChange(null) }
                 )
             }
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            Text(
-                text = "Notification Log",
-                fontSize = 36.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color.Black
-            )
-
-            Text(
-                text = countLabel(state),
-                fontSize = 14.sp,
-                color = Color.DarkGray
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // Filter pills: All plus one per notification kind
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                item {
-                    FilterPill(
-                        label = "All",
-                        color = Color(0xFF4C6B3E),
-                        selected = state.typeFilter == null,
-                        onClick = { viewModel.onTypeFilterChange(null) }
-                    )
-                }
-                items(NotificationType.entries) { type ->
-                    FilterPill(
-                        label = typeLabel(type),
-                        color = typeColor(type),
-                        selected = state.typeFilter == type,
-                        onClick = { viewModel.onTypeFilterChange(type) }
-                    )
-                }
+            items(NotificationType.entries) { type ->
+                FilterPill(
+                    label = typeLabel(type),
+                    color = typeColor(type),
+                    selected = state.typeFilter == type,
+                    onClick = { viewModel.onTypeFilterChange(type) }
+                )
             }
+        }
 
-            Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(16.dp))
 
-            if (state.notifications.isEmpty() && !state.isLoading) {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = if (state.typeFilter == null) "No notifications sent yet."
-                        else "No ${typeLabel(state.typeFilter!!).lowercase()} notifications yet.",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            } else {
-                LazyColumn(
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                    contentPadding = PaddingValues(bottom = 20.dp),
-                    modifier = Modifier.fillMaxSize()
-                ) {
-                    items(state.notifications, key = { it.notification.id }) { row ->
-                        AdminNotificationCard(row)
-                    }
+        if (state.notifications.isEmpty() && !state.isLoading) {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = if (state.typeFilter == null) "No notifications sent yet."
+                    else "No ${typeLabel(state.typeFilter!!).lowercase()} notifications yet.",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = CampSubtleText
+                )
+            }
+        } else {
+            LazyColumn(
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                contentPadding = PaddingValues(bottom = 20.dp),
+                modifier = Modifier.fillMaxSize()
+            ) {
+                items(state.notifications, key = { it.notification.id }) { row ->
+                    AdminNotificationCard(row)
                 }
             }
         }
@@ -190,7 +156,7 @@ private fun FilterPill(
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(28.dp))
-            .background(if (selected) color else Color(0xFFE0E0E0))
+            .background(if (selected) color else CampWhite)
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 10.dp)
     ) {
@@ -198,7 +164,7 @@ private fun FilterPill(
             text = label,
             fontSize = 14.sp,
             fontWeight = FontWeight.Medium,
-            color = if (selected && color.isDark()) Color.White else Color.Black
+            color = if (selected && color.isDark()) CampWhite else CampText
         )
     }
 }
@@ -207,96 +173,75 @@ private fun FilterPill(
  * Card showing one notification: its kind, when it was sent, the message,
  * and who received and sent it.
  *
- * @param row the notification and the names of its recipient and sender
+ * @param row the notification with the names and pictures of its recipient and sender
  */
 @Composable
 private fun AdminNotificationCard(row: AdminNotificationRow) {
     val notification = row.notification
+    val fromApp = notification.senderId.isBlank()
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFFCCCCCC))
+        shape = RoundedCornerShape(20.dp)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                val color = typeColor(notification.type)
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(color)
-                        .padding(horizontal = 10.dp, vertical = 4.dp)
-                ) {
-                    Text(
-                        text = typeLabel(notification.type),
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = if (color.isDark()) Color.White else Color.Black
-                    )
-                }
-
+                Pill(text = typeLabel(notification.type), color = typeColor(notification.type))
                 Spacer(modifier = Modifier.weight(1f))
-
-                Text(
-                    text = whenLabel(notification),
-                    fontSize = 12.sp,
-                    color = Color.DarkGray
-                )
+                Text(text = whenLabel(notification), fontSize = 12.sp, color = CampSubtleText)
             }
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            Text(
-                text = notification.message.ifBlank { "(no message text)" },
-                fontSize = 15.sp,
-                color = Color.Black,
-                lineHeight = 20.sp
-            )
-
-            Spacer(modifier = Modifier.height(10.dp))
-
-            Text(
-                text = "To: ${row.recipientName ?: "Unnamed user"}",
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Medium,
-                color = Color.Black
-            )
-            Text(
-                text = "Device ID: ${notification.recipientId}",
-                fontSize = 11.sp,
-                color = Color.DarkGray
-            )
-
-            Spacer(modifier = Modifier.height(4.dp))
-
-            Text(
-                text = "From: ${senderLabel(row)}",
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Medium,
-                color = Color.Black
-            )
-            if (notification.senderId.isNotBlank()) {
+            // The message itself, in a lighter box
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(CampCream)
+                    .padding(12.dp)
+            ) {
                 Text(
-                    text = "Device ID: ${notification.senderId}",
-                    fontSize = 11.sp,
-                    color = Color.DarkGray
+                    text = notification.message.ifBlank { "(no message text)" },
+                    fontSize = 15.sp,
+                    color = CampText,
+                    lineHeight = 20.sp
                 )
             }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            PersonLine(
+                label = "To",
+                name = row.recipientName ?: "Unnamed user",
+                deviceId = notification.recipientId,
+                picture = row.recipientPicture,
+            )
 
             Spacer(modifier = Modifier.height(8.dp))
+
+            PersonLine(
+                label = "From",
+                name = if (fromApp) "Gambit (automatic)" else row.senderName ?: "Unnamed owner",
+                deviceId = notification.senderId.ifBlank { null },
+                picture = row.senderPicture,
+                isApp = fromApp,
+            )
+
+            Spacer(modifier = Modifier.height(10.dp))
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     modifier = Modifier
                         .size(8.dp)
                         .clip(CircleShape)
-                        .background(if (notification.read) Color(0xFF8A8A8A) else Color(0xFF4C6B3E))
+                        .background(if (notification.read) CampOutline else CampPrimary)
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
                     text = if (notification.read) "Read" else "Not read yet",
                     fontSize = 12.sp,
-                    color = Color.DarkGray
+                    color = CampSubtleText
                 )
             }
         }
@@ -318,12 +263,6 @@ private fun countLabel(state: AdminNotificationLogUiState): String = when {
 private fun whenLabel(notification: Notification): String =
     notification.sentAt?.format(DATE_TIME_FORMAT) ?: notification.createdAt.format(DATE_FORMAT)
 
-/** The owner's name, or a note that the app sent it by itself. */
-private fun senderLabel(row: AdminNotificationRow): String = when {
-    row.notification.senderId.isBlank() -> "Gambit (automatic)"
-    else -> row.senderName ?: "Unnamed owner"
-}
-
 private fun typeLabel(type: NotificationType): String = when (type) {
     NotificationType.LOTTERY_WON -> "Lottery won"
     NotificationType.LOTTERY_LOST -> "Not selected"
@@ -332,11 +271,8 @@ private fun typeLabel(type: NotificationType): String = when (type) {
 }
 
 private fun typeColor(type: NotificationType): Color = when (type) {
-    NotificationType.LOTTERY_WON -> Color(0xFF4C6B3E)
-    NotificationType.LOTTERY_LOST -> Color(0xFFE2C044)
-    NotificationType.OWNER_MESSAGE -> Color(0xFF90C2E7)
-    NotificationType.RESERVATION_REJECTED -> Color(0xFFE53935)
+    NotificationType.LOTTERY_WON -> CampPrimary
+    NotificationType.LOTTERY_LOST -> CampYellow
+    NotificationType.OWNER_MESSAGE -> CampSecondary
+    NotificationType.RESERVATION_REJECTED -> CampRed
 }
-
-/** True for colours dark enough that white text reads better than black. */
-private fun Color.isDark(): Boolean = (0.299f * red + 0.587f * green + 0.114f * blue) < 0.5f

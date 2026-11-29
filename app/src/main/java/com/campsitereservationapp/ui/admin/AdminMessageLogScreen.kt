@@ -1,6 +1,5 @@
 package com.campsitereservationapp.ui.admin
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,12 +17,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,16 +27,21 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
-import com.campsitereservationapp.R
 import com.campsitereservationapp.model.DateRange
+import com.campsitereservationapp.ui.components.AppIcons
+import com.campsitereservationapp.ui.components.PersonLine
+import com.campsitereservationapp.ui.components.Pill
+import com.campsitereservationapp.ui.components.ScreenHeader
+import com.campsitereservationapp.ui.theme.CampBackground
+import com.campsitereservationapp.ui.theme.CampCream
+import com.campsitereservationapp.ui.theme.CampOutline
+import com.campsitereservationapp.ui.theme.CampPrimary
+import com.campsitereservationapp.ui.theme.CampSubtleText
+import com.campsitereservationapp.ui.theme.CampText
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -51,10 +51,10 @@ import java.util.Locale
  * **Purpose:** lets an admin review the log of owner-to-entrant messages,
  * newest first, with who sent each one, who got it, and which stay it was about.
  *
- * **Design rationale:** styled like [AdminNotificationLogScreen] and
- * [AdminImageListScreen] (cream page, back arrow and logo header, large
- * title, grey rounded cards). Each card leads with the campsite and stay so
- * the admin has context, and the message itself sits in a lighter bubble.
+ * **Design rationale:** styled like [AdminNotificationLogScreen] (shared
+ * [ScreenHeader], theme colours, grey rounded cards, profile pictures for
+ * sender and recipient). Each card leads with the campsite and stay so the
+ * admin has context, and the message itself sits in a lighter bubble.
  * Read-only, so there are no popups.
  *
  * **Outstanding issues:** None.
@@ -69,82 +69,41 @@ fun AdminMessageLogScreen(
 ) {
     val state by viewModel.uiState.collectAsState()
 
-    Box(
+    Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFEDE6DA))
+            .background(CampBackground)
+            .padding(horizontal = 20.dp)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(20.dp)
-        ) {
-            Spacer(modifier = Modifier.height(20.dp))
+        ScreenHeader(
+            title = "Message Log",
+            onBack = { navController.popBackStack() },
+            subtitle = when {
+                state.isLoading -> "Loading..."
+                state.messages.size == 1 -> "1 message from owners"
+                else -> "${state.messages.size} messages from owners"
+            },
+        )
 
-            // Top Header Row (Back Arrow and Logo)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
+        if (state.messages.isEmpty() && !state.isLoading) {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
             ) {
-                IconButton(onClick = { navController.popBackStack() }) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Back",
-                        modifier = Modifier.size(32.dp),
-                        tint = Color.Black
-                    )
-                }
-
-                Spacer(modifier = Modifier.weight(1f))
-
-                Image(
-                    painter = painterResource(R.drawable.primary_logo),
-                    contentDescription = "App Logo",
-                    modifier = Modifier.height(60.dp)
+                Text(
+                    text = "No owner messages sent yet.",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = CampSubtleText
                 )
             }
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            Text(
-                text = "Message Log",
-                fontSize = 36.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color.Black
-            )
-
-            Text(
-                text = when {
-                    state.isLoading -> "Loading..."
-                    state.messages.size == 1 -> "1 message from owners"
-                    else -> "${state.messages.size} messages from owners"
-                },
-                fontSize = 14.sp,
-                color = Color.DarkGray
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            if (state.messages.isEmpty() && !state.isLoading) {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "No owner messages sent yet.",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            } else {
-                LazyColumn(
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                    contentPadding = PaddingValues(bottom = 20.dp),
-                    modifier = Modifier.fillMaxSize()
-                ) {
-                    items(state.messages, key = { it.message.id }) { row ->
-                        AdminMessageCard(row)
-                    }
+        } else {
+            LazyColumn(
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                contentPadding = PaddingValues(bottom = 20.dp),
+                modifier = Modifier.fillMaxSize()
+            ) {
+                items(state.messages, key = { it.message.id }) { row ->
+                    AdminMessageCard(row)
                 }
             }
         }
@@ -155,7 +114,7 @@ fun AdminMessageLogScreen(
  * Card showing one owner message: the campsite and stay it was about, when
  * it was sent, the message, and who sent and received it.
  *
- * @param row the message with names and its stay
+ * @param row the message with names, pictures and its stay
  */
 @Composable
 private fun AdminMessageCard(row: AdminMessageRow) {
@@ -163,8 +122,7 @@ private fun AdminMessageCard(row: AdminMessageRow) {
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFFCCCCCC))
+        shape = RoundedCornerShape(20.dp)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             // The pill takes whatever space the time leaves, so names only wrap when truly long
@@ -173,38 +131,32 @@ private fun AdminMessageCard(row: AdminMessageRow) {
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(
+                Pill(
+                    text = row.campsiteName ?: "Removed reservation",
+                    color = CampPrimary,
                     modifier = Modifier
                         .weight(1f, fill = false)
                         .padding(end = 8.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(Color(0xFF4C6B3E))
-                        .padding(horizontal = 10.dp, vertical = 4.dp)
-                ) {
-                    Text(
-                        text = row.campsiteName ?: "Removed reservation",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-
+                )
                 Text(
                     text = message.sentAt.format(DATE_TIME_FORMAT),
                     fontSize = 12.sp,
-                    color = Color.DarkGray
+                    color = CampSubtleText
                 )
             }
 
             row.stayDates?.let { dates ->
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = "Stay: ${stayLabel(dates)}",
-                    fontSize = 12.sp,
-                    color = Color.DarkGray
-                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = AppIcons.Dates,
+                        contentDescription = "Stay dates",
+                        tint = CampSubtleText,
+                        modifier = Modifier.size(14.dp)
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(text = stayLabel(dates), fontSize = 12.sp, color = CampSubtleText)
+                }
             }
 
             Spacer(modifier = Modifier.height(10.dp))
@@ -214,59 +166,49 @@ private fun AdminMessageCard(row: AdminMessageRow) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(14.dp))
-                    .background(Color(0xFFF5F1EA))
+                    .background(CampCream)
                     .padding(12.dp)
             ) {
                 Text(
                     text = message.text.ifBlank { "(no message text)" },
                     fontSize = 15.sp,
-                    color = Color.Black,
+                    color = CampText,
                     lineHeight = 20.sp
                 )
             }
 
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
-            Text(
-                text = "From: ${row.senderName ?: "Unnamed owner"}",
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Medium,
-                color = Color.Black
-            )
-            Text(
-                text = "Device ID: ${message.senderId}",
-                fontSize = 11.sp,
-                color = Color.DarkGray
-            )
-
-            Spacer(modifier = Modifier.height(4.dp))
-
-            Text(
-                text = "To: ${row.recipientName ?: "Unnamed user"}",
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Medium,
-                color = Color.Black
-            )
-            Text(
-                text = "Device ID: ${message.recipientId}",
-                fontSize = 11.sp,
-                color = Color.DarkGray
+            PersonLine(
+                label = "From",
+                name = row.senderName ?: "Unnamed owner",
+                deviceId = message.senderId,
+                picture = row.senderPicture,
             )
 
             Spacer(modifier = Modifier.height(8.dp))
+
+            PersonLine(
+                label = "To",
+                name = row.recipientName ?: "Unnamed user",
+                deviceId = message.recipientId,
+                picture = row.recipientPicture,
+            )
+
+            Spacer(modifier = Modifier.height(10.dp))
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     modifier = Modifier
                         .size(8.dp)
                         .clip(CircleShape)
-                        .background(if (message.read) Color(0xFF8A8A8A) else Color(0xFF4C6B3E))
+                        .background(if (message.read) CampOutline else CampPrimary)
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
                     text = if (message.read) "Read" else "Not read yet",
                     fontSize = 12.sp,
-                    color = Color.DarkGray
+                    color = CampSubtleText
                 )
             }
         }

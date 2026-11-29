@@ -1,19 +1,27 @@
 package com.campsitereservationapp.ui.admin
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -21,23 +29,42 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.campsitereservationapp.model.User
+import com.campsitereservationapp.ui.components.AppIcons
+import com.campsitereservationapp.ui.components.DetailLine
+import com.campsitereservationapp.ui.components.IconActionButton
+import com.campsitereservationapp.ui.components.Pill
+import com.campsitereservationapp.ui.components.ProfileAvatar
+import com.campsitereservationapp.ui.components.ScreenHeader
+import com.campsitereservationapp.ui.theme.CampBackground
+import com.campsitereservationapp.ui.theme.CampPrimary
+import com.campsitereservationapp.ui.theme.CampRed
+import com.campsitereservationapp.ui.theme.CampSecondary
+import com.campsitereservationapp.ui.theme.CampSubtleText
+import com.campsitereservationapp.ui.theme.CampText
+import com.campsitereservationapp.ui.theme.CampWhite
+import com.campsitereservationapp.ui.theme.CampYellow
 
 /**
- * Screen listing every profile for admin management (US 03.02.01, 03.07.01).
+ * Screen listing every profile for admin management (US 03.02.01, 03.05.01, 03.07.01).
  *
- * **Purpose:** lets an admin remove any profile, or remove a campsite owner
- * who broke the rules, after confirming in a popup.
+ * **Purpose:** lets an admin browse every profile, and remove any profile or
+ * a campsite owner who broke the rules, after confirming in a popup.
  *
- * **Design rationale:** barebones card list matching [AdminCampsiteListScreen],
- * bound to [AdminProfileListViewModel]. "Remove as owner" only appears on
- * owners' cards. The admin's own card has no Remove buttons.
+ * **Design rationale:** uses the shared [ScreenHeader] and theme colours like
+ * the other admin screens, bound to [AdminProfileListViewModel]. Each card
+ * shows the user's profile picture, role pills and contact details.
+ * "Remove as owner" only appears on owners' cards. The admin's own card has
+ * no Remove buttons.
  *
- * **Outstanding issues:** no styling has been applied yet.
+ * **Outstanding issues:** none.
  *
  * @param navController navigation controller used for screen transitions
  * @param viewModel view model managing the live profile list and removals
@@ -51,46 +78,47 @@ fun AdminProfileListScreen(
 
     Column(
         modifier = Modifier
-            .fillMaxWidth()
-            .padding(16.dp)
-            .verticalScroll(rememberScrollState())
+            .fillMaxSize()
+            .background(CampBackground)
+            .padding(horizontal = 20.dp)
     ) {
-        Spacer(modifier = Modifier.height(30.dp))
-
-        Text(
-            text = "Back",
-            modifier = Modifier.clickable { navController.popBackStack() }
+        ScreenHeader(
+            title = "Profiles",
+            onBack = { navController.popBackStack() },
+            subtitle = when {
+                state.isLoading -> "Loading..."
+                state.users.size == 1 -> "1 profile"
+                else -> "${state.users.size} profiles"
+            },
         )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        Text(
-            text = "Profiles",
-            style = MaterialTheme.typography.headlineMedium
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
 
         if (state.users.isEmpty() && !state.isLoading) {
-            Text(
-                text = "No profiles found.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        } else {
-            state.users.forEach { user ->
-                AdminProfileCard(
-                    user = user,
-                    isCurrentUser = user.id == state.currentUserId,
-                    onRemoveProfile = { viewModel.requestProfileRemoval(user) },
-                    onRemoveOwner = { viewModel.requestOwnerRemoval(user) },
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text(
+                    text = "No profiles found.",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = CampSubtleText
                 )
-                Spacer(modifier = Modifier.height(12.dp))
+            }
+        } else {
+            LazyColumn(
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                contentPadding = PaddingValues(bottom = 20.dp),
+                modifier = Modifier.fillMaxSize()
+            ) {
+                items(state.users, key = { it.id }) { user ->
+                    AdminProfileCard(
+                        user = user,
+                        picture = state.pictures[user.id],
+                        isCurrentUser = user.id == state.currentUserId,
+                        onRemoveProfile = { viewModel.requestProfileRemoval(user) },
+                        onRemoveOwner = { viewModel.requestOwnerRemoval(user) },
+                    )
+                }
             }
         }
     }
 
-    // "Are you sure?" popup, shown while a removal is waiting for confirmation.
     state.pendingRemoval?.let { removal ->
         val name = AdminProfileListViewModel.displayName(removal.user)
         val (title, message) = when (removal) {
@@ -108,7 +136,7 @@ fun AdminProfileListScreen(
             text = { Text(message) },
             confirmButton = {
                 TextButton(onClick = viewModel::confirmRemoval) {
-                    Text("Remove", color = MaterialTheme.colorScheme.error)
+                    Text("Remove", color = CampRed)
                 }
             },
             dismissButton = {
@@ -132,63 +160,77 @@ fun AdminProfileListScreen(
 }
 
 /**
- * Card showing one profile with admin controls.
+ * Card showing one profile: picture, name, role pills, contact details, and
+ * the Remove buttons.
  *
- * @param user the profile to display
- * @param isCurrentUser true for the admin's own card, which has no Remove buttons
+ * @param user the profile to show
+ * @param picture the user's profile picture as Base64 JPEG text, or null for the placeholder
+ * @param isCurrentUser true for the admin's own card, which hides the Remove buttons
  * @param onRemoveProfile callback when "Remove profile" is clicked
  * @param onRemoveOwner callback when "Remove as owner" is clicked
  */
 @Composable
 private fun AdminProfileCard(
     user: User,
+    picture: String?,
     isCurrentUser: Boolean,
     onRemoveProfile: () -> Unit,
     onRemoveOwner: () -> Unit,
 ) {
-    Card(modifier = Modifier.fillMaxWidth()) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp)
+    ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                text = AdminProfileListViewModel.displayName(user) + if (isCurrentUser) " (you)" else "",
-                style = MaterialTheme.typography.titleMedium
-            )
-
-            val roles = listOfNotNull(
-                "Entrant".takeIf { user.isEntrant },
-                "Owner".takeIf { user.isOwner },
-                "Admin".takeIf { user.isAdmin },
-            )
-            Text(
-                text = "Roles: " + roles.ifEmpty { listOf("None") }.joinToString(", "),
-                style = MaterialTheme.typography.bodyMedium
-            )
-
-            if (user.email.isNotBlank()) {
-                Text(text = user.email, style = MaterialTheme.typography.bodySmall)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                ProfileAvatar(imageData = picture, size = 56.dp)
+                Spacer(modifier = Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = AdminProfileListViewModel.displayName(user) + if (isCurrentUser) " (you)" else "",
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = CampText
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        if (user.isEntrant) Pill(text = "Entrant", color = CampSecondary)
+                        if (user.isOwner) Pill(text = "Owner", color = CampPrimary)
+                        if (user.isAdmin) Pill(text = "Admin", color = CampYellow)
+                        if (!user.isEntrant && !user.isOwner && !user.isAdmin) {
+                            Pill(text = "No roles", color = CampWhite)
+                        }
+                    }
+                }
             }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            if (user.email.isNotBlank()) DetailLine(AppIcons.Email, user.email)
+            if (user.phone.isNotBlank()) DetailLine(AppIcons.Phone, user.phone)
+            DetailLine(AppIcons.Info, "Device ID: ${user.id}")
 
             if (!isCurrentUser) {
                 Spacer(modifier = Modifier.height(12.dp))
-
                 Row(modifier = Modifier.fillMaxWidth()) {
                     if (user.isOwner) {
                         OutlinedButton(
                             onClick = onRemoveOwner,
+                            shape = RoundedCornerShape(16.dp),
+                            border = BorderStroke(2.dp, CampRed),
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text("Remove as owner")
+                            Text("Remove as owner", color = CampRed, fontWeight = FontWeight.Bold)
                         }
-
                         Spacer(modifier = Modifier.width(8.dp))
                     }
-
-                    Button(
+                    IconActionButton(
+                        text = "Remove profile",
+                        icon = AppIcons.Delete,
                         onClick = onRemoveProfile,
-                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Text("Remove profile")
-                    }
+                        color = CampRed,
+                        modifier = Modifier.weight(1f),
+                    )
                 }
             }
         }
