@@ -15,6 +15,7 @@ import com.campsitereservationapp.model.CampsiteError
 import com.campsitereservationapp.model.DateRange
 import com.campsitereservationapp.model.Image
 import com.campsitereservationapp.model.ImageKind
+import com.campsitereservationapp.service.CascadeDeleter
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -42,6 +43,9 @@ import kotlin.coroutines.cancellation.CancellationException
  * @property availability optional reservation availability date range
  * @property rules the campsite's rules and policies shown to entrants before they reserve (US 02.11.01)
  * @property errors list of validation errors encountered during save attempts
+ * @property isDeleting true while the campsite is being deleted
+ * @property isDeleted true once the owner's campsite and its dependents are deleted
+ * @property deleteError true if the last delete attempt failed
  */
 data class CampsiteFormUiState(
     val isLoading: Boolean = false,
@@ -59,7 +63,10 @@ data class CampsiteFormUiState(
     val longitude: Double? = null,
     val availability: DateRange? = null,
     val rules: String = "",
-    val errors: List<CampsiteError> = emptyList()
+    val errors: List<CampsiteError> = emptyList(),
+    val isDeleting: Boolean = false,
+    val isDeleted: Boolean = false,
+    val deleteError: Boolean = false,
 )
 
 /**
@@ -85,6 +92,8 @@ data class CampsiteFormUiState(
  * @property imageRepository the shared repository campsite posters are uploaded to
  * @property currentUserId ID of the owner registering or updating the campsite
  * @property editingCampsiteId optional ID of an existing campsite being edited, or null for creation
+ * @property cascadeDeleter deletes the edited campsite with its lotteries, reservations, ratings
+ * and poster when the owner deletes it; null disables deleting
  */
 class CampsiteFormViewModel(
     private val campsiteRepository: CampsiteRepository,
@@ -92,6 +101,7 @@ class CampsiteFormViewModel(
     private val imageRepository: ImageRepository,
     private val currentUserId: String,
     private val editingCampsiteId: String? = null,
+    private val cascadeDeleter: CascadeDeleter? = null,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(CampsiteFormUiState(isLoading = editingCampsiteId != null))
@@ -340,6 +350,30 @@ class CampsiteFormViewModel(
         }
     }
 
+    /**
+     * Deletes the campsite being edited, with its lotteries, reservations, ratings
+     * and poster, using [CascadeDeleter]. Only the campsite's owner can delete it;
+     * anyone else, or a form that isn't editing, is ignored. Sets [CampsiteFormUiState.isDeleted]
+     * on success so the screen can close.
+     */
+    fun deleteCampsite() {
+        val campsiteId = editingCampsiteId ?: return
+        val deleter = cascadeDeleter ?: return
+        if (originalCampsite?.ownerId != currentUserId || _uiState.value.isDeleting) return
+        _uiState.update { it.copy(isDeleting = true, deleteError = false) }
+        viewModelScope.launch {
+            try {
+                deleter.deleteCampsite(campsiteId)
+                _uiState.update { it.copy(isDeleting = false, isDeleted = true) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to delete campsite $campsiteId", e)
+                _uiState.update { it.copy(isDeleting = false, deleteError = true) }
+            }
+        }
+    }
+
     // The campsite is already saved, so a failure here only leaves an unused
     // picture behind; it's logged rather than shown as a save error.
     private suspend fun deleteOldPoster(imageId: String) {
@@ -367,7 +401,8 @@ class CampsiteFormViewModel(
                     userRepository = app.container.userRepository,
                     imageRepository = app.container.imageRepository,
                     currentUserId = app.container.currentUserId,
-                    editingCampsiteId = editingCampsiteId
+                    editingCampsiteId = editingCampsiteId,
+                    cascadeDeleter = app.container.cascadeDeleter,
                 )
             }
         }
