@@ -59,8 +59,8 @@ fun OwnerEditLotteryCampsiteSelectionScreen(
     val colourButtonContentEnabled = MaterialTheme.colorScheme.onPrimary
 
     val campsiteLotteryDict: MutableMap<String, List<Boolean>> = remember { mutableStateMapOf() }
-    LaunchedEffect(state.isSaving) {
-        if (state.isSaving) {
+    LaunchedEffect(state.isSaved) {
+        if (state.isSaved) {
             navController.navigate("EditLottery/${lotteryId}")
         }
     }

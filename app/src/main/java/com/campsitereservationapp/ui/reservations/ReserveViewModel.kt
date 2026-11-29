@@ -123,6 +123,8 @@ class ReserveViewModel(
     /** The current screen state. The screen redraws every time it changes. */
     val uiState: StateFlow<ReserveUiState> = _uiState.asStateFlow()
 
+    private val _campsites = MutableStateFlow<List<Campsite>?>(null)
+    val campsites: StateFlow<List<Campsite>?> = _campsites.asStateFlow()
     private var lotteryId: String? = null
     private var campsiteId: String? = null
 
@@ -132,8 +134,27 @@ class ReserveViewModel(
      *
      * @param lotteryId the lottery the user won
      */
-    fun load(lotteryId: String) {
-        viewModelScope.launch { loadNow(lotteryId) }
+    fun load(lotteryId: String): MutableList<Campsite> {
+        val campsites = mutableListOf<Campsite>()
+        viewModelScope.launch { campsites.addAll(loadNow(lotteryId))
+            _campsites.value = campsites
+        }
+        return campsites
+    }
+
+
+    fun onCampsiteChange(_campsiteId: String) {
+        viewModelScope.launch {
+            if (lotteryId == null) return@launch
+            val campsite = campsiteRepository.get(_campsiteId) ?: return@launch
+            _uiState.update { it.copy(
+                campsiteName = campsite.name,
+                campsiteLocation = campsite.location,
+                campsiteCapacity = campsite.capacity.toString()
+            ) }
+            campsiteId = _campsiteId
+            loadNow(lotteryId!!, campsite.id)
+        }
     }
 
     /**
@@ -182,12 +203,13 @@ class ReserveViewModel(
         _uiState.update { it.copy(csvRequested = false) }
     }
 
-    private suspend fun loadNow(lotteryId: String) {
+    private suspend fun loadNow(lotteryId: String, _campsiteId: String? = null): MutableList<Campsite> {
+        val campsites = mutableListOf<Campsite>()
         this.lotteryId = lotteryId
         val lottery = lotteryRepository.get(lotteryId)
         if (lottery == null) {
             _uiState.value = blocked("This lottery no longer exists.")
-            return
+            return mutableListOf()
         }
 
         // One active reservation per win, so show it if they already have one.
@@ -195,8 +217,19 @@ class ReserveViewModel(
             it.lotteryId == lotteryId && it.entrantId == currentUserId && it.isActive
         }
         var campsite: Campsite? = null
+
+        for (id in lottery.campsiteIds) {
+            val campsite = campsiteRepository.get(id)
+            if (campsite != null) {
+                campsites.add(campsite)
+            }
+        }
+
         for (id in lottery.campsiteIds) {
             campsite = campsiteRepository.get(id)
+            if (_campsiteId!=null) {
+                campsite = campsiteRepository.get(_campsiteId)
+            }
             if (campsite != null) break
         }
         campsiteId = campsite?.id
@@ -214,7 +247,7 @@ class ReserveViewModel(
                 campsiteCapacity = capacity,
                 confirmation = existing,
             )
-            return
+            return mutableListOf()
         }
         // A rejected booking can't be remade; tell the entrant why (US 02.08.01).
         val wasRejected = reservationRepository.getAll().any {
@@ -227,27 +260,27 @@ class ReserveViewModel(
         }
         if (lottery.stage != LotteryStatus.CLOSED) {
             _uiState.value = blocked("This lottery hasn't been drawn yet.", name)
-            return
+            return mutableListOf()
         }
         if (currentUserId !in lottery.waitingList.entrantWinners) {
             _uiState.value = blocked("Only lottery winners can reserve dates.", name)
-            return
+            return mutableListOf()
         }
         if (campsite == null) {
             _uiState.value = blocked("The campsite for this lottery no longer exists.")
-            return
+            return mutableListOf()
         }
         val availability = campsite.availability
         if (availability == null) {
             _uiState.value = blocked("This campsite has no available dates yet.", name)
-            return
+            return mutableListOf()
         }
 
         // Only dates inside both the campsite's availability and the booking period.
         val bookable = overlap(availability, lottery.reservationPeriod)
         if (bookable == null) {
             _uiState.value = blocked("No dates are open for booking at this campsite.", name)
-            return
+            return mutableListOf()
         }
         val free = freeRanges(bookable, reservationRepository.bookedDates(campsite.id))
         _uiState.value = if (free.isEmpty()) {
@@ -263,6 +296,7 @@ class ReserveViewModel(
                 campsiteRules = rules,
             )
         }
+        return campsites
     }
 
     private suspend fun reserveNow() {

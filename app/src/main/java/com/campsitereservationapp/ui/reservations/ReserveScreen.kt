@@ -48,6 +48,13 @@ import com.campsitereservationapp.model.Reservation
 import com.campsitereservationapp.ui.discovery.DateFilterMenu
 import android.net.Uri
 import android.util.Log
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.RadioButton
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.Role
+import com.campsitereservationapp.model.Campsite
 
 /**
  * Screen where a lottery winner sees the free dates and reserves some
@@ -74,7 +81,17 @@ fun ReserveScreen(
     viewModel: ReserveViewModel = viewModel(factory = ReserveViewModel.Factory),
 ) {
     val state by viewModel.uiState.collectAsState()
-    LaunchedEffect(lotteryId) { viewModel.load(lotteryId) }
+    val campsitesAvailable = remember { mutableStateListOf<Campsite>()}
+    val isLoaded = remember { mutableStateOf(false)}
+    LaunchedEffect(state.isLoading) {
+        if (!state.isLoading) {
+            isLoaded.value = true
+            campsitesAvailable.addAll(viewModel.campsites.value as Collection<Campsite>)
+        } else {
+            viewModel.load(lotteryId)
+        }
+
+    }
 
     val confirmation = state.confirmation
     val blockedReason = state.blockedReason
@@ -111,6 +128,49 @@ fun ReserveScreen(
             text = "Back",
             modifier = Modifier.clickable { navController.popBackStack() }
         )
+        if (campsitesAvailable.count() > 1) {
+            Spacer(modifier = Modifier.height(16.dp))
+            Text("Select your campsite", style = MaterialTheme.typography.headlineMedium)
+            if (isLoaded.value) {
+                val (selectedOption, onOptionSelected) = remember {
+                    mutableStateOf(
+                        campsitesAvailable[0].id
+                    )
+                }
+                LaunchedEffect(selectedOption) {
+                    viewModel.onCampsiteChange(selectedOption)
+                }
+                // Note that Modifier.selectableGroup() is essential to ensure correct accessibility behavior
+                Column(Modifier.selectableGroup()) {
+                    campsitesAvailable.forEach { text ->
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .height(56.dp)
+                                .selectable(
+                                    selected = (text.id == selectedOption),
+                                    onClick = {
+                                        onOptionSelected(text.id)
+                                    },
+                                    role = Role.RadioButton
+                                )
+                                .padding(horizontal = 16.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            RadioButton(
+                                selected = (text.id == selectedOption),
+                                onClick = null // null recommended for accessibility with screen readers
+                            )
+                            Text(
+                                text = text.name,
+                                style = MaterialTheme.typography.bodyLarge,
+                                modifier = Modifier.padding(start = 16.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
         Spacer(modifier = Modifier.height(16.dp))
         Text("Reserve your dates", style = MaterialTheme.typography.headlineMedium)
         Spacer(modifier = Modifier.height(16.dp))
