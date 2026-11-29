@@ -2,51 +2,51 @@ package com.campsitereservationapp.ui.owner
 
 import android.content.Intent
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.platform.LocalContext
-import com.campsitereservationapp.model.CampsiteQr
-import com.campsitereservationapp.ui.components.toImageBitmap
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import com.campsitereservationapp.model.CampsiteQr
+import com.campsitereservationapp.ui.campsite.CampsiteDetailsLayout
 import com.campsitereservationapp.ui.campsite.CampsiteDetailsViewModel
+import com.campsitereservationapp.ui.campsite.PillButton
+import com.campsitereservationapp.ui.components.toImageBitmap
+import com.campsitereservationapp.ui.theme.CampPrimary
+import com.campsitereservationapp.ui.theme.CampWhite
 
 /**
  * Screen displaying full details of an owner's campsite (US 02.01.04).
  *
- * **Purpose:** allows a campsite owner to view all details entered for their campsite,
- * offering quick navigation placeholders for lottery management and viewing booked dates.
+ * **Purpose:** allows a campsite owner to view all details entered for their campsite, the
+ * ratings and reviews campers left (US 01.13.02), and jump to its booked dates, lottery,
+ * reservations, guest messages and QR code.
  *
- * **Design rationale:** displays owner view badge, complete property details, and
- * owner action buttons ("View Booked Dates", "Edit Lottery", "View Reservations", "Message Guests",
- * and "Show QR Code" for the campsite's owner, US 02.02.01).
+ * **Design rationale:** reuses [CampsiteDetailsLayout] so it looks like the entrant view, with
+ * an Owner View tag and the owner's buttons ("View Booked Dates", "View Reservations",
+ * "Edit Lottery", "Message Guests", and "Show QR Code" for the campsite's owner, US 02.02.01)
+ * in place of the waitlist buttons. Owners can't rate their own campsite here.
  *
- * **Outstanding issues:** "Edit Lottery" and "View Reservations" actions are placeholders for lottery/reservation stories.
+ * **Outstanding issues:** none.
  *
  * @param navController navigation controller used for screen transitions
  * @param campsiteId ID of the campsite to display
@@ -59,139 +59,69 @@ fun OwnerCampsiteDetailsScreen(
     viewModel: CampsiteDetailsViewModel = viewModel(factory = CampsiteDetailsViewModel.Factory)
 ) {
     val state by viewModel.uiState.collectAsState()
-    val lotteryId = remember { mutableStateOf<String?>("")}
+    var showQr by remember { mutableStateOf(false) }
 
     LaunchedEffect(campsiteId) {
         viewModel.updateViewedCampSiteId(campsiteId)
-        lotteryId.value = viewModel.getLotteryIdByCampsiteId(campsiteId)
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(16.dp)
-            .verticalScroll(rememberScrollState())
+    CampsiteDetailsLayout(
+        state = state,
+        onClose = { navController.popBackStack() },
+        tag = "Owner View",
     ) {
-        Spacer(modifier = Modifier.height(30.dp))
-
-        Text(
-            text = "Back",
-            modifier = Modifier.clickable { navController.popBackStack() }
+        PillButton(
+            text = "View Booked Dates",
+            onClick = { navController.navigate("BookedDates/$campsiteId") },
+            modifier = Modifier.fillMaxWidth(),
+            containerColor = CampPrimary,
+            contentColor = CampWhite,
         )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        Text(
-            text = "Owner View",
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.primary
-        )
-
-        Spacer(modifier = Modifier.height(4.dp))
-
-        Text(
-            text = state.viewedCampsite.name,
-            style = MaterialTheme.typography.headlineMedium
-        )
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        if (state.viewedCampsite.location.isNotBlank()) {
-            Text("Location: ${state.viewedCampsite.location}")
-            Spacer(modifier = Modifier.height(4.dp))
-        }
-
-        Text("Capacity: ${state.viewedCampsite.capacity}")
-
-        if (state.viewedCampsite.description.isNotBlank()) {
-            Spacer(modifier = Modifier.height(8.dp))
-            Text("Description (Amenities):\n${state.viewedCampsite.description}")
-        }
-
-        if (state.viewedCampsite.tags.isNotEmpty()) {
-            Spacer(modifier = Modifier.height(8.dp))
-            Text("Tags: ${state.viewedCampsite.tags.joinToString(", ")}")
-        }
-
-        val lat = state.viewedCampsite.latitude
-        val lon = state.viewedCampsite.longitude
-        if (lat != null && lon != null) {
-            Spacer(modifier = Modifier.height(8.dp))
-            Text("Coordinates: $lat, $lon")
-        }
-
-        val availability = state.viewedCampsite.availability
-        if (availability != null) {
-            Spacer(modifier = Modifier.height(8.dp))
-            Text("Available: ${availability.start} to ${availability.finish}")
-        }
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        Button(
-            onClick = { navController.navigate("BookedDates/${state.viewedCampsite.id}") },
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text("View Booked Dates")
-        }
-
-        Spacer(modifier = Modifier.height(12.dp))
-
+        Spacer(Modifier.height(10.dp))
         Row(
-            modifier = Modifier.fillMaxWidth()
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            OutlinedButton(
-                onClick = {
-                    if (lotteryId.value != "null") {
-                        navController.navigate("EditLottery/${lotteryId.value}")
-                    }
-                },
-                modifier = Modifier.weight(1f)
-            ) {
-                Text("Edit Lottery")
-            }
-
-            Spacer(modifier = Modifier.width(8.dp))
-
-            Button(
-                onClick = { /* Placeholder for View Reservations story */ },
-                modifier = Modifier.weight(1f)
-            ) {
-                Text("View Reservations")
-            }
+            PillButton(
+                text = "Edit Lottery",
+                onClick = { state.lotteryId?.let { navController.navigate("EditLottery/$it") } },
+                enabled = state.lotteryId != null,
+                modifier = Modifier.weight(1f),
+            )
+            PillButton(
+                text = "Reservations",
+                onClick = { navController.navigate("OwnerReservations") },
+                modifier = Modifier.weight(1f),
+            )
         }
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        // Lets the owner message entrants who reserved this campsite (US 02.12.01).
-        OutlinedButton(
-            onClick = { navController.navigate("OwnerGuests/$campsiteId") },
-            modifier = Modifier.fillMaxWidth()
+        Spacer(Modifier.height(10.dp))
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text("Message Guests")
-        }
-
-        // Owner shares a QR code that opens this campsite (US 02.02.01).
-        if (state.isViewerOwner) {
-            var showQr by remember { mutableStateOf(false) }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            OutlinedButton(
-                onClick = { showQr = true },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text("Show QR Code")
-            }
-
-            if (showQr) {
-                CampsiteQrDialog(
-                    campsiteId = state.viewedCampsite.id,
-                    campsiteName = state.viewedCampsite.name,
-                    onDismiss = { showQr = false }
+            // Lets the owner message entrants who reserved this campsite (US 02.12.01).
+            PillButton(
+                text = "Message Guests",
+                onClick = { navController.navigate("OwnerGuests/$campsiteId") },
+                modifier = Modifier.weight(1f),
+            )
+            // Owner shares a QR code that opens this campsite (US 02.02.01).
+            if (state.isViewerOwner) {
+                PillButton(
+                    text = "QR Code",
+                    onClick = { showQr = true },
+                    modifier = Modifier.weight(1f),
                 )
             }
         }
+    }
+
+    if (showQr) {
+        CampsiteQrDialog(
+            campsiteId = state.viewedCampsite.id,
+            campsiteName = state.viewedCampsite.name,
+            onDismiss = { showQr = false }
+        )
     }
 }
 

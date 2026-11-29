@@ -17,7 +17,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -49,7 +51,8 @@ import kotlinx.coroutines.launch
 /**
  * Screen for editing an existing campsite matching the registration flow (US 02.01.03).
  *
- * **Purpose:** allows campsite owners to edit details of an existing campsite using a 2-step flow.
+ * **Purpose:** allows campsite owners to edit details of an existing campsite using a 2-step flow,
+ * or delete it along with its lotteries, reservations and ratings after confirming.
  *
  * **Design rationale:** reuses [CampsiteFormViewModel] via [CampsiteFormViewModel.provideFactory]
  * in editing mode, pre-populating existing values with live image picking capabilities.
@@ -68,11 +71,13 @@ fun EditCampsiteScreen(
 ) {
     val state by viewModel.uiState.collectAsState()
 
-    LaunchedEffect(state.isSaved) {
-        if (state.isSaved) {
+    LaunchedEffect(state.isSaved, state.isDeleted) {
+        if (state.isSaved || state.isDeleted) {
             navController.popBackStack()
         }
     }
+
+    var confirmDelete by remember { mutableStateOf(false) }
 
     var currentStep by remember { mutableIntStateOf(1) }
     var tagsText by remember(state.tags) { mutableStateOf(state.tags.joinToString(", ")) }
@@ -216,6 +221,27 @@ fun EditCampsiteScreen(
             ) {
                 Text("Continue")
             }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // Owner deletes this campsite and everything tied to it (lotteries,
+            // reservations, ratings, poster) through CascadeDeleter.
+            if (state.deleteError) {
+                Text(
+                    text = "Failed to delete campsite. Please try again.",
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+            }
+            Button(
+                onClick = { confirmDelete = true },
+                enabled = !state.isDeleting,
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(if (state.isDeleting) "Deleting..." else "Delete Campsite")
+            }
         } else {
             Text(
                 text = "Edit Campsite\n(Optional)",
@@ -347,6 +373,28 @@ fun EditCampsiteScreen(
                 Text(if (state.isSaving) "Saving..." else "Save")
             }
         }
+    }
+
+    if (confirmDelete) {
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            title = { Text("Delete campsite?") },
+            text = {
+                Text(
+                    "This permanently deletes ${state.name.ifBlank { "this campsite" }} along with its " +
+                        "lotteries, reservations, messages, ratings and poster. This can't be undone."
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmDelete = false
+                    viewModel.deleteCampsite()
+                }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmDelete = false }) { Text("Cancel") }
+            },
+        )
     }
 }
 

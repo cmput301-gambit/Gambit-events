@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -75,13 +76,13 @@ enum class CampsiteDetailsMainButtonState {
  * **Purpose:** displays details for a campsite to entrants and administrators, including its
  * poster, star score and the reviews other campers wrote.
  *
- * **Design rationale:** follows the entrant campsite details mockup: a green bar with a close
- * button, the name, poster, location, capacity, stars with a Rate pill, the description, then
- * Join Waitlist above Leave Waitlist and Reserve. Administrators see an Admin View tag and a
- * Remove Campsite button instead of the entrant actions (US 03.04.01). Rating works like a
- * product review: tap the stars, then optionally write a few words before submitting
- * (US 01.13.02). Reserve opens the campsite's lottery on the reserve screen, which tells
- * non-winners they can't book yet.
+ * **Design rationale:** follows the entrant campsite details mockup through the shared
+ * [CampsiteDetailsLayout]: a green bar with a close button, the name, poster, location,
+ * capacity, stars with a Rate pill, the description, then Join Waitlist above Leave Waitlist
+ * and Reserve. Administrators see an Admin View tag and a Remove Campsite button instead of
+ * the entrant actions (US 03.04.01). Rating works like a product review: tap the stars, then
+ * optionally write a few words before submitting (US 01.13.02). Reserve opens the campsite's
+ * lottery on the reserve screen, which tells non-winners they can't book yet.
  *
  * **Outstanding issues:** none.
  *
@@ -106,6 +107,122 @@ fun CampsiteDetailsScreen(
     var givenScore by remember { mutableIntStateOf(0) }
     var reviewText by remember { mutableStateOf("") }
     var confirmDelete by remember { mutableStateOf(false) }
+
+    CampsiteDetailsLayout(
+        state = state,
+        onClose = { navController.popBackStack() },
+        tag = if (isAdmin) "Admin View" else null,
+        showRateButton = !isAdmin && !state.hasGivenRating,
+        onRate = {
+            givenScore = 0
+            reviewText = ""
+            viewModel.toggleRatingPopup()
+        },
+        onDeleteMyReview = { confirmDelete = true },
+    ) {
+        if (isAdmin) {
+            Button(
+                onClick = {
+                    viewModel.deleteCampsite(state.viewedCampsite.id)
+                    navController.popBackStack()
+                },
+                shape = RoundedCornerShape(16.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Remove Campsite", fontSize = 18.sp)
+            }
+        } else {
+            val buttonState = state.mainButtonState
+            PillButton(
+                text = if (buttonState == CampsiteDetailsMainButtonState.UNAVAILABLE) "Unavailable" else "Join Waitlist",
+                onClick = viewModel::updateButtonState,
+                enabled = buttonState == CampsiteDetailsMainButtonState.JOIN,
+                fontSize = 20.sp,
+            )
+            Spacer(Modifier.height(12.dp))
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                PillButton(
+                    text = "Leave Waitlist",
+                    onClick = viewModel::updateButtonState,
+                    enabled = buttonState == CampsiteDetailsMainButtonState.LEAVE,
+                    modifier = Modifier.weight(1f),
+                )
+                PillButton(
+                    text = "Reserve",
+                    onClick = { state.lotteryId?.let { navController.navigate("Reserve/$it") } },
+                    enabled = state.lotteryId != null,
+                    modifier = Modifier.weight(1f),
+                    fontSize = 20.sp,
+                )
+            }
+        }
+    }
+
+    if (confirmDelete) {
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            title = { Text("Delete your review?") },
+            text = { Text("Your stars and review for this campsite will be removed. You can rate it again afterwards.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmDelete = false
+                    viewModel.deleteMyRating()
+                }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmDelete = false }) { Text("Cancel") }
+            },
+        )
+    }
+
+    if (state.giveRatingPopupOpen) {
+        RateDialog(
+            campsiteName = state.viewedCampsite.name,
+            score = givenScore,
+            onScoreChange = { givenScore = it },
+            review = reviewText,
+            onReviewChange = { reviewText = it.take(Rating.MAX_REVIEW_LENGTH) },
+            onSubmit = { viewModel.onCreateRating(givenScore.toFloat(), reviewText) },
+            onDismiss = viewModel::toggleRatingPopup,
+        )
+    }
+}
+
+/**
+ * The campsite details page shared by the entrant, admin and owner views (US 01.01.05,
+ * 02.01.04, 03.04.01, 01.13.02).
+ *
+ * **Purpose:** one look for every campsite details screen: green bar with a close button,
+ * optional view tag, name, poster, location, capacity, stars, description, other details and
+ * reviews, with each screen's own buttons pinned at the bottom.
+ *
+ * **Design rationale:** stateless; the caller passes the state and its buttons, so the entrant
+ * and owner screens only differ in their actions.
+ *
+ * **Outstanding issues:** none.
+ *
+ * @param state the campsite details to show
+ * @param onClose called when the close button is tapped
+ * @param tag optional label above the name, such as "Owner View"
+ * @param showRateButton whether to show the Rate pill next to the stars
+ * @param onRate called when the Rate pill is tapped
+ * @param onDeleteMyReview called when the user deletes their own review, or null to hide Delete
+ * @param actions the buttons pinned to the bottom of the screen
+ */
+@Composable
+internal fun CampsiteDetailsLayout(
+    state: CampsiteDetailsUiState,
+    onClose: () -> Unit,
+    tag: String? = null,
+    showRateButton: Boolean = false,
+    onRate: () -> Unit = {},
+    onDeleteMyReview: (() -> Unit)? = null,
+    actions: @Composable ColumnScope.() -> Unit,
+) {
     val campsite = state.viewedCampsite
     val poster = rememberImageBitmap(state.poster)
 
@@ -122,7 +239,7 @@ fun CampsiteDetailsScreen(
                 .statusBarsPadding()
                 .padding(horizontal = 8.dp, vertical = 4.dp)
         ) {
-            IconButton(onClick = { navController.popBackStack() }) {
+            IconButton(onClick = onClose) {
                 Icon(
                     Icons.Filled.Close,
                     contentDescription = "Close",
@@ -148,10 +265,10 @@ fun CampsiteDetailsScreen(
                 Spacer(Modifier.height(8.dp))
             }
 
-            // Admin Tag (US 03.04.01)
-            if (isAdmin) {
+            // View tag, e.g. Admin View (US 03.04.01) or Owner View (US 02.01.04)
+            if (tag != null) {
                 Text(
-                    text = "Admin View",
+                    text = tag,
                     color = CampPrimary,
                     style = MaterialTheme.typography.labelLarge
                 )
@@ -195,15 +312,8 @@ fun CampsiteDetailsScreen(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 StarRow(score = state.viewedCampsiteScore, starSize = 36.dp)
                 Spacer(Modifier.width(12.dp))
-                if (!isAdmin && !state.hasGivenRating) {
-                    PillButton(
-                        text = "Rate",
-                        onClick = {
-                            givenScore = 0
-                            reviewText = ""
-                            viewModel.toggleRatingPopup()
-                        },
-                    )
+                if (showRateButton) {
+                    PillButton(text = "Rate", onClick = onRate)
                 }
             }
             Text(
@@ -235,7 +345,7 @@ fun CampsiteDetailsScreen(
             }
             Spacer(Modifier.height(12.dp))
 
-            // Reviews other campers wrote (US 01.13.02)
+            // Reviews campers wrote (US 01.13.02)
             Text("Reviews", fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = CampText)
             Spacer(Modifier.height(8.dp))
             if (state.reviews.isEmpty()) {
@@ -246,94 +356,25 @@ fun CampsiteDetailsScreen(
                 )
             } else {
                 state.reviews.forEach { review ->
-                    ReviewCard(review, onDelete = { confirmDelete = true })
+                    ReviewCard(review, onDelete = onDeleteMyReview)
                     Spacer(Modifier.height(8.dp))
                 }
             }
         }
 
-        // Bottom actions: waitlist and reserve (entrants) or remove (admin)
+        // Buttons pinned to the bottom
         Column(
             Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            if (isAdmin) {
-                Button(
-                    onClick = {
-                        viewModel.deleteCampsite(campsite.id)
-                        navController.popBackStack()
-                    },
-                    shape = RoundedCornerShape(16.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("Remove Campsite", fontSize = 18.sp)
-                }
-            } else {
-                val buttonState = state.mainButtonState
-                PillButton(
-                    text = if (buttonState == CampsiteDetailsMainButtonState.UNAVAILABLE) "Unavailable" else "Join Waitlist",
-                    onClick = viewModel::updateButtonState,
-                    enabled = buttonState == CampsiteDetailsMainButtonState.JOIN,
-                    fontSize = 20.sp,
-                )
-                Spacer(Modifier.height(12.dp))
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    PillButton(
-                        text = "Leave Waitlist",
-                        onClick = viewModel::updateButtonState,
-                        enabled = buttonState == CampsiteDetailsMainButtonState.LEAVE,
-                        modifier = Modifier.weight(1f),
-                    )
-                    PillButton(
-                        text = "Reserve",
-                        onClick = { state.lotteryId?.let { navController.navigate("Reserve/$it") } },
-                        enabled = state.lotteryId != null,
-                        modifier = Modifier.weight(1f),
-                        fontSize = 20.sp,
-                    )
-                }
-            }
-        }
-    }
-
-    if (confirmDelete) {
-        AlertDialog(
-            onDismissRequest = { confirmDelete = false },
-            title = { Text("Delete your review?") },
-            text = { Text("Your stars and review for this campsite will be removed. You can rate it again afterwards.") },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmDelete = false
-                    viewModel.deleteMyRating()
-                }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmDelete = false }) { Text("Cancel") }
-            },
-        )
-    }
-
-    if (state.giveRatingPopupOpen) {
-        RateDialog(
-            campsiteName = campsite.name,
-            score = givenScore,
-            onScoreChange = { givenScore = it },
-            review = reviewText,
-            onReviewChange = { reviewText = it.take(Rating.MAX_REVIEW_LENGTH) },
-            onSubmit = { viewModel.onCreateRating(givenScore.toFloat(), reviewText) },
-            onDismiss = viewModel::toggleRatingPopup,
+            content = actions,
         )
     }
 }
 
 /**
- * Light blue rounded button used for the Rate, waitlist and Reserve actions, matching the
+ * Light blue rounded button used for the campsite details actions, matching the
  * Details button on the campsite list.
  *
  * @param text the button label
@@ -341,14 +382,18 @@ fun CampsiteDetailsScreen(
  * @param modifier extra layout options
  * @param enabled whether the button can be tapped
  * @param fontSize size of the label
+ * @param containerColor the button colour when enabled
+ * @param contentColor the label colour when enabled
  */
 @Composable
-private fun PillButton(
+internal fun PillButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     fontSize: TextUnit = 16.sp,
+    containerColor: Color = CampSecondary,
+    contentColor: Color = CampText,
 ) {
     Button(
         onClick = onClick,
@@ -356,8 +401,8 @@ private fun PillButton(
         modifier = modifier,
         shape = RoundedCornerShape(16.dp),
         colors = ButtonDefaults.buttonColors(
-            containerColor = CampSecondary,
-            contentColor = CampText,
+            containerColor = containerColor,
+            contentColor = contentColor,
             disabledContainerColor = CampTertiary,
             disabledContentColor = CampText.copy(alpha = 0.5f),
         ),
@@ -383,13 +428,13 @@ private fun DetailLine(label: String, value: String) {
 
 /**
  * One camper's written review: name, stars and text (US 01.13.02). The
- * user's own review also gets a Delete button.
+ * user's own review also gets a Delete button when [onDelete] is given.
  *
  * @param review the review to show
- * @param onDelete called when the user taps Delete on their own review
+ * @param onDelete called when the user taps Delete on their own review, or null to hide it
  */
 @Composable
-private fun ReviewCard(review: CampsiteReview, onDelete: () -> Unit) {
+private fun ReviewCard(review: CampsiteReview, onDelete: (() -> Unit)?) {
     Column(
         Modifier
             .fillMaxWidth()
@@ -418,7 +463,7 @@ private fun ReviewCard(review: CampsiteReview, onDelete: () -> Unit) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        if (review.isMine) {
+        if (review.isMine && onDelete != null) {
             TextButton(onClick = onDelete, modifier = Modifier.align(Alignment.End)) {
                 Text("Delete", color = MaterialTheme.colorScheme.error)
             }
