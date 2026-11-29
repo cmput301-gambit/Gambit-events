@@ -6,7 +6,9 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.campsitereservationapp.CampsiteApp
+import com.campsitereservationapp.data.SampleData.campsites
 import com.campsitereservationapp.data.UserRepository
+import com.campsitereservationapp.model.Campsite
 import com.campsitereservationapp.model.User
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -24,7 +26,8 @@ import kotlinx.coroutines.launch
  * @property entrantName determines the text displayed in the "Welcome back, " textbox.
  */
 data class EntrantHomeUiState(
-    val entrantName: String = ""
+    val entrantName: String = "",
+    val campsites: List<Campsite> = emptyList(),
 )
 
 /**
@@ -72,6 +75,7 @@ class EntrantHomeScreenViewModel(
         ) { /*lotteries,*/ user,  -> //The lotteries observing will be used to add an icon over the menu if any have changed
             EntrantHomeUiState(
                 user[0]?.name ?: "", //Not sure why this needs to be indexed at 0... it works when I add it though.
+                campsites = campsites.sortedBy {it.name.lowercase()},
             )
         }
             .stateIn(

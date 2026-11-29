@@ -149,7 +149,7 @@ fun EntrantHomeContent(
 
             Text(
                 text = buildAnnotatedString {
-                append("Welcome back,\n")
+                append("Welcome, Guest\n")
 
                     withStyle(style = SpanStyle(fontWeight = FontWeight.Bold
                     , color = MaterialTheme.colorScheme.primary)){
