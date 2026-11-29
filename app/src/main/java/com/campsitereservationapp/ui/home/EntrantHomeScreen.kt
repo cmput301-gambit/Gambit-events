@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.campsitereservationapp.R
+import com.campsitereservationapp.model.Image
 
 /**
  * @param navController
@@ -63,6 +64,7 @@ fun EntrantHomeScreen(
         onCampsiteClick = {id -> navController.navigate("EntrantCampsiteDetails/$id")},
     )
 }
+
 /**
  * Screen coinciding with M2
  * Outstanding Issues
@@ -116,195 +118,53 @@ fun EntrantHomeContent(
                     modifier = Modifier.fillMaxSize(),
                 ) {
                     Image(
-                        painter = painterResource(R.drawable.search_icon)
+                        painter = painterResource(R.drawable.search_icon),
+                        contentDescription = "",
+                        modifier = Modifier
+                            .size(120.dp)
+                            .offset(x = (-40).dp)
+                    )
+                    Text(
+                        "Search",
+                        textAlign = TextAlign.Left,
+                        fontSize = 20.sp,
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.offset(x = (-70).dp)
                     )
                 }
             }
 
         }
-    }
 
-    Box(Modifier.fillMaxSize()) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .fillMaxHeight()
-                .background(MaterialTheme.colorScheme.background),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ){
-            //
-            /*Search Bar NOT FINAL*/
-            Box(
-                modifier = Modifier
-                    .background(MaterialTheme.colorScheme.primary)
-                    .fillMaxWidth()
-                    .fillMaxHeight(0.125f)
-            ){
-                //Spacer(Modifier.padding(vertical = 30.dp))
-                Button(modifier = Modifier
-                    .fillMaxWidth(0.85f)
-                    .fillMaxHeight(0.7f)
-                    .align(Alignment.Center),
-                    shape = RoundedCornerShape(45f),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.tertiary,
-                        contentColor = MaterialTheme.colorScheme.onTertiary
-                    ),
-                    onClick = onSearchClick
-                ){
-                    Row(horizontalArrangement = Arrangement.Start,
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .fillMaxSize()){
-                        Image(
-                            painter = painterResource(R.drawable.search_icon),
-                            contentDescription = "",
-                            modifier = Modifier
-                                .size(120.dp)
-                                .offset(x = (-40).dp)
-                                //.fillMaxWidth(0.2f)
-                            //.align(Alignment.Center),
-                        )
-                        Text("Search",
-                            textAlign = TextAlign.Left,
-                            fontSize = 20.sp,
-                            style = MaterialTheme.typography.bodyLarge,
-                            modifier = Modifier
-                                .offset(x = (-70).dp)
-                                //.fillMaxWidth(0.95f)
-                                //.padding(horizontal = 10.dp)
-                        )
+        Spacer(Modifier.height(12.dp))
 
-                    }
-
-                }
-            }
-
-            Spacer(Modifier.height(20.dp))
-            /*Notifications*/
-            Box(Modifier.fillMaxWidth()){
-                Image(
-                    painter = painterResource(R.drawable.notification_icon),
-                    contentDescription = "To notifications icon",
-                    modifier = Modifier
-                        .align(Alignment.CenterEnd)
-                        .padding(horizontal = 30.dp)
-                        .clickable(onClick = onNotificationsClick)
-                        .size(50.dp),
-                )
-            }
-
-            Text(
-                text = buildAnnotatedString {
-                append("Welcome, Guest\n")
-
-                    withStyle(style = SpanStyle(fontWeight = FontWeight.Bold
-                    , color = MaterialTheme.colorScheme.primary)){
-
-                        append(state.entrantName)
-                    }
-                },
-
-                style = MaterialTheme.typography.bodyLarge,
-                fontSize = 40.sp,
-                lineHeight = 48.sp,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(100.dp)
-                    .offset(x = 15.dp, y = 5.dp))
-
-            Spacer(Modifier.padding(vertical = 125.dp))
-            /*Admin Home Button*/
-            Button(
-                onClick = onAdminHomeClick,
-                modifier = Modifier
-                    .offset(x = (77.dp), y = 5.dp)
-            ) {
-                Text("Admin Home")
-            }
-            /*Reservations*/
-            Button(onClick = onReservationClick,
-                modifier = Modifier
-                    .fillMaxWidth(0.75f)
-                    .fillMaxHeight(0.4f)
-                    .offset(x = 20.dp),
-                shape = RoundedCornerShape(80f)
-            ){
-                Text("Reservations")
-            }
-            Spacer(Modifier.height(5.dp))
-            Row(modifier = Modifier
-                .fillMaxWidth(),
-                horizontalArrangement = Arrangement.End){
-                /*Button for waitlist*/
-                Button(onClick = {
-
-                },
-                    modifier = Modifier
-                        .fillMaxWidth(0.6f)
-                        .fillMaxHeight(0.5f)
-                        .offset(x = (-30).dp),
-                    shape = RoundedCornerShape(45)){
-                    Text("Wait Lists")
-                }
-            }
-
-            /* Owner Home button */
-            Button(
-                onClick = onOwnerHomeClick,
-                modifier = Modifier
-                    .offset(x = (77.dp), y = 5.dp)
-            ) {
-                Text("Owner Home")
-            }
-            
-        }
-
-        /*Logo*/
-        Image(
-            painter = painterResource(R.drawable.primary_logo),
-            contentDescription = "",
-            modifier = Modifier
-                .size(175.dp)
-                .align(Alignment.Center),
-        )
-    }
-
-    Box(modifier = Modifier
-        .fillMaxSize()){
-        /*Settings Button*/
-        Box(modifier = Modifier
-            .align(Alignment.BottomStart)
-            .requiredSizeIn(75.dp, 75.dp)
-            .background(MaterialTheme.colorScheme.primary,
-                RoundedCornerShape(topEnd = 100f)
-            ),
-        ){
+        Box(Modifier.fillMaxWidth()) {
             Image(
-                painter = painterResource(R.drawable.settings_gear_icon),
-                contentDescription = "To settings icon",
+                painter = painterResource(R.drawable.notification_icon),
+                contentDescription = "To notifications icon",
                 modifier = Modifier
-                    .align(Alignment.Center)
-                    .clickable(onClick = onSettingsClick)
-                    .size(40.dp)
-                    .offset(x = (-6).dp),
+                    .align(Alignment.CenterEnd)
+                    .padding(horizontal = 30.dp)
+                    .clickable(onClick = onNotificationsClick)
+                    .size(40.dp),
             )
         }
+
+        Text(
+            text = buildAnnotatedString {
+                append("Welcome, Guest\n")
+                withStyle(
+                    style = SpanStyle(
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                ) {
+                    append(state.entrantName)
+                }
+            }
+        )
+
     }
 }
 
-@Preview(showBackground = true, name = "Long name, large font", fontScale = 1.5f)
-@Composable
-private fun EntrantHomeLongNamePreview() {
-    MaterialTheme {
-        EntrantHomeContent(
-            state = EntrantHomeUiState(entrantName = "Test Entrant"),
-            onSearchClick = {},
-            onNotificationsClick = {},
-            onOwnerHomeClick = {},
-            onSettingsClick = {},
-            onAdminHomeClick = {},
-            onReservationClick = {},
-        )
-    }
-}
+
