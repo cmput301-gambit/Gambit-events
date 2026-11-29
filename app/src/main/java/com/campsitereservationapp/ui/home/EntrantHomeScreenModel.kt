@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.campsitereservationapp.CampsiteApp
+import com.campsitereservationapp.data.CampsiteRepository
 import com.campsitereservationapp.data.SampleData.campsites
 import com.campsitereservationapp.data.UserRepository
 import com.campsitereservationapp.model.Campsite
@@ -44,10 +45,12 @@ data class EntrantHomeUiState(
  * current users roles.
  *
  * @property userRepository The shared repository users come from
+ * @property campsiteRepository The campsite storage
  * @property currentEntrantId The id of the current user as a string
  */
 class EntrantHomeScreenViewModel(
     private val userRepository: UserRepository,
+    campsiteRepository: CampsiteRepository,
     private val currentEntrantId: String,
 ) : ViewModel() {
 
@@ -71,10 +74,10 @@ class EntrantHomeScreenViewModel(
     val uiState: StateFlow<EntrantHomeUiState> =
 
         combine(
-            userRepository.observe(currentEntrantId),
-        ) { /*lotteries,*/ user,  -> //The lotteries observing will be used to add an icon over the menu if any have changed
+            userRepository.observe(currentEntrantId), campsiteRepository.observeAll(),
+        ) { /*lotteries,*/ user, campsites  -> //The lotteries observing will be used to add an icon over the menu if any have changed
             EntrantHomeUiState(
-                user[0]?.name ?: "", //Not sure why this needs to be indexed at 0... it works when I add it though.
+                user?.name ?: "", //Not sure why this needs to be indexed at 0... it works when I add it though.
                 campsites = campsites.sortedBy {it.name.lowercase()},
             )
         }
@@ -100,6 +103,7 @@ class EntrantHomeScreenViewModel(
                 val app = this[APPLICATION_KEY] as CampsiteApp
                 EntrantHomeScreenViewModel(
                     app.container.userRepository,
+                    app.container.campsiteRepository,
                     app.container.currentUserId
                 )
             }
