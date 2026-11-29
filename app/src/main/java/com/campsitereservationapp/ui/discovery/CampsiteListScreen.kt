@@ -81,8 +81,10 @@ fun CampsiteListScreen(
     LaunchedEffect(state.scannedCampsiteExists) {
         Log.d("qrcode", "scannedCampsite Compose updated")
         if (state.scannedCampsiteExists == true) {
-            Log.d("qrcode", "campsite FOUND, NAVIGATING")
-            navController.navigate("EntrantCampsiteDetails/${qrInput.value}")
+            viewModel.resetScannedCampsiteExists()
+            if (qrInput.value != null) {
+                navController.navigate("EntrantCampsiteDetails/${qrInput.value}")
+            }
         }
     }
     Column(
@@ -121,20 +123,12 @@ fun CampsiteListScreen(
                                 if (it.isNotEmpty()) {
                                     qrInput.value = it.first()
                                     viewModel.campsiteExistsById(it.first())
-                                    Log.d("qrcode", "qr input: ${it.first()}")
-                                }
-                                if (it.isNotEmpty() && state.scannedCampsiteExists == true) {
-                                    Log.d("qrcode","CAMPSITE FOUND")
                                     failedQRScan.value = false
-                                    //navController.navigate("EntrantCampsiteDetails/${it}")
                                 } else {
-                                    Log.d("qrcode","CAMPSITE NOT FOUND")
-                                    failedQRScan.value = false
+                                    failedQRScan.value=true
                                 }
-
                             },
                             {
-                                Log.d("qrcode","QR CODE FAILED")
                                 failedQRScan.value=true
                             })
                     }
@@ -151,11 +145,9 @@ fun CampsiteListScreen(
                     Text("Filters")
                 }
         }
-        if (viewModel.scannedCampsiteExists == false) {
-            Text("Scanned QR code returned invalid campsite")
-        }
-        if (failedQRScan.value) {
-            Text("No QR code detected, please try again.")
+        when {
+            state.scannedCampsiteExists == false -> Text("Scanned QR code returned invalid campsite")
+            failedQRScan.value -> Text("No QR code detected, please try again.")
         }
 
 
