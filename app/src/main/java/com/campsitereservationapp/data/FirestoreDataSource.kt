@@ -27,7 +27,8 @@ import kotlinx.coroutines.tasks.await
  *
  * **Outstanding issues:** transactions need a network connection, so [add]
  * and [update] fail while offline. If the database's security rules reject a
- * read (for example when test mode expires), observers receive an error.
+ * read (for example when test mode expires), the live stream stops updating
+ * (the error is logged) until the screen is opened again.
  *
  * @param T the type of item stored, which must have an ID
  * @param collectionName the Firestore collection, such as "campsites"
@@ -54,10 +55,15 @@ class FirestoreDataSource<T : Identifiable>(
     }
 
     // Turns a Firestore query into a Flow that emits a fresh list on every change.
+    // A listener error (no permission, missing index, network trouble) is logged
+    // and ends the stream quietly. Passing the error on would crash the app,
+    // since ViewModels turn these streams into StateFlows in viewModelScope.
+    // Screens keep the last list they showed.
     private fun Query.observe(): Flow<List<T>> = callbackFlow {
         val registration = addSnapshotListener { snapshot, error ->
             if (error != null) {
-                close(error)
+                Log.e(TAG, "Stopped listening to $collectionName", error)
+                close()
                 return@addSnapshotListener
             }
             trySend(snapshot?.documents.orEmpty().mapNotNull { it.toItem() })

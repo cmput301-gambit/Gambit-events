@@ -35,14 +35,19 @@ class CampsiteApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        // Each step runs on its own, so one failing (for example, no network)
+        // doesn't stop the others.
         appScope.launch {
             // TODO: remove sample data seeding before the final release.
             container.campsiteRepository.seedIfEmpty(SampleData.campsites)
             container.lotteryRepository.seedIfEmpty(SampleData.lotteries)
+        }
+        appScope.launch {
             // First launch: creates an entrant for this device.
             // Later launches: finds the existing user.
             container.userRepository.getOrCreate(container.currentUserId)
-
+        }
+        appScope.launch {
             // US 02.05.01: draw any lottery whose registration has ended.
             // Runs on every device's app start; transactions make sure each
             // lottery is drawn only once.

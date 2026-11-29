@@ -41,7 +41,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -60,6 +59,13 @@ import com.campsitereservationapp.R
 import com.campsitereservationapp.model.User
 import com.campsitereservationapp.ui.components.loadJpegBytes
 import com.campsitereservationapp.ui.components.rememberImageBitmap
+import com.campsitereservationapp.ui.theme.CampBackground
+import com.campsitereservationapp.ui.theme.CampPrimary
+import com.campsitereservationapp.ui.theme.CampRed
+import com.campsitereservationapp.ui.theme.CampSubtleText
+import com.campsitereservationapp.ui.theme.CampTertiary
+import com.campsitereservationapp.ui.theme.CampText
+import com.campsitereservationapp.ui.theme.CampWhite
 import com.campsitereservationapp.ui.theme.CampsiteReservationAppTheme
 import kotlinx.coroutines.launch
 
@@ -118,7 +124,7 @@ fun EntrantSettingsScreen(
             },
             confirmButton = {
                 TextButton(onClick = viewModel::confirmDeleteAccount) {
-                    Text("Delete", color = MaterialTheme.colorScheme.error)
+                    Text("Delete", color = CampRed)
                 }
             },
             dismissButton = {
@@ -181,7 +187,7 @@ fun EntrantSettingsContent(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Color(0xFFEDE6DA))
+            .background(CampBackground)
     ) {
         Column(
             modifier = Modifier
@@ -207,7 +213,7 @@ fun EntrantSettingsContent(
                 text = "Account Details",
                 fontSize = 32.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color(0xFF4C6B3E)
+                color = CampPrimary
             )
 
             Spacer(Modifier.height(20.dp))
@@ -217,12 +223,12 @@ fun EntrantSettingsContent(
                 text = "Name",
                 fontSize = 24.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color.Black
+                color = CampText
             )
             Text(
                 text = if (state.currentUser.name.isNotBlank()) state.currentUser.name else "Not provided",
                 fontSize = 18.sp,
-                color = Color.DarkGray
+                color = CampSubtleText
             )
 
             Spacer(Modifier.height(18.dp))
@@ -232,12 +238,12 @@ fun EntrantSettingsContent(
                 text = "Email",
                 fontSize = 24.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color.Black
+                color = CampText
             )
             Text(
                 text = if (state.currentUser.email.isNotBlank()) state.currentUser.email else "Not provided",
                 fontSize = 18.sp,
-                color = Color.DarkGray
+                color = CampSubtleText
             )
 
             Spacer(Modifier.height(18.dp))
@@ -247,12 +253,12 @@ fun EntrantSettingsContent(
                 text = "Phone Number",
                 fontSize = 24.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color.Black
+                color = CampText
             )
             Text(
                 text = if (state.currentUser.phone.isNotBlank()) state.currentUser.phone else "Not provided",
                 fontSize = 18.sp,
-                color = Color.DarkGray
+                color = CampSubtleText
             )
 
             Spacer(Modifier.height(18.dp))
@@ -262,7 +268,7 @@ fun EntrantSettingsContent(
                 text = "Profile Picture",
                 fontSize = 24.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color.Black
+                color = CampText
             )
             Spacer(Modifier.height(8.dp))
             ProfilePicture(profileImageBitmap)
@@ -274,12 +280,12 @@ fun EntrantSettingsContent(
                 text = "Device ID",
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color.Black
+                color = CampText
             )
             Text(
                 text = state.currentUser.id,
                 fontSize = 12.sp,
-                color = Color.Gray
+                color = CampSubtleText
             )
 
             Spacer(Modifier.height(24.dp))
@@ -289,8 +295,8 @@ fun EntrantSettingsContent(
                 onClick = onToggleUpdateUser,
                 shape = RoundedCornerShape(24.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFF4C6B3E),
-                    contentColor = Color.White
+                    containerColor = CampPrimary,
+                    contentColor = CampWhite
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -310,7 +316,7 @@ fun EntrantSettingsContent(
                 text = "Notifications",
                 fontSize = 32.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color(0xFF4C6B3E)
+                color = CampPrimary
             )
 
             Spacer(Modifier.height(12.dp))
@@ -324,14 +330,14 @@ fun EntrantSettingsContent(
                 Text(
                     text = "Receive Notifications",
                     fontSize = 22.sp,
-                    color = Color.Black
+                    color = CampText
                 )
                 Switch(
                     checked = state.currentUser.notificationsEnabled,
                     onCheckedChange = { onToggleNotifications() },
                     colors = SwitchDefaults.colors(
-                        checkedThumbColor = Color.White,
-                        checkedTrackColor = Color(0xFF4C6B3E)
+                        checkedThumbColor = CampWhite,
+                        checkedTrackColor = CampPrimary
                     )
                 )
             }
@@ -349,7 +355,7 @@ fun EntrantSettingsContent(
                 Text(
                     text = "Policy and guidelines",
                     fontSize = 15.sp,
-                    color = Color.Black,
+                    color = CampText,
                     modifier = Modifier.clickable { onPolicyClick() }
                 )
 
@@ -357,7 +363,7 @@ fun EntrantSettingsContent(
                     text = "Delete Account",
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Medium,
-                    color = Color(0xFFE53935),
+                    color = CampRed,
                     modifier = Modifier.clickable { onDeleteAccount() }
                 )
             }
@@ -372,7 +378,7 @@ fun EntrantSettingsContent(
             ) {
                 Box(
                     Modifier
-                        .background(Color.White, RoundedCornerShape(20.dp))
+                        .background(CampWhite, RoundedCornerShape(20.dp))
                         .padding(20.dp)
                         .fillMaxWidth(0.85f)
                 ) {
@@ -386,7 +392,7 @@ fun EntrantSettingsContent(
                             "Update Account Details",
                             fontSize = 20.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color(0xFF4C6B3E)
+                            color = CampPrimary
                         )
 
                         Spacer(Modifier.height(16.dp))
@@ -429,11 +435,11 @@ fun EntrantSettingsContent(
                                 PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                             )
                         }) {
-                            Text("Choose new profile picture", color = Color(0xFF4C6B3E))
+                            Text("Choose new profile picture", color = CampPrimary)
                         }
                         if (profileImageBitmap != null) {
                             TextButton(onClick = onProfilePictureRemoved) {
-                                Text("Remove Image", color = Color(0xFFE53935))
+                                Text("Remove Image", color = CampRed)
                             }
                         }
 
@@ -441,7 +447,7 @@ fun EntrantSettingsContent(
 
                         Button(
                             onClick = { onSaveProfile(tempNewName, tempNewPhone, tempNewEmail) },
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4C6B3E)),
+                            colors = ButtonDefaults.buttonColors(containerColor = CampPrimary),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Text("Update", textAlign = TextAlign.Center)
@@ -463,7 +469,7 @@ private fun ProfilePicture(
         modifier = modifier
             .size(size)
             .clip(RoundedCornerShape(16.dp))
-            .background(Color(0xFFD9D9D9))
+            .background(CampTertiary)
             .padding(horizontal = 10.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -479,14 +485,14 @@ private fun ProfilePicture(
                 Text(
                     text = "No profile picture found.",
                     style = MaterialTheme.typography.bodyLarge,
-                    color = Color.DarkGray,
+                    color = CampSubtleText,
                     textAlign = TextAlign.Center
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
                     text = "Accepts .PNG, .JPEG, .IMG, and .JPG.",
                     style = MaterialTheme.typography.bodyLarge,
-                    color = Color.DarkGray,
+                    color = CampSubtleText,
                     textAlign = TextAlign.Center,
                     fontSize = 9.sp
                 )

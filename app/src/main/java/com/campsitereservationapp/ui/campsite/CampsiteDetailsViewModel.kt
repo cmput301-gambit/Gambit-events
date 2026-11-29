@@ -201,7 +201,8 @@ class CampsiteDetailsViewModel(
             popupState,
         ) { lotteries, newButtonState, campsiteId, ratingInfo ->
             //Log.d("CampsiteDetails", "Fetching campsite with id='$campsiteId'")
-            val found = if (campsiteId.isBlank()) null else campsiteRepository.get(campsiteId)
+            val found = if (campsiteId.isBlank()) null
+            else readOrNull("campsite $campsiteId") { campsiteRepository.get(campsiteId) }
             val campsite = found ?: Campsite() //Returns an empty campsite if no campsite is found.
             val lottery = lotteries.firstOrNull { campsiteId.isNotBlank() && campsiteId in it.campsiteIds }
             // Turn raw data into exactly what the screen needs to draw.
@@ -216,10 +217,11 @@ class CampsiteDetailsViewModel(
                 reviews = ratingInfo.reviews,
                 isViewerOwner = campsite.ownerId.isNotBlank() && campsite.ownerId == currentEntrantId,
                 notFound = campsiteId.isNotBlank() && found == null,
-                poster = imageRepository?.find(campsite.posterImageId)?.data,
+                poster = readOrNull("poster") { imageRepository?.find(campsite.posterImageId)?.data },
                 lotteryId = lottery?.id,
                 // Entrants can't see a DRAFT lottery yet, so don't describe it.
-                lotterySummary = lottery?.takeIf { it.stage != LotteryStatus.DRAFT }?.let { summarize(it, campsiteId) },
+                lotterySummary = lottery?.takeIf { it.stage != LotteryStatus.DRAFT }
+                    ?.let { readOrNull("lottery summary") { summarize(it, campsiteId) } },
                 )
         }
             // stateIn() turns the stream into a StateFlow the screen can read.
@@ -233,6 +235,18 @@ class CampsiteDetailsViewModel(
                 // Its isLoading = true lets the screen show a spinner.
                 initialValue = CampsiteDetailsUiState(),
             )
+
+    // Runs one read for uiState. A failed read (for example, no network) is
+    // logged and gives null, because an error inside combine() would crash the app.
+    private suspend fun <T> readOrNull(what: String, read: suspend () -> T?): T? =
+        try {
+            read()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e("CampsiteDetails", "Failed to read $what", e)
+            null
+        }
 
     // Describes the lottery a campsite is in for the details screen (US 02.04.08).
     private suspend fun summarize(lottery: Lottery, campsiteId: String): LotterySummary {
@@ -327,23 +341,30 @@ class CampsiteDetailsViewModel(
     fun updateViewedCampSiteId(newCampsiteId: String){
         viewedCampsiteId.update { newCampsiteId }
         viewModelScope.launch {
-            //Might be overkill for getting a campsite
-            val camp: Campsite = if (viewedCampsiteId.value.isBlank()) Campsite()
-            else campsiteRepository.get(viewedCampsiteId.value) ?: Campsite()
+            try {
+                //Might be overkill for getting a campsite
+                val camp: Campsite = if (viewedCampsiteId.value.isBlank()) Campsite()
+                else campsiteRepository.get(viewedCampsiteId.value) ?: Campsite()
 
-            val lottery = lotteryRepository
-                .listLotteries(campsiteId = viewedCampsiteId.value)
-                .first()
-                .firstOrNull()
+                val lottery = lotteryRepository
+                    .listLotteries(campsiteId = viewedCampsiteId.value)
+                    .first()
+                    .firstOrNull()
 
-            //Passed date or no lottery available for the camp
-            if (camp.availability == null || lottery == null) {
-                //println(lottery)
-                mainButtonState.update { CampsiteDetailsMainButtonState.UNAVAILABLE }
-            }else{
-                if(lottery.waitingList.entrantList.contains(currentEntrantId))
-                mainButtonState.update { CampsiteDetailsMainButtonState.LEAVE }
-                else mainButtonState.update { CampsiteDetailsMainButtonState.JOIN }
+                //Passed date or no lottery available for the camp
+                if (camp.availability == null || lottery == null) {
+                    //println(lottery)
+                    mainButtonState.update { CampsiteDetailsMainButtonState.UNAVAILABLE }
+                }else{
+                    if(lottery.waitingList.entrantList.contains(currentEntrantId))
+                    mainButtonState.update { CampsiteDetailsMainButtonState.LEAVE }
+                    else mainButtonState.update { CampsiteDetailsMainButtonState.JOIN }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("CampsiteDetails", "Failed to load lottery for $newCampsiteId", e)
+                mainButtonState.value = CampsiteDetailsMainButtonState.UNAVAILABLE
             }
         }
 

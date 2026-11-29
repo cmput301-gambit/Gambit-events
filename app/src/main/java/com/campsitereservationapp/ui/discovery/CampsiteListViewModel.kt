@@ -1,5 +1,6 @@
 package com.campsitereservationapp.ui.discovery
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.viewModelScope
@@ -47,6 +48,7 @@ data class CampsiteListUiState(
     val campsiteFilter: CampsiteFilter = CampsiteFilter(),
     val isLoading: Boolean = true,
     val campsiteRatings: Map<String, Float> = emptyMap(),
+    val scannedCampsiteExists: Boolean? = null,
     val posters: Map<String, String> = emptyMap(),
     val activeLotteryCampsiteIds: Set<String> = emptySet(),
 )
@@ -80,6 +82,41 @@ class CampsiteListViewModel(
     // Private and mutable, so only this ViewModel can change it.
     private val campsiteFilter : MutableStateFlow<CampsiteFilter> = MutableStateFlow(CampsiteFilter())
 
+    private val _scannedCampsiteExists = MutableStateFlow<Boolean?>(null)
+
+
+
+    val uiStateCombine = combine(
+        campsiteRepository.observeAll(), // live campsite list from the repository
+        campsiteFilter,                 // live filter from the user
+        ratingRepository.observeAll(),  // live ratings, so averages stay current
+        imageRepository.observeAll(),   // live posters for the cards
+        lotteryRepository.observeAll(), // live lotteries, for the active lottery tag
+
+
+    ) { campsites, filter, ratings, images, lotteries ->
+        val posterData = images.filter { it.kind == ImageKind.CAMPSITE }.associate { it.id to it.data }
+        // Same rule as the owner's list: only OPEN lotteries count as active.
+        val activeIds = lotteries
+            .filter { it.stage == LotteryStatus.OPEN }
+            .flatMap { it.campsiteIds }
+            .toSet()
+        // Turn raw data into exactly what the screen needs to draw.
+        CampsiteListUiState(
+            campsites = filter.apply(campsites, activeIds),//.filter { it.name.contains(query, ignoreCase = true) },
+            campsiteFilter = filter,
+            isLoading = false, // data has arrived, so we're done loading
+            // One download of all ratings, averaged per campsite on the device.
+            campsiteRatings = ratings.groupBy { it.campsiteId }
+                .mapValues { (_, forCampsite) -> forCampsite.map { it.score }.average().toFloat() },
+            posters = campsites.mapNotNull { campsite ->
+                campsite.posterImageId?.let { posterData[it] }?.let { campsite.id to it }
+            }.toMap(),
+            activeLotteryCampsiteIds = activeIds,
+        )
+    }
+
+
     /**
      * The current screen state. The screen collects this and redraws
      * every time it changes.
@@ -89,31 +126,10 @@ class CampsiteListViewModel(
     // changes (new campsite data, or new search text), the block below
         // runs again with the latest value from each.
         combine(
-            campsiteRepository.observeAll(), // live campsite list from the repository
-            campsiteFilter,                 // live filter from the user
-            ratingRepository.observeAll(),  // live ratings, so averages stay current
-            imageRepository.observeAll(),   // live posters for the cards
-            lotteryRepository.observeAll(), // live lotteries, for the active lottery tag
-        ) { campsites, filter, ratings, images, lotteries ->
-            val posterData = images.filter { it.kind == ImageKind.CAMPSITE }.associate { it.id to it.data }
-            // Same rule as the owner's list: only OPEN lotteries count as active.
-            val activeIds = lotteries
-                .filter { it.stage == LotteryStatus.OPEN }
-                .flatMap { it.campsiteIds }
-                .toSet()
-            // Turn raw data into exactly what the screen needs to draw.
-            CampsiteListUiState(
-                campsites = filter.apply(campsites, activeIds),//.filter { it.name.contains(query, ignoreCase = true) },
-                campsiteFilter = filter,
-                isLoading = false, // data has arrived, so we're done loading
-                // One download of all ratings, averaged per campsite on the device.
-                campsiteRatings = ratings.groupBy { it.campsiteId }
-                    .mapValues { (_, forCampsite) -> forCampsite.map { it.score }.average().toFloat() },
-                posters = campsites.mapNotNull { campsite ->
-                    campsite.posterImageId?.let { posterData[it] }?.let { campsite.id to it }
-                }.toMap(),
-                activeLotteryCampsiteIds = activeIds,
-            )
+            uiStateCombine, _scannedCampsiteExists
+
+        ) { state, scannedExists ->
+            state.copy(scannedCampsiteExists = scannedExists)
         }
             // stateIn() turns the stream into a StateFlow the screen can read.
             .stateIn(
@@ -179,6 +195,16 @@ class CampsiteListViewModel(
         campsiteFilter.update { it.copy(dateRange = newRange) }
     }
 
+    fun campsiteExistsById(campsiteId: String) {
+        viewModelScope.launch {
+            _scannedCampsiteExists.value = (campsiteRepository.get(campsiteId) != null)
+            Log.d("qr", "Scanned Campsite Exists: ${uiState.value.scannedCampsiteExists}")
+        }
+    }
+
+    fun resetScannedCampsiteExists() {
+        _scannedCampsiteExists.value = null
+    }
     /**
      * Called by the screen when the "Active Lotteries" switch changes.
      *
