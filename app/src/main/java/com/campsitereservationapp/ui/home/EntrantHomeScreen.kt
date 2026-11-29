@@ -39,6 +39,10 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.campsitereservationapp.R
 
+/**
+ * @param navController
+ * @param viewModel
+ */
 @Composable
 fun EntrantHomeScreen(
     navController: NavController,
@@ -53,7 +57,10 @@ fun EntrantHomeScreen(
         onOwnerHomeClick = { navController.navigate("OwnerHome") },
         onSettingsClick = { navController.navigate("UserSettings") },
         onAdminHomeClick = { navController.navigate("AdminHome") },
-        onReservationClick = {navController.navigate("Reservations")}
+        onReservationClick = {navController.navigate("Reservations")},
+        //onLotteriesClick = {}
+        onProfileClick = {navController.navigate("UserSettings")},
+        onCampsiteClick = {id -> navController.navigate("EntrantCampsiteDetails/$id")},
     )
 }
 /**
@@ -72,10 +79,50 @@ fun EntrantHomeContent(
     onSettingsClick: () -> Unit,
     onAdminHomeClick: () -> Unit,
     onReservationClick: () -> Unit,
+    onLotteriesClick: () -> Unit,
+    onProfileClick: () -> Unit,
+    onCampsiteClick: (campsiteId: String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     //val state by viewModel.uiState.collectAsState()
 
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Box(
+            modifier = Modifier
+                .background(MaterialTheme.colorScheme.primary)
+                .fillMaxWidth()
+                .fillMaxHeight(0.125f)
+        ) {
+            Button(
+                modifier = Modifier
+                    .fillMaxWidth(0.85f)
+                    .fillMaxHeight(0.7f)
+                    .align(Alignment.Center),
+                shape = RoundedCornerShape(45f),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.tertiary,
+                    contentColor = MaterialTheme.colorScheme.onTertiary
+                ),
+                onClick = onSearchClick
+            ) {
+                Row(
+                    horizontalArrangement = Arrangement.Start,
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    Image(
+                        painter = painterResource(R.drawable.search_icon)
+                    )
+                }
+            }
+
+        }
+    }
 
     Box(Modifier.fillMaxSize()) {
         Column(
