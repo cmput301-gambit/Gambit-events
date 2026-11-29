@@ -47,6 +47,7 @@ import com.campsitereservationapp.R
 import com.campsitereservationapp.model.Campsite
 import com.campsitereservationapp.model.Image
 import com.campsitereservationapp.ui.components.EntrantBottomBar
+import androidx.compose.foundation.lazy.items
 
 /**
  * @param navController
@@ -67,7 +68,7 @@ fun EntrantHomeScreen(
         onSettingsClick = { navController.navigate("UserSettings") },
         onAdminHomeClick = { navController.navigate("AdminHome") },
         onReservationClick = {navController.navigate("Reservations")},
-        //onLotteriesClick = {}
+        onLotteriesClick = {navController.navigate("Lottery")},
         onProfileClick = {navController.navigate("UserSettings")},
         onCampsiteClick = {id -> navController.navigate("EntrantCampsiteDetails/$id")},
     )
@@ -204,7 +205,7 @@ fun EntrantHomeContent(
                 contentPadding = PaddingValues(horizontal = 24.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                items(state.campsites, key {it.id}) {campsite ->
+                items(state.campsites, key = {it.id} ) {campsite ->
                     HomeCampsiteCard(campsite, onClick = {onCampsiteClick(campsite.id)})
                 }
             }
@@ -246,11 +247,35 @@ private fun HomeCampsiteCard(campsite: Campsite, onClick:() -> Unit) {
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                "Sleeps ${campsite.capacity}",
+                "Capacity: ${campsite.capacity}",
                 color = MaterialTheme.colorScheme.onPrimary,
                 fontSize = 14.sp,
             )
         }
+    }
+}
+@Preview(showBackground = true, name = "Long name, large font", fontScale = 1.5f)
+@Composable
+private fun EntrantHomeLongNamePreview() {
+    MaterialTheme {
+        EntrantHomeContent(
+            state = EntrantHomeUiState(
+                entrantName = "Test Entrant",
+                campsites = listOf(
+                    Campsite("c1", ownerId = "o1", name = "Pine Ridge", capacity = 6),
+                    Campsite("c2", ownerId = "o1", name = "Aspen Hollow", capacity = 4),
+                ),
+            ),
+            onSearchClick = {},
+            onNotificationsClick = {},
+            onOwnerHomeClick = {},
+            onSettingsClick = {},
+            onAdminHomeClick = {},
+            onReservationClick = {},
+            onLotteriesClick = {},
+            onProfileClick = {},
+            onCampsiteClick = {},
+        )
     }
 }
 
