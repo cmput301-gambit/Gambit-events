@@ -234,6 +234,23 @@ class FirestoreMappingTest {
     }
 
     @Test
+    fun lottery_roundTrip_keepsSharingAndCoOwners() {
+        val shared = mooseLottery.copy(shared = true, coOwnerIds = listOf("owner-bobby", "owner-dana"))
+
+        assertEquals(shared, LotteryRepository.fromMap(shared.id, LotteryRepository.toMap(shared)))
+    }
+
+    @Test
+    fun lottery_fromMap_withoutSharingFields_isNotShared() {
+        val oldDocument = LotteryRepository.toMap(mooseLottery) - "shared" - "coOwnerIds"
+
+        val lottery = LotteryRepository.fromMap(mooseLottery.id, oldDocument)
+
+        assertFalse(lottery.shared)
+        assertTrue(lottery.coOwnerIds.isEmpty())
+    }
+
+    @Test
     fun lottery_roundTrip_worksForEverySampleLottery() {
         for (lottery in SampleData.lotteries) {
             assertEquals(lottery, LotteryRepository.fromMap(lottery.id, LotteryRepository.toMap(lottery)))

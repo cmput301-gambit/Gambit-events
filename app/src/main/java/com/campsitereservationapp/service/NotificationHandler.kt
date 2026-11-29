@@ -205,6 +205,31 @@ class NotificationHandler(private val notificationRepository: NotificationReposi
     )
 
     /**
+     * Tells every co-owner of a shared lottery that the host opened it, and saves each notice
+     * to their inbox (US 02.04.08). Like reservation rejections, it ignores the opt-out,
+     * because co-owners need to know their campsites are now locked in.
+     *
+     * @param lottery the shared lottery that was just opened
+     * @param campsites campsites to take names from; only those in the lottery are used
+     * @param today the date to put on each notification
+     * @return the saved notifications, one per co-owner
+     */
+    suspend fun sendSharedLotteryOpened(
+        lottery: Lottery,
+        campsites: List<Campsite>,
+        today: LocalDate = LocalDate.now(),
+    ): List<Notification> {
+        val names = campsiteNameFor(lottery, campsites)
+        return lottery.coOwnerIds.distinct().map { coOwnerId ->
+            notificationRepository.add(
+                Notification.sharedLotteryOpened(
+                    notificationRepository.newId(), coOwnerId, lottery, names, today
+                )
+            )
+        }
+    }
+
+    /**
      * Builds the campsite name shown in the message, joining names if the
      * lottery covers more than one campsite.
      */

@@ -39,7 +39,23 @@ import kotlin.coroutines.cancellation.CancellationException
  * @property waitlistCapacity Max amount of entrants able to join the waitlist.
  * @property lotteryStage current stage of the lottery.
  * @property errors list of validation errors encountered during save attempts
+ * @property shared true if other owners may add their campsites to this lottery (US 02.04.08)
+ * @property isHost true if the current user created this lottery and may edit it; false for a
+ * co-owner of a shared lottery, who can only withdraw their campsites (US 02.04.08)
+ * @property coOwners the other owners' campsites in this shared lottery, one entry per co-owner
+ * @property actionError message to show when withdrawing or removing a co-owner fails, or null
  */
+
+/**
+ * One co-owner's campsites in a shared lottery, as the lottery form shows them (US 02.04.08).
+ *
+ * @property ownerId the co-owner's userId
+ * @property campsiteNames names of the campsites they added
+ */
+data class CoOwnerCampsites(
+    val ownerId: String,
+    val campsiteNames: List<String>,
+)
 
 data class LotteryFormUiState(
     val isLoading: Boolean = false,
@@ -53,7 +69,11 @@ data class LotteryFormUiState(
     val winnerAmount: String = "",
     val waitlistCapacity: String = "",
     val lotteryStage: String = "",
-    val errors: List<LotteryError> = emptyList()
+    val errors: List<LotteryError> = emptyList(),
+    val shared: Boolean = false,
+    val isHost: Boolean = true,
+    val coOwners: List<CoOwnerCampsites> = emptyList(),
+    val actionError: String? = null,
 )
 
 /**
@@ -65,9 +85,11 @@ data class LotteryFormUiState(
  * **Design rationale:** MVVM. Receives its repositories and current user ID from the
  * [com.campsitereservationapp.data.AppContainer] through [Factory], handling validation,
  * persisting new or updated lotteries with stable ID generation for retry safety, preserving
- * unedited fields via copy, handling async load and save errors safely.
+ * unedited fields via copy, handling async load and save errors safely. Saves go through
+ * [LotteryRepository.saveAsHost], so co-owners who join a shared lottery while the host edits it
+ * aren't overwritten (US 02.04.08).
  *
- * **Outstanding issues:**
+ * **Outstanding issues:** co-owners are shown by their user ID, since owners have no display name.
  *
  * @property lotteryRepository the shared repository campsites are added/updated in
  * @property currentUserId ID of the owner registering or updating the campsite
@@ -110,7 +132,10 @@ class LotteryFormViewModel(
                                 reservationPeriod = loaded.reservationPeriod,
                                 winnerAmount = loaded.winnerAmount.toString(),
                                 waitlistCapacity = loaded.waitingList.entrantCap.toString(),
-                                lotteryStage = loaded.stage.toString()
+                                lotteryStage = loaded.stage.toString(),
+                                shared = loaded.shared,
+                                isHost = loaded.ownerId == currentUserId,
+                                coOwners = coOwnersOf(loaded),
                             )
                         }
                     } else {
@@ -152,11 +177,127 @@ class LotteryFormViewModel(
     }
 
     /**
+     * Sets whether other owners may add their campsites to this lottery (US 02.04.08).
+     * Sharing can't be turned off while co-owners still have campsites in it, and can't be
+     * turned on for a lottery already saved past DRAFT. Turning it on sets the stage to DRAFT.
+     *
+     * @param shared true to share the lottery with other owners
+     */
+    fun onSharedChange(shared: Boolean) {
+        _uiState.update {
+            when {
+                !shared && it.coOwners.isNotEmpty() -> it
+                shared && !canTurnOnSharing() -> it
+                // A newly shared lottery is saved as a DRAFT first, so other owners get a chance to join.
+                shared && !wasSavedShared -> it.copy(shared = true, lotteryStage = LotteryStatus.DRAFT.name)
+                else -> it.copy(shared = shared)
+            }
+        }
+    }
+
+    // True if the lottery was already saved as shared, so the host may now open it.
+    private val wasSavedShared: Boolean
+        get() = originalLottery?.shared == true
+
+    /**
+     * True while sharing is being turned on and hasn't been saved yet (US 02.04.08).
+     *
+     * @return true if the form shares a lottery that wasn't saved as shared
+     */
+    fun isNewlyShared(): Boolean = _uiState.value.shared && !wasSavedShared
+
+    /**
+     * Whether the owner may tick "Share with other owners": always when creating, and when
+     * editing only if the lottery is still saved as a DRAFT, since other owners can only join a
+     * DRAFT (US 02.04.08).
+     *
+     * @return true if sharing can be turned on
+     */
+    fun canTurnOnSharing(): Boolean {
+        val saved = originalLottery ?: return true
+        return saved.shared || saved.stage == LotteryStatus.DRAFT
+    }
+
+    /**
+     * The stages the owner may pick right now. A lottery that is newly shared can only be saved
+     * as a DRAFT, so other owners can add their campsites before it opens; once it has been
+     * saved as shared, the host can open it from Edit Lottery (US 02.04.08).
+     *
+     * @return the stage names to offer
+     */
+    fun stageOptions(): List<String> =
+        if (isNewlyShared()) listOf(LotteryStatus.DRAFT.name)
+        else listOf(LotteryStatus.DRAFT.name, LotteryStatus.OPEN.name, LotteryStatus.DRAWN.name)
+
+    /**
+     * Takes the current user's campsites out of a shared lottery they joined as a co-owner
+     * (US 02.04.08). Sets [LotteryFormUiState.isSaved] on success so the screen closes.
+     */
+    fun withdraw() {
+        val lotteryId = editingLotteryId ?: return
+        if (_uiState.value.isHost || _uiState.value.isSaving) return
+        _uiState.update { it.copy(isSaving = true, actionError = null) }
+        viewModelScope.launch {
+            val saved = try {
+                lotteryRepository.withdrawFromShared(lotteryId, currentUserId)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                null
+            }
+            _uiState.update {
+                if (saved != null) it.copy(isSaving = false, isSaved = true)
+                else it.copy(isSaving = false, actionError = WITHDRAW_FAILED)
+            }
+        }
+    }
+
+    /**
+     * Lets the host take a co-owner and their campsites out of this shared lottery while it is
+     * still a DRAFT (US 02.04.08).
+     *
+     * @param coOwnerId the co-owner to remove
+     */
+    fun removeCoOwner(coOwnerId: String) {
+        val lotteryId = editingLotteryId ?: return
+        if (!_uiState.value.isHost || _uiState.value.isSaving) return
+        _uiState.update { it.copy(isSaving = true, actionError = null) }
+        viewModelScope.launch {
+            val saved = try {
+                lotteryRepository.removeCoOwner(lotteryId, currentUserId, coOwnerId)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                null
+            }
+            if (saved == null) {
+                _uiState.update { it.copy(isSaving = false, actionError = REMOVE_FAILED) }
+                return@launch
+            }
+            originalLottery = saved
+            val coOwners = coOwnersOf(saved)
+            _uiState.update {
+                it.copy(isSaving = false, campsiteIds = saved.campsiteIds, coOwners = coOwners)
+            }
+        }
+    }
+
+    // Groups the other owners' campsites in a lottery by owner, for the form to list.
+    private suspend fun coOwnersOf(lottery: Lottery): List<CoOwnerCampsites> {
+        if (lottery.coOwnerIds.isEmpty()) return emptyList()
+        val campsites = lottery.campsiteIds.mapNotNull { campsiteRepository.get(it) }
+        return lottery.coOwnerIds.map { ownerId ->
+            CoOwnerCampsites(ownerId, campsites.filter { it.ownerId == ownerId }.map { it.name })
+        }
+    }
+
+    /**
      * Updates the lottery's assigned stage from input in the form state.
      *
      * @param lotteryStage new lottery stage as a string.
      */
     fun onStageChange(lotteryStage: String) {
+        if (lotteryStage !in stageOptions()) return
         _uiState.update { it.copy(lotteryStage = lotteryStage)}
     }
 
@@ -358,6 +499,8 @@ class LotteryFormViewModel(
     fun save() {
         val state = _uiState.value
         if (state.isLoading || state.loadError || state.isSaving || state.isSaved) return
+        // Only the host edits a shared lottery's details (US 02.04.08).
+        if (!state.isHost) return
 
         val parsedWinnerAmount = state.winnerAmount.toIntOrNull()
 
@@ -386,10 +529,14 @@ class LotteryFormViewModel(
             reservationPeriod = state.reservationPeriod,
             winnerAmount = parsedWinnerAmount ?: 0,
             waitingList = baseLottery.waitingList.copy(entrantCap = parsedWaitlistCapacity ?: -2),
-            stage = convertedStage
+            stage = convertedStage,
+            shared = state.shared,
         )
 
         val errors = lottery.validate().toMutableList()
+        if (isNewlyShared() && lottery.stage != LotteryStatus.DRAFT) {
+            errors.add(LotteryError.SHARED_MUST_START_AS_DRAFT)
+        }
         if (parsedWinnerAmount == null) {
             errors.remove(LotteryError.WINNER_AMOUNT_LESS_THAN_ONE)
             errors.add(LotteryError.CAPACITY_NOT_A_NUMBER)
@@ -403,22 +550,16 @@ class LotteryFormViewModel(
         _uiState.update { it.copy(isSaving = true, saveError = false) }
         viewModelScope.launch {
             try {
-                if (editingLotteryId != null) {
-                    lotteryRepository.update(lottery)
-                } else {
-                    if (lotteryRepository.get(lottery.id) != null) {
-                        lotteryRepository.update(lottery)
-                    } else {
-                        lotteryRepository.add(lottery)
-                    }
-                }
+                // Adds a new lottery, or merges with the saved copy so co-owners' campsites
+                // added meanwhile are kept (US 02.04.08).
+                val saved = lotteryRepository.saveAsHost(lottery)
                 _uiState.update { it.copy(isSaving = false, isSaved = true, errors = emptyList(), saveError = false) }
                 // For each starting campsiteId remove its availability and afterward adds to the
-                // availabilities of each current campsiteId.
+                // availabilities of each campsite now in the lottery.
                 startingCampsiteIds.forEach { campsiteId ->
                     updateCampsite(campsiteId, ::removeAvailability)
                 }
-                uiState.value.campsiteIds.forEach { campsiteId ->
+                saved.campsiteIds.forEach { campsiteId ->
                     updateCampsite(campsiteId, ::addAvailability)
                 }
             } catch (e: CancellationException) {
@@ -448,5 +589,10 @@ class LotteryFormViewModel(
 
         /** Default factory for creating new campsites. */
         val Factory = provideFactory(null)
+
+        internal const val WITHDRAW_FAILED =
+            "Couldn't withdraw your campsites. The lottery may already be open."
+        internal const val REMOVE_FAILED =
+            "Couldn't remove that owner. The lottery may already be open."
     }
 }
