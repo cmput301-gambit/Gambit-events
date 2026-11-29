@@ -29,7 +29,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
@@ -49,6 +48,16 @@ import com.campsitereservationapp.model.Campsite
 import com.campsitereservationapp.model.Image
 import com.campsitereservationapp.ui.components.EntrantBottomBar
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 
 /**
  * @param navController
@@ -98,6 +107,9 @@ fun EntrantHomeContent(
 ) {
     //val state by viewModel.uiState.collectAsState()
 
+    var isSearchOpen by rememberSaveable { mutableStateOf(false)}
+    var searchQuery by rememberSaveable {mutableStateOf("")}
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -106,44 +118,77 @@ fun EntrantHomeContent(
     ) {
         Box(
             modifier = Modifier
-                .background(MaterialTheme.colorScheme.primary)
                 .fillMaxWidth()
                 .fillMaxHeight(0.125f)
         ) {
-            Button(
-                modifier = Modifier
-                    .fillMaxWidth(0.85f)
-                    .fillMaxHeight(0.7f)
-                    .align(Alignment.Center),
-                shape = RoundedCornerShape(45f),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.tertiary,
-                    contentColor = MaterialTheme.colorScheme.onTertiary
-                ),
-                onClick = onSearchClick
-            ) {
+            if(isSearchOpen) {
                 Row(
-                    horizontalArrangement = Arrangement.Start,
+                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxSize(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedTextField(
+                        value = searchQuery,
+                        onValueChange = { searchQuery = it },
+                        modifier = Modifier.weight(1f),
+                        singleLine = true,
+                        shape = RoundedCornerShape(24.dp),
+                        placeholder = { Text("Search campsites...") },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Default.Search,
+                                contentDescription = null
+                            )
+                        }
+                    )
+                    IconButton(
+                        onClick = {
+                            isSearchOpen = false
+                            searchQuery = ""
+                        }
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = "Close search",
+                            tint = MaterialTheme.colorScheme.onBackground
+                        )
+                    }
+                }
+            } else {
+                // Top-left: Mail / Inbox
+                IconButton(
+                    onClick = onNotificationsClick,
+                    modifier = Modifier.align(Alignment.CenterStart)
                 ) {
                     Image(
-                        painter = painterResource(R.drawable.search_icon),
-                        contentDescription = "",
-                        modifier = Modifier
-                            .size(120.dp)
-                            .offset(x = (-40).dp)
+                        painter = painterResource(R.drawable.notification_icon),
+                        contentDescription = "Messages",
+                        modifier = Modifier.size(30.dp)
                     )
-                    Text(
-                        "Search",
-                        textAlign = TextAlign.Left,
-                        fontSize = 20.sp,
-                        style = MaterialTheme.typography.bodyLarge,
-                        modifier = Modifier.offset(x = (-70).dp)
+                }
+
+                // Center: Logo (swap R.drawable.your_logo with your drawable name)
+                Image(
+                    painter = painterResource(R.drawable.primary_logo),
+                    contentDescription = "App logo",
+                    modifier = Modifier
+                        .height(48.dp)
+                        .align(Alignment.Center)
+                )
+
+                // Top-right: Search icon
+                IconButton(
+                    onClick = { isSearchOpen = true },
+                    modifier = Modifier.align(Alignment.CenterEnd)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Search,
+                        contentDescription = "Open search",
+                        tint = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.size(28.dp)
                     )
                 }
             }
-
         }
 
         Spacer(Modifier.height(12.dp))
