@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import com.campsitereservationapp.data.ImageRepository
 
 /**
  * Everything the entrant home screen needs to properly address the current user.
@@ -31,6 +32,7 @@ data class EntrantHomeUiState(
     val entrantName: String = "",
     val campsites: List<Campsite> = emptyList(),
     val campsiteRating: Map<String, Float> = emptyMap(),
+    val campsitePosters: Map<String, String?> = emptyMap(),
 )
 
 /**
@@ -54,6 +56,7 @@ class EntrantHomeScreenViewModel(
     private val userRepository: UserRepository,
     campsiteRepository: CampsiteRepository,
     private val ratingRepository: RatingRepository,
+    private val imageRepository: ImageRepository? = null,
     private val currentEntrantId: String,
 ) : ViewModel() {
 
@@ -84,10 +87,17 @@ class EntrantHomeScreenViewModel(
                 .mapValues { (_, list) ->
                     list.map { it.score }.average().toFloat()
                 }
+            val postersMap: Map<String, String?> = campsites.associate { campsite ->
+                val posterId = campsite.posterImageId?.takeIf { it.isNotBlank() }
+                campsite.id to posterId?.let { id ->
+                    imageRepository?.find(id)?.data
+                }
+            }
             EntrantHomeUiState(
                 user?.name ?: "", //Not sure why this needs to be indexed at 0... it works when I add it though.
                 campsites = campsites.sortedBy {it.name.lowercase()},
                 campsiteRating = ratingsMap,
+                campsitePosters = postersMap,
             )
         }
             .stateIn(
@@ -114,6 +124,7 @@ class EntrantHomeScreenViewModel(
                     app.container.userRepository,
                     app.container.campsiteRepository,
                     app.container.ratingRepository,
+                    app.container.imageRepository,
                     app.container.currentUserId
                 )
             }

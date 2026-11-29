@@ -59,7 +59,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import com.campsitereservationapp.ui.components.StarRow
+import com.campsitereservationapp.ui.components.rememberImageBitmap
 
 /**
  * @param navController
@@ -267,23 +270,39 @@ fun EntrantHomeContent(
  */
 
 @Composable
-private fun HomeCampsiteCard(campsite: Campsite, onClick:() -> Unit, rating: Float? = null,) {
+private fun HomeCampsiteCard(campsite: Campsite, onClick:() -> Unit, rating: Float? = null, poster: String? = null) {
+    val bitmap = rememberImageBitmap(poster)
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = 200.dp)
             .clip(RoundedCornerShape(28.dp))
-            .background(MaterialTheme.colorScheme.primary)
-            .padding(20.dp)
+            .background(MaterialTheme.colorScheme.primary),
     ) {
+        if (bitmap != null) {
+            Image(
+                bitmap = bitmap,
+                contentDescription = campsite.name,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.matchParentSize(),
+            )
+            // Subtle dark overlay so white/onPrimary text remains readable over photos
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .background(Color.Black.copy(alpha = 0.4f)),
+            )
+        }
+
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .align(Alignment.BottomStart),
-            verticalAlignment = Alignment.Bottom
+                .align(Alignment.BottomStart)
+                .padding(20.dp),
+            verticalAlignment = Alignment.Bottom,
         ) {
             Column(
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f),
             ) {
                 if (rating != null) {
                     StarRow(score = rating, starSize = 24.dp)
@@ -291,7 +310,7 @@ private fun HomeCampsiteCard(campsite: Campsite, onClick:() -> Unit, rating: Flo
                     Text(
                         "No ratings yet",
                         fontSize = 13.sp,
-                        color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.8f)
+                        color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.8f),
                     )
                 }
                 Spacer(Modifier.height(6.dp))
@@ -317,7 +336,7 @@ private fun HomeCampsiteCard(campsite: Campsite, onClick:() -> Unit, rating: Flo
                 shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.secondary,
-                    contentColor = MaterialTheme.colorScheme.onSecondary
+                    contentColor = MaterialTheme.colorScheme.onSecondary,
                 ),
                 contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
             ) {
