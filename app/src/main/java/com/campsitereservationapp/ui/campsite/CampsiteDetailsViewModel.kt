@@ -8,6 +8,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.campsitereservationapp.CampsiteApp
 import com.campsitereservationapp.data.CampsiteRepository
+import com.campsitereservationapp.data.ImageRepository
 import com.campsitereservationapp.data.LotteryRepository
 import com.campsitereservationapp.data.RatingRepository
 import com.campsitereservationapp.data.UserRepository
@@ -38,6 +39,8 @@ import kotlin.coroutines.cancellation.CancellationException
  * @property isViewerOwner true if the current user owns the viewed campsite (US 02.02.01)
  * @property notFound true if an ID was given but no campsite exists for it, e.g. a deleted
  * campsite opened from a QR code (US 02.02.01)
+ * @property poster the campsite's poster as Base64 JPEG text, or null if it has none
+ * @property lotteryId the ID of the campsite's lottery, used by the Reserve button, or null if it has none
  */
 data class CampsiteDetailsUiState(
     val mainButtonState: CampsiteDetailsMainButtonState = CampsiteDetailsMainButtonState.JOIN,
@@ -50,6 +53,8 @@ data class CampsiteDetailsUiState(
     val reviews: List<CampsiteReview> = emptyList(),
     val isViewerOwner: Boolean = false,
     val notFound: Boolean = false,
+    val poster: String? = null,
+    val lotteryId: String? = null,
 )
 
 /**
@@ -96,6 +101,7 @@ private data class RatingInfo(
  * @property cascadeDeleter deletes a campsite along with its lotteries, reservations and ratings
  * by value between this models screen and the last screen [com.campsitereservationapp.ui.discovery.CampsiteListScreen].
  * @property userRepository provides reviewers' names for the reviews list (US 01.13.02)
+ * @property imageRepository provides the campsite's poster; null shows no poster (e.g. in tests)
  */
 class CampsiteDetailsViewModel(
     private val lotteryRepository: LotteryRepository,
@@ -104,6 +110,7 @@ class CampsiteDetailsViewModel(
     private val currentEntrantId: String,
     private val cascadeDeleter: CascadeDeleter,
     private val userRepository: UserRepository,
+    private val imageRepository: ImageRepository? = null,
 ) : ViewModel() {
 
     //ID of the currently viewed campsite, passed from the previous screen.
@@ -173,6 +180,8 @@ class CampsiteDetailsViewModel(
                 reviews = ratingInfo.reviews,
                 isViewerOwner = campsite.ownerId.isNotBlank() && campsite.ownerId == currentEntrantId,
                 notFound = campsiteId.isNotBlank() && found == null,
+                poster = imageRepository?.find(campsite.posterImageId)?.data,
+                lotteryId = lotteries.firstOrNull { campsiteId.isNotBlank() && campsiteId in it.campsiteIds }?.id,
                 )
         }
             // stateIn() turns the stream into a StateFlow the screen can read.
@@ -383,6 +392,7 @@ class CampsiteDetailsViewModel(
                     app.container.currentUserId,
                     app.container.cascadeDeleter,
                     app.container.userRepository,
+                    app.container.imageRepository,
                )
             }
         }
