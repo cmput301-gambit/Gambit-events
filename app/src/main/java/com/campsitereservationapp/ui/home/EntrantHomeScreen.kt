@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -230,8 +231,8 @@ fun EntrantHomeContent(
 private fun HomeCampsiteCard(campsite: Campsite, onClick:() -> Unit) {
     Box(
         modifier = Modifier
-            .width(240.dp)
-            .height(160.dp)
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = 200.dp)
             .clip(RoundedCornerShape(28.dp))
             .background(MaterialTheme.colorScheme.primary)
             .clickable(onClick = onClick)
