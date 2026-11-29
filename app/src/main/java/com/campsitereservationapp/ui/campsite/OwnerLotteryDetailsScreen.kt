@@ -131,7 +131,7 @@ fun OwnerLotteryDetailsScreen(
             .align(Alignment.CenterHorizontally)
 
         // Registration Date Period
-        Text("Registration  Date Range", style = MaterialTheme.typography.labelLarge, modifier = Modifier.align(Alignment.CenterHorizontally))
+        Text("Registration  Date Range For Each Campsite", style = MaterialTheme.typography.labelLarge, modifier = Modifier.align(Alignment.CenterHorizontally))
         Spacer(modifier = Modifier.height(16.dp))
         DateRangePicker(
             state = pickerStateRegistration,
@@ -141,7 +141,7 @@ fun OwnerLotteryDetailsScreen(
         Spacer(modifier = Modifier.height(32.dp))
 
         // Reservation Date Period
-        Text("Reservation Date Range", style = MaterialTheme.typography.labelLarge, modifier = Modifier.align(Alignment.CenterHorizontally))
+        Text("Reservation Date Range For Each Campsite", style = MaterialTheme.typography.labelLarge, modifier = Modifier.align(Alignment.CenterHorizontally))
         Spacer(modifier = Modifier.height(16.dp))
         DateRangePicker(
             state = pickerStateReservation,
