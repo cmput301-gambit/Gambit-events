@@ -7,7 +7,12 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.campsitereservationapp.CampsiteApp
+import com.campsitereservationapp.data.CampsiteRepository
+import com.campsitereservationapp.data.RatingRepository
+import com.campsitereservationapp.data.SampleData.campsites
 import com.campsitereservationapp.data.UserRepository
+import com.campsitereservationapp.model.Campsite
+import com.campsitereservationapp.model.ImageKind
 import com.campsitereservationapp.model.User
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -17,6 +22,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.coroutines.cancellation.CancellationException
+import com.campsitereservationapp.data.ImageRepository
 
 /**
  * Everything the entrant home screen needs to properly address the current user.
@@ -26,7 +32,10 @@ import kotlin.coroutines.cancellation.CancellationException
  * @property entrantName determines the text displayed in the "Welcome back, " textbox.
  */
 data class EntrantHomeUiState(
-    val entrantName: String = ""
+    val entrantName: String = "",
+    val campsites: List<Campsite> = emptyList(),
+    val campsiteRating: Map<String, Float> = emptyMap(),
+    val campsitePosters: Map<String, String> = emptyMap(),
 )
 
 /**
@@ -43,10 +52,16 @@ data class EntrantHomeUiState(
  * current users roles.
  *
  * @property userRepository The shared repository users come from
+ * @property campsiteRepository The campsite storage
+ * @property ratingRepository The ratings, averaged for each card
+ * @property imageRepository The shared repository posters come from, for each card's picture
  * @property currentEntrantId The id of the current user as a string
  */
 class EntrantHomeScreenViewModel(
     private val userRepository: UserRepository,
+    campsiteRepository: CampsiteRepository,
+    private val ratingRepository: RatingRepository,
+    imageRepository: ImageRepository,
     private val currentEntrantId: String,
 ) : ViewModel() {
 
@@ -77,9 +92,24 @@ class EntrantHomeScreenViewModel(
 
         combine(
             userRepository.observe(currentEntrantId),
-        ) { /*lotteries,*/ user,  -> //The lotteries observing will be used to add an icon over the menu if any have changed
+            campsiteRepository.observeAll(),
+            ratingRepository.observeAll(),
+            imageRepository.observeAll(),   // live posters for the cards
+        ) { /*lotteries,*/ user, campsites, ratings, images  -> //The lotteries observing will be used to add an icon over the menu if any have changed
+            val ratingsMap: Map <String, Float> = ratings
+                .groupBy { it.campsiteId }
+                .mapValues { (_, list) ->
+                    list.map { it.score }.average().toFloat()
+                }
+            val posterData = images.filter { it.kind == ImageKind.CAMPSITE }.associate { it.id to it.data }
+            val postersMap: Map<String, String> = campsites.mapNotNull { campsite ->
+                campsite.posterImageId?.let { posterData[it] }?.let { campsite.id to it }
+            }.toMap()
             EntrantHomeUiState(
-                user[0]?.name ?: "", //Not sure why this needs to be indexed at 0... it works when I add it though.
+                user?.name ?: "", //Not sure why this needs to be indexed at 0... it works when I add it though.
+                campsites = campsites.sortedBy {it.name.lowercase()},
+                campsiteRating = ratingsMap,
+                campsitePosters = postersMap,
             )
         }
             .stateIn(
@@ -104,6 +134,9 @@ class EntrantHomeScreenViewModel(
                 val app = this[APPLICATION_KEY] as CampsiteApp
                 EntrantHomeScreenViewModel(
                     app.container.userRepository,
+                    app.container.campsiteRepository,
+                    app.container.ratingRepository,
+                    app.container.imageRepository,
                     app.container.currentUserId
                 )
             }
