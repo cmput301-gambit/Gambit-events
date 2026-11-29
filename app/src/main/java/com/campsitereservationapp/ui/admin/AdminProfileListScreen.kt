@@ -241,7 +241,8 @@ private fun ProfileTile(user: User, showRemove: Boolean, onRemoval: () -> Unit) 
                     .size(32.dp)
                     .clip(CircleShape)
                     .background(Red)
-                    .clickable(onClick = onRemoval)
+                    .clickable(onClick = onRemoval),
+            contentAlignment = Alignment.Center
             ) {
                 Text("X", color = Color.White, fontSize = 14.sp)
             }

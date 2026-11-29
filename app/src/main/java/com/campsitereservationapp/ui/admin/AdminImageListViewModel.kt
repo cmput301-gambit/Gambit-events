@@ -44,6 +44,8 @@ data class AdminImageListUiState(
     val isLoading: Boolean = true,
     val imagePendingRemoval: AdminImageRow? = null,
     val errorMessage: String? = null,
+    val showEntrants: Boolean = true,
+    val showOwners: Boolean = true,
 )
 
 /**

@@ -48,6 +48,8 @@ data class AdminProfileListUiState(
     val isLoading: Boolean = true,
     val pendingRemoval: ProfileRemoval? = null,
     val errorMessage: String? = null,
+    val showEntrants: Boolean = true,
+    val showOwners: Boolean = true,
 )
 
 /**
@@ -78,16 +80,26 @@ class AdminProfileListViewModel(
 
     private val pendingRemoval = MutableStateFlow<ProfileRemoval?>(null)
     private val errorMessage = MutableStateFlow<String?>(null)
+    private val showEntrants = MutableStateFlow(true)
+    private val showOwners = MutableStateFlow(true)
 
     /** Live screen state: every profile, plus any popup or error. */
     val uiState: StateFlow<AdminProfileListUiState> =
-        combine(userRepository.observeAll(), pendingRemoval, errorMessage) { users, pending, error ->
+        combine(userRepository.observeAll(), pendingRemoval, errorMessage, showEntrants, showOwners) { users, pending, error, entrants, owners ->
             AdminProfileListUiState(
-                users = users.sortedBy { it.name.ifBlank { it.id }.lowercase() },
+                users = users
+                    .filter {
+                        (it.isEntrant && entrants) ||
+                                (it.isOwner && owners) ||
+                                (!it.isEntrant && !it.isOwner)
+                    }
+                    .sortedBy { it.name.ifBlank { it.id }.lowercase() },
                 currentUserId = currentUserId,
                 isLoading = false,
                 pendingRemoval = pending,
                 errorMessage = error,
+                showEntrants = entrants,
+                showOwners = owners,
             )
         }.stateIn(
             scope = viewModelScope,
@@ -148,6 +160,14 @@ class AdminProfileListViewModel(
                     "Check your connection and try again."
             }
         }
+    }
+
+    fun onShowEntrantsChange(show: Boolean) {
+        showEntrants.value = show
+    }
+
+    fun onShowOwnersChange(show: Boolean) {
+        showOwners.value = show
     }
 
     companion object {
