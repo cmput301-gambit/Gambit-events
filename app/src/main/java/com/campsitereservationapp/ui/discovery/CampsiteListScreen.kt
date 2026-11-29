@@ -74,6 +74,7 @@ import androidx.navigation.NavController
 import com.campsitereservationapp.data.CampsiteFilter
 import java.time.LocalDate
 import com.campsitereservationapp.model.Campsite
+import com.campsitereservationapp.model.CampsiteQr
 import com.campsitereservationapp.ui.components.StarRow
 import com.campsitereservationapp.ui.components.rememberImageBitmap
 import com.campsitereservationapp.ui.theme.CampBackground
@@ -132,6 +133,7 @@ fun CampsiteListScreen(
     val searchBarHovered by searchBarInteraction.collectIsHoveredAsState()
     val searchFieldFocused by searchFieldInteraction.collectIsFocusedAsState()
 
+
     val qrInput: MutableState<String?> = remember {mutableStateOf<String?>(null)}
     LaunchedEffect(state.scannedCampsiteExists) {
         if (state.scannedCampsiteExists == true) {
@@ -148,8 +150,9 @@ fun CampsiteListScreen(
         qrScanner.scanQrFromBitmap(bitmap,
             {
                 if (it.isNotEmpty()) {
-                    qrInput.value = it.first().removePrefix("gambit://campsite/")
-                    viewModel.campsiteExistsById(qrInput.value!!)
+                    qrInput.value = it.first()
+                    qrInput.value = CampsiteQr.campsiteIdFrom(qrInput.value!!)
+                    viewModel.campsiteExistsById(qrInput.value.toString())
                     failedQRScan.value = false
                 } else {
                     failedQRScan.value=true
