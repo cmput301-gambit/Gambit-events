@@ -125,13 +125,15 @@ class ReserveViewModel(
 
     fun onCampsiteChange(_campsiteId: String) {
         viewModelScope.launch {
+            if (lotteryId == null) return@launch
             val campsite = campsiteRepository.get(_campsiteId) ?: return@launch
             _uiState.update { it.copy(
                 campsiteName = campsite.name,
                 campsiteLocation = campsite.location,
-                campsiteCapacity = campsite.capacity.toString(),
+                campsiteCapacity = campsite.capacity.toString()
             ) }
             campsiteId = _campsiteId
+            loadNow(lotteryId!!, campsite.id)
         }
     }
 
@@ -166,7 +168,7 @@ class ReserveViewModel(
         _uiState.update { it.copy(csvRequested = false) }
     }
 
-    private suspend fun loadNow(lotteryId: String): MutableList<Campsite> {
+    private suspend fun loadNow(lotteryId: String, _campsiteId: String? = null): MutableList<Campsite> {
         val campsites = mutableListOf<Campsite>()
         this.lotteryId = lotteryId
         val lottery = lotteryRepository.get(lotteryId)
@@ -190,6 +192,9 @@ class ReserveViewModel(
 
         for (id in lottery.campsiteIds) {
             campsite = campsiteRepository.get(id)
+            if (_campsiteId!=null) {
+                campsite = campsiteRepository.get(_campsiteId)
+            }
             if (campsite != null) break
         }
         campsiteId = campsite?.id

@@ -114,7 +114,7 @@ fun ReserveScreen(
         if (campsitesAvailable.count() > 1) {
             Spacer(modifier = Modifier.height(16.dp))
             Text("Select your campsite", style = MaterialTheme.typography.headlineMedium)
-            if (isLoaded.value && state.canReserve) {
+            if (isLoaded.value) {
                 val (selectedOption, onOptionSelected) = remember {
                     mutableStateOf(
                         campsitesAvailable[0].id
