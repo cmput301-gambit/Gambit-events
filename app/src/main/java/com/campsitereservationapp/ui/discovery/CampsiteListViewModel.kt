@@ -69,7 +69,7 @@ class CampsiteListViewModel(
     // Private and mutable, so only this ViewModel can change it.
     private val campsiteFilter : MutableStateFlow<CampsiteFilter> = MutableStateFlow(CampsiteFilter())
 
-    var scannedCampsiteExists: Boolean? = null
+    private val _scannedCampsiteExists = MutableStateFlow<Boolean?>(null)
 
 
     /**
@@ -84,7 +84,8 @@ class CampsiteListViewModel(
             campsiteRepository.observeAll(), // live campsite list from the repository
             campsiteFilter,                 // live filter from the user
             ratingRepository.observeAll(),  // live ratings, so averages stay current
-        ) { campsites, filter, ratings ->
+            _scannedCampsiteExists
+        ) { campsites, filter, ratings, scannedExists  ->
             // Turn raw data into exactly what the screen needs to draw.
             CampsiteListUiState(
                 campsites = filter.apply(campsites),//.filter { it.name.contains(query, ignoreCase = true) },
@@ -93,6 +94,7 @@ class CampsiteListViewModel(
                 // One download of all ratings, averaged per campsite on the device.
                 campsiteRatings = ratings.groupBy { it.campsiteId }
                     .mapValues { (_, forCampsite) -> forCampsite.map { it.score }.average().toFloat() },
+                scannedCampsiteExists = scannedExists
             )
         }
             // stateIn() turns the stream into a StateFlow the screen can read.
@@ -161,9 +163,13 @@ class CampsiteListViewModel(
 
     fun campsiteExistsById(campsiteId: String) {
         viewModelScope.launch {
-            scannedCampsiteExists = (campsiteRepository.get(campsiteId) != null)
-            Log.d("qr", "Scanned Campsite Exists: $scannedCampsiteExists")
+            _scannedCampsiteExists.value = (campsiteRepository.get(campsiteId) != null)
+            Log.d("qr", "Scanned Campsite Exists: ${uiState.value.scannedCampsiteExists}")
         }
+    }
+
+    fun resetScannedCampsiteExists() {
+        _scannedCampsiteExists.value = null
     }
 
 
