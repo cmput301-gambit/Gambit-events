@@ -206,6 +206,27 @@ fun AdminHomeScreen(
                 )
             }
 
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Button 6: Message Log
+            Button(
+                onClick = { navController.navigate("AdminMessageLog") },
+                shape = RoundedCornerShape(28.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color(0xFF4C6B3E),
+                    contentColor = Color.White
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(56.dp)
+            ) {
+                Text(
+                    text = "Message Log",
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Medium
+                )
+            }
+
             Spacer(modifier = Modifier.height(48.dp))
 
             // Bottom Mode Text

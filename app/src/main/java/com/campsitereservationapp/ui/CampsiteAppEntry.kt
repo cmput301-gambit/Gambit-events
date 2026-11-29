@@ -15,6 +15,7 @@ import com.campsitereservationapp.ui.admin.AdminBrowseCampsitesScreen
 import com.campsitereservationapp.ui.admin.AdminCampsiteListScreen
 import com.campsitereservationapp.ui.admin.AdminHomeScreen
 import com.campsitereservationapp.ui.admin.AdminImageListScreen
+import com.campsitereservationapp.ui.admin.AdminMessageLogScreen
 import com.campsitereservationapp.ui.admin.AdminNotificationLogScreen
 import com.campsitereservationapp.ui.admin.AdminProfileListScreen
 import com.campsitereservationapp.ui.admin.AdminRatingListScreen
@@ -114,6 +115,7 @@ fun CampsiteAppEntry(){
         composable("AdminRatingList") { AdminRatingListScreen(navController) }
         composable("AdminImageList") { AdminImageListScreen(navController) }
         composable("AdminNotificationLog") { AdminNotificationLogScreen(navController) }
+        composable("AdminMessageLog") { AdminMessageLogScreen(navController) }
         composable("EntrantCampsiteSearch") { CampsiteListScreen(navController) }
         composable(
             route = "EntrantCampsiteDetails/{campsiteId}",
