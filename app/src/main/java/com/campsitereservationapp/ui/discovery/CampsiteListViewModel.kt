@@ -85,6 +85,38 @@ class CampsiteListViewModel(
     private val _scannedCampsiteExists = MutableStateFlow<Boolean?>(null)
 
 
+
+    val uiStateCombine = combine(
+        campsiteRepository.observeAll(), // live campsite list from the repository
+        campsiteFilter,                 // live filter from the user
+        ratingRepository.observeAll(),  // live ratings, so averages stay current
+        imageRepository.observeAll(),   // live posters for the cards
+        lotteryRepository.observeAll(), // live lotteries, for the active lottery tag
+
+
+    ) { campsites, filter, ratings, images, lotteries ->
+        val posterData = images.filter { it.kind == ImageKind.CAMPSITE }.associate { it.id to it.data }
+        // Same rule as the owner's list: only OPEN lotteries count as active.
+        val activeIds = lotteries
+            .filter { it.stage == LotteryStatus.OPEN }
+            .flatMap { it.campsiteIds }
+            .toSet()
+        // Turn raw data into exactly what the screen needs to draw.
+        CampsiteListUiState(
+            campsites = filter.apply(campsites, activeIds),//.filter { it.name.contains(query, ignoreCase = true) },
+            campsiteFilter = filter,
+            isLoading = false, // data has arrived, so we're done loading
+            // One download of all ratings, averaged per campsite on the device.
+            campsiteRatings = ratings.groupBy { it.campsiteId }
+                .mapValues { (_, forCampsite) -> forCampsite.map { it.score }.average().toFloat() },
+            posters = campsites.mapNotNull { campsite ->
+                campsite.posterImageId?.let { posterData[it] }?.let { campsite.id to it }
+            }.toMap(),
+            activeLotteryCampsiteIds = activeIds,
+        )
+    }
+
+
     /**
      * The current screen state. The screen collects this and redraws
      * every time it changes.
@@ -94,33 +126,10 @@ class CampsiteListViewModel(
     // changes (new campsite data, or new search text), the block below
         // runs again with the latest value from each.
         combine(
-            campsiteRepository.observeAll(), // live campsite list from the repository
-            campsiteFilter,                 // live filter from the user
-            ratingRepository.observeAll(),  // live ratings, so averages stay current
-            imageRepository.observeAll(),   // live posters for the cards
-          _scannedCampsiteExists,  
-          lotteryRepository.observeAll(), // live lotteries, for the active lottery tag
-        ) { campsites, filter, ratings, images, _scannedCampsiteExists, lotteries ->
-            val posterData = images.filter { it.kind == ImageKind.CAMPSITE }.associate { it.id to it.data }
-            // Same rule as the owner's list: only OPEN lotteries count as active.
-            val activeIds = lotteries
-                .filter { it.stage == LotteryStatus.OPEN }
-                .flatMap { it.campsiteIds }
-                .toSet()
-            // Turn raw data into exactly what the screen needs to draw.
-            CampsiteListUiState(
-                campsites = filter.apply(campsites, activeIds),//.filter { it.name.contains(query, ignoreCase = true) },
-                campsiteFilter = filter,
-                isLoading = false, // data has arrived, so we're done loading
-                // One download of all ratings, averaged per campsite on the device.
-                campsiteRatings = ratings.groupBy { it.campsiteId }
-                    .mapValues { (_, forCampsite) -> forCampsite.map { it.score }.average().toFloat() },
-                posters = campsites.mapNotNull { campsite ->
-                    campsite.posterImageId?.let { posterData[it] }?.let { campsite.id to it }
-                }.toMap(),
-                scannedCampsiteExists = scannedExists,
-                activeLotteryCampsiteIds = activeIds,
-            )
+            uiStateCombine, _scannedCampsiteExists
+
+        ) { state, scannedExists ->
+            state.copy(scannedCampsiteExists = scannedExists)
         }
             // stateIn() turns the stream into a StateFlow the screen can read.
             .stateIn(
@@ -195,6 +204,7 @@ class CampsiteListViewModel(
 
     fun resetScannedCampsiteExists() {
         _scannedCampsiteExists.value = null
+    }
     /**
      * Called by the screen when the "Active Lotteries" switch changes.
      *
