@@ -37,7 +37,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -51,7 +50,9 @@ import com.campsitereservationapp.ui.components.CircleActionButton
 import com.campsitereservationapp.ui.components.ProfileAvatar
 import com.campsitereservationapp.ui.components.RejectRed
 import com.campsitereservationapp.ui.components.ReservationCard
+import com.campsitereservationapp.ui.theme.CampBackground
 import com.campsitereservationapp.ui.theme.CampPrimary
+import com.campsitereservationapp.ui.theme.CampSubtleText
 import com.campsitereservationapp.ui.theme.CampTertiary
 
 
@@ -129,7 +130,7 @@ fun OwnerReservationListContent(
     Column(
         Modifier
             .fillMaxSize()
-            .background(Color(0xFFEDE6DA))
+            .background(CampBackground)
             .padding(24.dp)
     ) {
         Spacer(Modifier.height(30.dp))
@@ -167,7 +168,7 @@ fun OwnerReservationListContent(
             Text(
                 text = "No reservations found for your campsites.",
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = CampSubtleText
             )
         } else {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -305,7 +306,7 @@ private fun ReservationPopup(
                         confirming = false
                         onReject(reason)
                     },
-                ) { Text("Reject", color = if (reason.isNotBlank()) RejectRed else Color.Gray) }
+                ) { Text("Reject", color = if (reason.isNotBlank()) RejectRed else CampSubtleText) }
             },
             dismissButton = {
                 TextButton(onClick = { confirming = false }) { Text("Keep") }

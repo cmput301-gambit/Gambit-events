@@ -33,7 +33,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -43,6 +42,15 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.campsitereservationapp.R
 import com.campsitereservationapp.ui.components.rememberImageBitmap
+import com.campsitereservationapp.ui.theme.CampBackground
+import com.campsitereservationapp.ui.theme.CampOutline
+import com.campsitereservationapp.ui.theme.CampPrimary
+import com.campsitereservationapp.ui.theme.CampPrimaryDark
+import com.campsitereservationapp.ui.theme.CampSecondary
+import com.campsitereservationapp.ui.theme.CampSubtleText
+import com.campsitereservationapp.ui.theme.CampTertiary
+import com.campsitereservationapp.ui.theme.CampText
+import com.campsitereservationapp.ui.theme.CampWhite
 
 /**
  * Screen listing all campsites registered by the owner matching the design mockup (US 02.03.01).
@@ -67,7 +75,7 @@ fun OwnerCampsiteListScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFEDE6DA))
+            .background(CampBackground)
             .padding(horizontal = 20.dp)
     ) {
         Spacer(modifier = Modifier.height(36.dp))
@@ -87,13 +95,13 @@ fun OwnerCampsiteListScreen(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = "Back",
                         modifier = Modifier.size(28.dp),
-                        tint = Color(0xFF2C3E2B)
+                        tint = CampPrimaryDark
                     )
                 }
                 Text(
                     text = "Back",
                     style = MaterialTheme.typography.titleMedium,
-                    color = Color(0xFF2C3E2B)
+                    color = CampPrimaryDark
                 )
             }
 
@@ -118,7 +126,7 @@ fun OwnerCampsiteListScreen(
             text = "My Campsites",
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.Bold,
-            color = Color(0xFF2C3E2B)
+            color = CampPrimaryDark
         )
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -132,7 +140,7 @@ fun OwnerCampsiteListScreen(
                 Text(
                     text = "You haven't registered any campsites yet.",
                     style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = CampSubtleText
                 )
             }
         } else {
@@ -176,7 +184,7 @@ private fun OwnerCampsiteCardItem(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(
-            containerColor = Color(0xFF4C6B3E)
+            containerColor = CampPrimary
         )
     ) {
         Column(
@@ -188,7 +196,7 @@ private fun OwnerCampsiteCardItem(
                     .fillMaxWidth()
                     .height(180.dp)
                     .clip(RoundedCornerShape(16.dp))
-                    .background(Color(0xFF8A9A86)),
+                    .background(CampOutline),
                 contentAlignment = Alignment.Center
             ) {
                 if (imageBitmap != null) {
@@ -201,7 +209,7 @@ private fun OwnerCampsiteCardItem(
                 } else {
                     Text(
                         text = campsite.name,
-                        color = Color.White,
+                        color = CampWhite,
                         fontWeight = FontWeight.Bold,
                         fontSize = 20.sp
                     )
@@ -220,7 +228,7 @@ private fun OwnerCampsiteCardItem(
                     if (item.hasActiveLottery) {
                         Text(
                             text = "ACTIVE LOTTERY",
-                            color = Color(0xFF70D6FF),
+                            color = CampSecondary,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold
                         )
@@ -229,7 +237,7 @@ private fun OwnerCampsiteCardItem(
 
                     Text(
                         text = campsite.name,
-                        color = Color.White,
+                        color = CampWhite,
                         fontSize = 22.sp,
                         fontWeight = FontWeight.Bold,
                         lineHeight = 26.sp
@@ -245,8 +253,8 @@ private fun OwnerCampsiteCardItem(
                     Button(
                         onClick = onEditCamp,
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFFCCCCCC),
-                            contentColor = Color.Black
+                            containerColor = CampTertiary,
+                            contentColor = CampText
                         ),
                         shape = RoundedCornerShape(20.dp)
                     ) {
@@ -260,8 +268,8 @@ private fun OwnerCampsiteCardItem(
                     Button(
                         onClick = onViewMore,
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFF90E0EF),
-                            contentColor = Color.Black
+                            containerColor = CampSecondary,
+                            contentColor = CampText
                         ),
                         shape = RoundedCornerShape(20.dp)
                     ) {
