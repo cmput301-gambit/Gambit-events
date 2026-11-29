@@ -362,6 +362,22 @@ class LotteryRepositoryTest {
     }
 
     @Test
+    fun deleteByCampsite_coOwnersLastCampsite_removesThemAsCoOwner() = runTest {
+        setUpSharedDraft()
+        lotteryRepository.addCampsitesToShared("lottery-shared", "owner-guest", listOf("camp-g1", "camp-g2"))
+
+        // Still has camp-g2 in the lottery, so still a co-owner.
+        lotteryRepository.deleteByCampsite("camp-g1")
+        assertEquals(listOf("owner-guest"), lotteryRepository.get("lottery-shared")!!.coOwnerIds)
+
+        // That was their last one.
+        lotteryRepository.deleteByCampsite("camp-g2")
+        val lottery = lotteryRepository.get("lottery-shared")!!
+        assertEquals(listOf("camp-host"), lottery.campsiteIds)
+        assertTrue(lottery.coOwnerIds.isEmpty())
+    }
+
+    @Test
     fun deleteByOwner_hostOfSharedLottery_handsItToCoOwner() = runTest {
         setUpSharedDraft()
         lotteryRepository.addCampsitesToShared("lottery-shared", "owner-guest", listOf("camp-g1"))

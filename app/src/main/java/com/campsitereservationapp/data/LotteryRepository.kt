@@ -27,9 +27,7 @@ import java.time.LocalDate
  *
  * **Outstanding issues:** [listLotteries] filters on the device, so every
  * device downloads every lottery. Fine for a class project, but with many
- * lotteries the common filters should move into Firestore queries. If a
- * co-owner's last campsite is deleted, [deleteByCampsite] leaves them listed
- * as a co-owner until they withdraw.
+ * lotteries the common filters should move into Firestore queries.
  *
  * @param dataSource where lotteries are kept, such as [firestoreDataSource]
  * or a [MockDataSource] in tests
@@ -184,19 +182,29 @@ class LotteryRepository(
      * Removes all lotteries associated with a campsite, or updates multi-campsite lotteries
      * by removing the deleted campsite ID from their list, deleting the lottery if no campsites remain.
      *
+     * In a shared lottery, if this was a co-owner's last campsite in it, they
+     * stop being a co-owner too (US 02.04.08).
+     *
      * @param campsiteId ID of the campsite being deleted
      */
     suspend fun deleteByCampsite(campsiteId: String) {
+        // Read the owner now: the cascade deletes the campsite itself last.
+        val ownerId = campsiteRepository.get(campsiteId)?.ownerId
         for (lottery in getAll()) {
-            if (campsiteId in lottery.campsiteIds) {
-                val updatedCampsiteIds = lottery.campsiteIds
-                updatedCampsiteIds.remove(campsiteId)
-                if (updatedCampsiteIds.isEmpty()) {
-                    delete(lottery.id)
-                } else {
-                    update(lottery.copy(campsiteIds = updatedCampsiteIds))
-                }
+            if (campsiteId !in lottery.campsiteIds) continue
+            val remaining = lottery.campsiteIds.filter { it != campsiteId }.toMutableList()
+            if (remaining.isEmpty()) {
+                delete(lottery.id)
+                continue
             }
+            val leavesCoOwner = ownerId != null && ownerId in lottery.coOwnerIds &&
+                remaining.none { campsiteRepository.get(it)?.ownerId == ownerId }
+            update(
+                lottery.copy(
+                    campsiteIds = remaining,
+                    coOwnerIds = if (leavesCoOwner) lottery.coOwnerIds - ownerId else lottery.coOwnerIds,
+                )
+            )
         }
     }
 
