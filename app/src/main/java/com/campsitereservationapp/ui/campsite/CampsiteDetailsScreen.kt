@@ -14,18 +14,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -42,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.TextUnit
@@ -50,13 +47,22 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.campsitereservationapp.model.Rating
+import com.campsitereservationapp.ui.components.AppIcons
+import com.campsitereservationapp.ui.components.BackLogoBar
+import com.campsitereservationapp.ui.components.IconActionButton
+import com.campsitereservationapp.ui.components.Pill
 import com.campsitereservationapp.ui.components.StarPicker
 import com.campsitereservationapp.ui.components.StarRow
 import com.campsitereservationapp.ui.components.formatScore
 import com.campsitereservationapp.ui.components.rememberImageBitmap
 import com.campsitereservationapp.ui.theme.CampBackground
+import com.campsitereservationapp.ui.theme.CampOutline
 import com.campsitereservationapp.ui.theme.CampPrimary
+import com.campsitereservationapp.ui.theme.CampPrimaryDark
+import com.campsitereservationapp.ui.theme.CampPrimaryLight
+import com.campsitereservationapp.ui.theme.CampRed
 import com.campsitereservationapp.ui.theme.CampSecondary
+import com.campsitereservationapp.ui.theme.CampSubtleText
 import com.campsitereservationapp.ui.theme.CampTertiary
 import com.campsitereservationapp.ui.theme.CampText
 import com.campsitereservationapp.ui.theme.CampWhite
@@ -77,7 +83,7 @@ enum class CampsiteDetailsMainButtonState {
  * poster, star score and the reviews other campers wrote.
  *
  * **Design rationale:** follows the entrant campsite details mockup through the shared
- * [CampsiteDetailsLayout]: a green bar with a close button, the name, poster, location,
+ * [CampsiteDetailsLayout]: the standard back-arrow header, the name, poster, location,
  * capacity, stars with a Rate pill, the description, then Join Waitlist above Leave Waitlist
  * and Reserve. Administrators see an Admin View tag and a Remove Campsite button instead of
  * the entrant actions (US 03.04.01). Rating works like a product review: tap the stars, then
@@ -121,21 +127,21 @@ fun CampsiteDetailsScreen(
         onDeleteMyReview = { confirmDelete = true },
     ) {
         if (isAdmin) {
-            Button(
+            IconActionButton(
+                text = "Remove Campsite",
+                icon = AppIcons.Delete,
                 onClick = {
                     viewModel.deleteCampsite(state.viewedCampsite.id)
                     navController.popBackStack()
                 },
-                shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text("Remove Campsite", fontSize = 18.sp)
-            }
+                color = CampRed,
+                modifier = Modifier.fillMaxWidth(),
+            )
         } else {
             val buttonState = state.mainButtonState
             PillButton(
                 text = if (buttonState == CampsiteDetailsMainButtonState.UNAVAILABLE) "Unavailable" else "Join Waitlist",
+                icon = AppIcons.Add,
                 onClick = viewModel::updateButtonState,
                 enabled = buttonState == CampsiteDetailsMainButtonState.JOIN,
                 fontSize = 20.sp,
@@ -147,12 +153,14 @@ fun CampsiteDetailsScreen(
             ) {
                 PillButton(
                     text = "Leave Waitlist",
+                    icon = AppIcons.Reject,
                     onClick = viewModel::updateButtonState,
                     enabled = buttonState == CampsiteDetailsMainButtonState.LEAVE,
                     modifier = Modifier.weight(1f),
                 )
                 PillButton(
                     text = "Reserve",
+                    icon = AppIcons.Dates,
                     onClick = { state.lotteryId?.let { navController.navigate("Reserve/$it") } },
                     enabled = state.lotteryId != null,
                     modifier = Modifier.weight(1f),
@@ -171,7 +179,7 @@ fun CampsiteDetailsScreen(
                 TextButton(onClick = {
                     confirmDelete = false
                     viewModel.deleteMyRating()
-                }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
+                }) { Text("Delete", color = CampRed) }
             },
             dismissButton = {
                 TextButton(onClick = { confirmDelete = false }) { Text("Cancel") }
@@ -196,7 +204,7 @@ fun CampsiteDetailsScreen(
  * The campsite details page shared by the entrant, admin and owner views (US 01.01.05,
  * 02.01.04, 03.04.01, 01.13.02).
  *
- * **Purpose:** one look for every campsite details screen: green bar with a close button,
+ * **Purpose:** one look for every campsite details screen: the standard back-arrow header,
  * optional view tag, name, poster, location, capacity, stars, description, other details and
  * reviews, with each screen's own buttons pinned at the bottom.
  *
@@ -231,23 +239,8 @@ internal fun CampsiteDetailsLayout(
             .fillMaxSize()
             .background(CampBackground)
     ) {
-        // Green top bar with a close button, as in the mockup
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .background(CampPrimary)
-                .statusBarsPadding()
-                .padding(horizontal = 8.dp, vertical = 4.dp)
-        ) {
-            IconButton(onClick = onClose) {
-                Icon(
-                    Icons.Filled.Close,
-                    contentDescription = "Close",
-                    tint = CampWhite,
-                    modifier = Modifier.size(32.dp),
-                )
-            }
-        }
+        // The app's standard header: back arrow on the left, logo on the right
+        BackLogoBar(onBack = onClose, modifier = Modifier.padding(horizontal = 8.dp))
 
         Column(
             Modifier
@@ -260,23 +253,25 @@ internal fun CampsiteDetailsLayout(
             if (state.notFound) {
                 Text(
                     text = "Campsite not found. It may have been removed.",
-                    color = MaterialTheme.colorScheme.error
+                    color = CampRed
                 )
                 Spacer(Modifier.height(8.dp))
             }
 
             // View tag, e.g. Admin View (US 03.04.01) or Owner View (US 02.01.04)
             if (tag != null) {
-                Text(
-                    text = tag,
-                    color = CampPrimary,
-                    style = MaterialTheme.typography.labelLarge
-                )
-                Spacer(Modifier.height(4.dp))
+                Pill(text = tag, color = CampPrimaryLight)
+                Spacer(Modifier.height(6.dp))
             }
 
             // Campsite Name
-            Text(campsite.name, fontSize = 30.sp, color = CampText)
+            Text(
+                campsite.name,
+                fontSize = 32.sp,
+                fontWeight = FontWeight.Bold,
+                color = CampPrimaryDark,
+                lineHeight = 36.sp,
+            )
             Spacer(Modifier.height(8.dp))
 
             // Poster
@@ -285,7 +280,7 @@ internal fun CampsiteDetailsLayout(
                     .fillMaxWidth()
                     .height(220.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(Color(0xFF8A9A86)),
+                    .background(CampOutline),
                 contentAlignment = Alignment.Center,
             ) {
                 if (poster != null) {
@@ -303,9 +298,9 @@ internal fun CampsiteDetailsLayout(
 
             // Location and Capacity
             if (campsite.location.isNotBlank()) {
-                Text(campsite.location, fontSize = 22.sp, color = CampText)
+                IconDetailLine(AppIcons.Location, campsite.location)
             }
-            Text("Capacity: ${campsite.capacity}", fontSize = 22.sp, color = CampText)
+            IconDetailLine(AppIcons.Capacity, "Capacity: ${campsite.capacity}")
             Spacer(Modifier.height(4.dp))
 
             // Stars and Rate pill (US 01.13.01, 01.13.02)
@@ -313,7 +308,7 @@ internal fun CampsiteDetailsLayout(
                 StarRow(score = state.viewedCampsiteScore, starSize = 36.dp)
                 Spacer(Modifier.width(12.dp))
                 if (showRateButton) {
-                    PillButton(text = "Rate", onClick = onRate)
+                    PillButton(text = "Rate", icon = AppIcons.Rating, onClick = onRate)
                 }
             }
             Text(
@@ -321,7 +316,7 @@ internal fun CampsiteDetailsLayout(
                 else "${formatScore(state.viewedCampsiteScore)} (${state.ratingCount} " +
                     (if (state.ratingCount == 1) "rating)" else "ratings)"),
                 fontSize = 13.sp,
-                color = Color(0xFF6B6B6B),
+                color = CampSubtleText,
             )
             Spacer(Modifier.height(12.dp))
 
@@ -348,13 +343,13 @@ internal fun CampsiteDetailsLayout(
             Spacer(Modifier.height(12.dp))
 
             // Reviews campers wrote (US 01.13.02)
-            Text("Reviews", fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = CampText)
+            Text("Reviews", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = CampPrimaryDark)
             Spacer(Modifier.height(8.dp))
             if (state.reviews.isEmpty()) {
                 Text(
                     "No written reviews yet.",
                     fontSize = 14.sp,
-                    color = Color(0xFF6B6B6B),
+                    color = CampSubtleText,
                 )
             } else {
                 state.reviews.forEach { review ->
@@ -382,6 +377,7 @@ internal fun CampsiteDetailsLayout(
  * @param text the button label
  * @param onClick called when tapped
  * @param modifier extra layout options
+ * @param icon optional built-in Material icon shown before the label, e.g. [AppIcons.Edit]
  * @param enabled whether the button can be tapped
  * @param fontSize size of the label
  * @param containerColor the button colour when enabled
@@ -392,6 +388,7 @@ internal fun PillButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
     enabled: Boolean = true,
     fontSize: TextUnit = 16.sp,
     containerColor: Color = CampSecondary,
@@ -408,8 +405,12 @@ internal fun PillButton(
             disabledContainerColor = CampTertiary,
             disabledContentColor = CampText.copy(alpha = 0.5f),
         ),
-        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 10.dp),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
     ) {
+        if (icon != null) {
+            Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(6.dp))
+        }
         Text(text, fontSize = fontSize)
     }
 }
@@ -425,6 +426,21 @@ private fun DetailLine(label: String, value: String) {
     Row(Modifier.padding(vertical = 2.dp)) {
         Text("$label: ", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = CampText)
         Text(value, fontSize = 15.sp, color = CampText)
+    }
+}
+
+/**
+ * One line of campsite detail with an icon in front, such as the location or capacity.
+ *
+ * @param icon the built-in Material icon to show, e.g. [AppIcons.Location]
+ * @param text the detail
+ */
+@Composable
+private fun IconDetailLine(icon: ImageVector, text: String) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 2.dp)) {
+        Icon(icon, contentDescription = null, tint = CampPrimary, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(text, fontSize = 18.sp, color = CampText)
     }
 }
 
@@ -483,12 +499,14 @@ private fun ReviewCard(review: CampsiteReview, onDelete: (() -> Unit)?) {
             Text(
                 "You rated this campsite without a written review.",
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = CampSubtleText,
             )
         }
         if (review.isMine && onDelete != null) {
             TextButton(onClick = onDelete, modifier = Modifier.align(Alignment.End)) {
-                Text("Delete", color = MaterialTheme.colorScheme.error)
+                Icon(AppIcons.Delete, contentDescription = null, tint = CampRed, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(4.dp))
+                Text("Delete", color = CampRed)
             }
         }
     }
@@ -532,7 +550,7 @@ private fun RateDialog(
                         else -> "Excellent"
                     },
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = CampSubtleText,
                 )
                 Spacer(Modifier.height(12.dp))
                 OutlinedTextField(

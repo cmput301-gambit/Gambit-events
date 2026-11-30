@@ -20,6 +20,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.AccountBox
+import androidx.compose.material.icons.filled.AddPhotoAlternate
 import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
@@ -36,6 +37,7 @@ import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
@@ -93,6 +95,7 @@ object AppIcons {
     val User = Icons.Filled.Person
     val Rating = Icons.Filled.Star
     val Photos = Icons.Filled.AccountBox
+    val AddPhoto = Icons.Filled.AddPhotoAlternate
     val Notification = Icons.Filled.Notifications
     val Message = Icons.Filled.Email
     val Lottery = Icons.AutoMirrored.Filled.List
@@ -120,6 +123,7 @@ object AppIcons {
     val Edit = Icons.Filled.Edit
     val Delete = Icons.Filled.Delete
     val Send = Icons.AutoMirrored.Filled.Send
+    val Share = Icons.Filled.Share
     val Accept = Icons.Filled.Check
     val Reject = Icons.Filled.Close
     val Draw = Icons.Filled.PlayArrow

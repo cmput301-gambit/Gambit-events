@@ -38,15 +38,16 @@ import com.campsitereservationapp.ui.theme.CampText
 import com.campsitereservationapp.ui.theme.CampWhite
 
 /*
- * Shared pieces of the lottery form screens: create (OwnerLotteryDetailsScreen),
- * edit (EditLotteryScreen) and choose campsites (OwnerLotteryCampsiteSelectionScreen).
+ * Shared pieces of the form screens in this package: create and edit lottery
+ * (OwnerLotteryDetailsScreen, EditLotteryScreen), the two campsite choosers, and
+ * Edit Campsite.
  *
- * Purpose: gives the three screens the same rounded cards, icon headings,
+ * Purpose: gives these screens the same rounded cards, icon headings,
  * white input boxes and error list, instead of each drawing default Material
  * fields.
  *
- * Design rationale: kept in the campsite package and internal, since only the
- * lottery screens use them. Colours come from ui/theme.
+ * Design rationale: kept in the campsite package and internal, since only
+ * these form screens use them. Colours come from ui/theme.
  *
  * Outstanding issues: none.
  */
@@ -119,6 +120,28 @@ internal fun LotteryNumberField(
     onValueChange: (String) -> Unit,
     placeholder: String,
     modifier: Modifier = Modifier,
+) = FormTextField(label, value, onValueChange, placeholder, modifier, keyboardType = KeyboardType.Number)
+
+/**
+ * A labelled white text box for the campsite and lottery forms.
+ *
+ * @param label text above the box
+ * @param value what is typed in
+ * @param onValueChange called with the new text
+ * @param placeholder grey hint shown while empty
+ * @param modifier extra layout options
+ * @param minLines more than 1 makes a taller box for longer text, such as rules
+ * @param keyboardType which keyboard opens, e.g. numbers only
+ */
+@Composable
+internal fun FormTextField(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    modifier: Modifier = Modifier,
+    minLines: Int = 1,
+    keyboardType: KeyboardType = KeyboardType.Text,
 ) {
     Column(modifier = modifier) {
         Text(label, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = CampText)
@@ -127,8 +150,9 @@ internal fun LotteryNumberField(
             value = value,
             onValueChange = onValueChange,
             placeholder = { Text(placeholder, fontSize = 14.sp) },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            singleLine = minLines == 1,
+            minLines = minLines,
+            keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
             shape = RoundedCornerShape(12.dp),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedContainerColor = CampWhite,

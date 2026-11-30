@@ -1,16 +1,15 @@
 package com.campsitereservationapp.ui.campsite
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -25,6 +24,12 @@ import androidx.navigation.NavController
 import com.campsitereservationapp.model.Campsite
 import com.campsitereservationapp.model.DateRange
 import com.campsitereservationapp.model.LotteryError
+import com.campsitereservationapp.ui.components.AppIcons
+import com.campsitereservationapp.ui.components.IconActionButton
+import com.campsitereservationapp.ui.components.ScreenHeader
+import com.campsitereservationapp.ui.theme.CampBackground
+import com.campsitereservationapp.ui.theme.CampPrimary
+import com.campsitereservationapp.ui.theme.CampTertiary
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
@@ -36,9 +41,9 @@ import java.time.temporal.ChronoUnit
  * and allows them to add or remove campsites (minimum of 1 campsite, campsites cannot have more than
  * one lottery but one lottery may have more than one campsite.)
  *
- * **Design rationale:** collects state from [LotteryFormViewModel], renders
- * text input fields, displays field validation errors inline, and automatically
- * navigates back once the campsite is successfully saved to the repository.
+ * **Design rationale:** collects state from [LotteryFormViewModel] and shows each campsite as a
+ * card ([CampsiteRow]) under the standard [ScreenHeader], like the create-lottery chooser. Moves
+ * on to Edit Lottery once the selection is saved.
  *
  * **Outstanding issues:**
  *
@@ -53,10 +58,6 @@ fun OwnerEditLotteryCampsiteSelectionScreen(
 ) {
     val state by viewModel.uiState.collectAsState()
     val campsites = remember { mutableStateListOf<Campsite>()}
-    val colourButtonContainer = MaterialTheme.colorScheme.tertiary
-    val colourButtonContent = MaterialTheme.colorScheme.onTertiary
-    val colourButtonContainerEnabled = MaterialTheme.colorScheme.primary
-    val colourButtonContentEnabled = MaterialTheme.colorScheme.onPrimary
 
     val campsiteLotteryDict: MutableMap<String, List<Boolean>> = remember { mutableStateMapOf() }
     LaunchedEffect(state.isSaved) {
@@ -82,35 +83,35 @@ fun OwnerEditLotteryCampsiteSelectionScreen(
 
     Column(
         modifier = Modifier
-            .fillMaxWidth()
-            .padding(16.dp)
+            .fillMaxSize()
+            .background(CampBackground)
+            .padding(horizontal = 16.dp)
     ) {
-
-        Spacer(modifier = Modifier.height(30.dp))
-
-        Text(
-            text = "Back",
-            modifier = Modifier.clickable { navController.popBackStack() }
+        ScreenHeader(
+            title = "Lottery Campsites",
+            onBack = { navController.popBackStack() },
+            subtitle = "Tick the campsites this lottery should include",
         )
 
-        Spacer(modifier = Modifier.height(30.dp))
+        if (!state.isLoading && campsites.isEmpty()) {
+            LotteryHint("You don't have any campsites yet. Register one from Owner Home first.")
+        }
 
-        Text(
-            text = "Which campsites would you like to create a lottery for?",
-            style = MaterialTheme.typography.headlineSmall
-        )
         LazyColumn(
+            verticalArrangement = Arrangement.spacedBy(10.dp),
             modifier = Modifier
                 .fillMaxWidth()
+                .weight(1f)
         ) {
-            if (!campsites.isEmpty()) {
-                items(campsites) { campsite ->
-                    CampsiteRow(campsite, viewModel, campsiteLotteryDict)
-                }
+            items(campsites) { campsite ->
+                CampsiteRow(campsite, viewModel, campsiteLotteryDict)
             }
         }
 
-        ExtendedFloatingActionButton(
+        Spacer(modifier = Modifier.height(12.dp))
+        IconActionButton(
+            text = "Next",
+            icon = AppIcons.Forward,
             onClick = {
                 if (campsites.isNotEmpty()) {
                     viewModel.save()
@@ -130,11 +131,11 @@ fun OwnerEditLotteryCampsiteSelectionScreen(
                     }
                 }
             },
-
-            containerColor = if (campsites.isNotEmpty()) colourButtonContainerEnabled else colourButtonContainer,
-            contentColor = if (campsites.isNotEmpty()) colourButtonContentEnabled else colourButtonContent,
-        ) {
-            Text("NEXT")
-        }
+            color = if (campsites.isNotEmpty()) CampPrimary else CampTertiary,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp),
+        )
+        Spacer(modifier = Modifier.height(24.dp))
     }
 }
