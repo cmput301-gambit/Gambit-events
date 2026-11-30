@@ -6,7 +6,21 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
-// Set of Material typography styles to start with
+/**
+ * The app's text styles.
+ *
+ * **Purpose:** passed to `MaterialTheme` by `CampsiteReservationAppTheme`, so
+ * every `Text` that uses `MaterialTheme.typography` gets these sizes.
+ *
+ * **Design rationale:** only `bodyLarge` is set; every other style keeps the
+ * Material 3 default. Text size scaling for accessibility is done in
+ * `AccessibilitySettings`, not here.
+ *
+ * **Outstanding issues:** still the Android Studio starter file (the commented
+ * out styles are unused examples).
+ *
+ * Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 30, 2026; KDoc.
+ */
 val Typography = Typography(
     bodyLarge = TextStyle(
         fontFamily = FontFamily.Default,

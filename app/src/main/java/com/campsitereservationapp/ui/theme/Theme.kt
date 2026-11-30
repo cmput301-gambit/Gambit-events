@@ -1,3 +1,14 @@
+/**
+ * Purpose: the Gambit Material theme that wraps every screen (applied in
+ * MainActivity).
+ *
+ * Design rationale: one fixed light colour scheme built from the colours in
+ * Color.kt, rebuilt on each recomposition so colour blind mode switches live.
+ *
+ * Outstanding issues: no dark mode.
+ *
+ * Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 30, 2026; file header.
+ */
 package com.campsitereservationapp.ui.theme
 
 import androidx.compose.material3.MaterialTheme
