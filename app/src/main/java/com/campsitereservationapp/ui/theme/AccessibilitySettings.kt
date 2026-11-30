@@ -2,6 +2,7 @@ package com.campsitereservationapp.ui.theme
 
 import android.content.Context
 import android.icu.number.Scale
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -28,7 +29,7 @@ data class AccessibilitySettings(
  */
 
 object ColorBlindPalette {
-    val enabled by mutableStateOf(false)
+    var enabled by mutableStateOf(false)
 }
 
 /**
@@ -53,3 +54,26 @@ fun cb(normal: Color, colorBlind: Color): Color =
  *
  * **Outstanding issues:** settings are per device, not per account.
  */
+
+class AccessibilityRepository private constructor(context: Context) {
+    private val prefs = context.getSharedPreferences("accessibility", Context.MODE_PRIVATE)
+
+    private val _settings = MutableStateFlow(
+        AccessibilitySettings(
+            colorBlind = prefs.getBoolean(KEY_COLOR_BLIND, false),
+            textScale = prefs.getFloat(KEY_TEXT, 1f),
+            uiScale = prefs.getFloat(KEY_UI, 1f),
+        )
+    )
+    val settings: StateFlow<AccessibilitySettings> = _settings.asStateFlow()
+
+    init {
+        ColorBlindPalette.enabled = _settings.value.colorBlind
+    }
+
+    fun setColorBlind(on: Boolean) {
+        prefs.edit().putBoolean(KEY_COLOR_BLIND, on).apply()
+        ColorBlindPalette.enabled = on
+        _settings.value = _settings.value.copy(colorBlind = on)
+    }
+}
