@@ -76,4 +76,24 @@ class AccessibilityRepository private constructor(context: Context) {
         ColorBlindPalette.enabled = on
         _settings.value = _settings.value.copy(colorBlind = on)
     }
+
+    /** Sets the text size multiplier. */
+    fun setTextScale(scale: Float) {
+        prefs.edit().putFloat(KEY_TEXT, scale).apply()
+        _settings.value = _settings.value.copy(textScale = scale)
+    }
+
+    /** Sets the button and component size multiplier. */
+    fun setUiScale(scale: Float) {
+        prefs.edit().putFloat(KEY_UI, scale).apply()
+        _settings.value = _settings.value.copy(uiScale = scale)
+    }
+    companion object {
+        private const val KEY_COLOR_BLIND = "colorBlind"
+        private const val KEY_TEXT = "textScale"
+        private const val KEY_UI = "uiScale"
+
+        @Volatile
+        private var instance: AccessibilityRepository? = null
+    }
 }
