@@ -6,6 +6,7 @@ import com.campsitereservationapp.data.MessageRepository
 import com.campsitereservationapp.data.NotificationRepository
 import com.campsitereservationapp.data.MockDataSource
 import com.campsitereservationapp.data.RatingRepository
+import com.campsitereservationapp.data.ReservationRepository
 import com.campsitereservationapp.data.UserRepository
 import com.campsitereservationapp.model.Campsite
 import com.campsitereservationapp.model.Image
@@ -57,7 +58,7 @@ class OwnerHomeViewModelTest {
         messageRepository = MessageRepository(MockDataSource())
         viewModel = OwnerHomeViewModel(
             userRepository, campsiteRepository, ratingRepository, imageRepository,
-            notificationRepository, messageRepository, "owner-bobby"
+            notificationRepository, messageRepository, ReservationRepository(MockDataSource()), "owner-bobby"
         )
     }
 

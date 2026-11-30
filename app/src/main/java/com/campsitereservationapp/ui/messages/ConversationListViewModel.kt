@@ -11,9 +11,11 @@ import com.campsitereservationapp.data.ImageRepository
 import com.campsitereservationapp.data.MessageRepository
 import com.campsitereservationapp.data.ReservationRepository
 import com.campsitereservationapp.data.UserRepository
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import java.time.LocalDateTime
 
@@ -62,14 +64,15 @@ data class ConversationListUiState(
  * and how many are unread (US 01.14.01, 02.12.01). From the entrant home it
  * lists chats with campsite owners; from the owner home, chats with guests.
  *
- * **Design rationale:** MVVM, built only from existing repositories. Every
+ * **Design rationale:** MVVM, built only from existing repositories. Which
+ * conversations show comes from [observeConversations], the same rule the mail
+ * dot on both home screens uses, so the dot and this list always agree. Every
  * active reservation gets a row, even with no messages yet, so an entrant can
- * start a chat with an owner from here. Combines five live streams so the list
- * re-sorts by itself when a message arrives. A booking the user made at their
- * own campsite is left out, since the conversation screen won't open it.
+ * start a chat with an owner from here. Only the people in the list are looked
+ * up, and their pictures are fetched once each through [ProfilePictures], so the
+ * phone never downloads other users' messages, profiles or photos.
  *
- * **Outstanding issues:** reads every reservation and message and filters
- * them here, which is fine at our size.
+ * **Outstanding issues:** none.
  *
  * @param reservationRepository the reservations the conversations are about
  * @param campsiteRepository campsite names and owners
@@ -89,49 +92,39 @@ class ConversationListViewModel(
     asOwner: Boolean,
 ) : ViewModel() {
 
+    private val pictures = ProfilePictures(imageRepository)
+
     /** The current tab state. The screen collects this and redraws every time it changes. */
-    val uiState: StateFlow<ConversationListUiState> = combine(
-        reservationRepository.observeAll(),
-        campsiteRepository.observeAll(),
-        userRepository.observeAll(),
-        messageRepository.observeAll(),
-        imageRepository.observeProfilePictures(),
-    ) { reservations, campsites, users, messages, pictures ->
-        val campsitesById = campsites.associateBy { it.id }
-        val usersById = users.associateBy { it.id }
-        val messagesByReservation = messages.groupBy { it.reservationId }
-
-        val rows = reservations
-            .filter { it.isActive }
-            .mapNotNull { reservation ->
-                val campsite = campsitesById[reservation.campsiteId] ?: return@mapNotNull null
-                val mine = if (asOwner) campsite.ownerId == currentUserId else reservation.entrantId == currentUserId
-                // Skip other people's bookings, and bookings at your own campsite.
-                if (!mine || campsite.ownerId == reservation.entrantId) return@mapNotNull null
-
-                val otherId = if (asOwner) reservation.entrantId else campsite.ownerId
-                val other = usersById[otherId]
-                val thread = messagesByReservation[reservation.id].orEmpty()
-                val newest = thread.maxByOrNull { it.sentAt }
-                ConversationRow(
-                    reservationId = reservation.id,
-                    name = other?.name?.takeIf { it.isNotBlank() } ?: if (asOwner) "Guest" else "Campsite owner",
-                    picture = other?.profileImageId?.let { pictures[it] },
-                    campsiteName = campsite.name,
-                    lastMessage = newest?.text,
-                    lastMessageIsMine = newest?.senderId == currentUserId,
-                    lastActivity = newest?.sentAt ?: reservation.createdAt,
-                    unreadCount = thread.count { it.recipientId == currentUserId && !it.read },
-                )
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val uiState: StateFlow<ConversationListUiState> =
+        observeConversations(reservationRepository, campsiteRepository, messageRepository, currentUserId, asOwner)
+            .flatMapLatest { conversations ->
+                // Watch only the people this list shows, for their names and pictures.
+                val otherIds = conversations.map { it.otherId }.distinct()
+                observeEach(otherIds) { userRepository.observe(it) }.map { users ->
+                    val usersById = users.filterNotNull().associateBy { it.id }
+                    val rows = conversations.map { conversation ->
+                        val other = usersById[conversation.otherId]
+                        val newest = conversation.messages.maxByOrNull { it.sentAt }
+                        ConversationRow(
+                            reservationId = conversation.reservation.id,
+                            name = other?.name?.takeIf { it.isNotBlank() } ?: if (asOwner) "Guest" else "Campsite owner",
+                            picture = pictures.get(other?.profileImageId),
+                            campsiteName = conversation.campsite.name,
+                            lastMessage = newest?.text,
+                            lastMessageIsMine = newest?.senderId == currentUserId,
+                            lastActivity = newest?.sentAt ?: conversation.reservation.createdAt,
+                            unreadCount = conversation.unreadCount,
+                        )
+                    }.sortedByDescending { it.lastActivity }
+                    ConversationListUiState(conversations = rows, isLoading = false)
+                }
             }
-            .sortedByDescending { it.lastActivity }
-
-        ConversationListUiState(conversations = rows, isLoading = false)
-    }.stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = ConversationListUiState(),
-    )
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5_000),
+                initialValue = ConversationListUiState(),
+            )
 
     companion object {
         /**

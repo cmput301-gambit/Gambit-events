@@ -91,13 +91,17 @@ class MessageRepositoryTest {
     }
 
     @Test
-    fun unreadCount_countsOnlyThatUsersUnreadMessages() = runTest {
+    fun observeInvolving_returnsOnlyMessagesTheUserSentOrReceived() = runTest {
         repository.send(message("m-1"))
-        repository.send(message("m-2", hour = 10))
-        repository.send(message("m-3", role = SenderRole.ENTRANT))
+        repository.send(message("m-2", role = SenderRole.ENTRANT, hour = 10))
+        // Between Jill and Ali, so Priya must never get it.
+        repository.send(
+            message("m-other", reservationId = "reservation-ali").copy(senderId = "owner-jill", recipientId = "entrant-ali")
+        )
 
-        assertEquals(2, repository.observeUnreadCount("entrant-priya").first())
-        assertEquals(1, repository.observeUnreadCount("owner-bobby").first())
+        val priyas = repository.observeInvolving("entrant-priya").first()
+
+        assertEquals(setOf("m-1", "m-2"), priyas.map { it.id }.toSet())
     }
 
     @Test
@@ -107,7 +111,7 @@ class MessageRepositoryTest {
         repository.markRead(sent)
 
         assertTrue(repository.get("m-1")!!.read)
-        assertEquals(0, repository.observeUnreadCount("entrant-priya").first())
+        assertTrue(repository.observeInvolving("entrant-priya").first().single().read)
     }
 
     @Test

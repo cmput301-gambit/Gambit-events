@@ -11,12 +11,14 @@ import com.campsitereservationapp.data.CampsiteRepository
 import com.campsitereservationapp.data.ImageRepository
 import com.campsitereservationapp.data.ReservationRepository
 import com.campsitereservationapp.data.UserRepository
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collect
-import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -62,12 +64,13 @@ data class OwnerGuestsUiState(
  *
  * **Design rationale:** MVVM, like the other screens. Checks the campsite's
  * owner first, so guest names and dates are never loaded for someone else.
- * Then combines the live reservation and user streams, so the list updates
- * on its own when someone reserves or cancels. Reservations that have
- * already ended are left out, since the story is about users who are reserving.
+ * Then watches the campsite's reservations and only the guests in them, so
+ * the list updates on its own when someone reserves or cancels, without
+ * downloading other users' profiles. Pictures are fetched once each through
+ * [ProfilePictures]. Reservations that have already ended are left out, since
+ * the story is about users who are reserving.
  *
- * **Outstanding issues:** loads every user to look up names, which is fine
- * for this app's size. This is a messaging list only; the owner's full
+ * **Outstanding issues:** this is a messaging list only; the owner's full
  * reservation lists are separate stories (02.07.01 to 02.07.03).
  *
  * @param reservationRepository where the campsite's reservations come from
@@ -93,6 +96,8 @@ class OwnerGuestsViewModel(
 
     private var watchJob: Job? = null
 
+    private val pictures = ProfilePictures(imageRepository)
+
     /**
      * Starts showing the guests of one campsite. Called by the screen when it
      * opens. If the campsite is missing or the current user doesn't own it,
@@ -100,6 +105,7 @@ class OwnerGuestsViewModel(
      *
      * @param campsiteId the owner's campsite
      */
+    @OptIn(ExperimentalCoroutinesApi::class)
     fun load(campsiteId: String) {
         watchJob?.cancel()
         watchJob = viewModelScope.launch {
@@ -113,27 +119,26 @@ class OwnerGuestsViewModel(
                     _uiState.value = blocked("Only this campsite's owner can message its guests.")
                     return@launch
                 }
-                combine(
-                    reservationRepository.observeForCampsite(campsiteId),
-                    userRepository.observeAll(),
-                    imageRepository.observeProfilePictures(),
-                ) { reservations, users, pictures ->
-                    val usersById = users.associateBy { it.id }
-                    OwnerGuestsUiState(
-                        isLoading = false,
-                        campsiteName = campsite.name,
-                        guests = reservations
-                            .filter { it.isActive && !it.dates.finish.isBefore(today) }
-                            .map {
-                                val guest = usersById[it.entrantId]
-                                GuestItem(
-                                    reservationId = it.id,
-                                    guestName = guest?.name.takeUnless { name -> name.isNullOrBlank() } ?: "Guest",
-                                    dates = "${it.dates.start.format(dayFormat)} - ${it.dates.finish.format(dayFormat)}",
-                                    picture = guest?.profileImageId?.let { id -> pictures[id] },
-                                )
-                            },
-                    )
+                reservationRepository.observeForCampsite(campsiteId).flatMapLatest { reservations ->
+                    val current = reservations.filter { it.isActive && !it.dates.finish.isBefore(today) }
+                    // Watch only these guests, for their names and pictures.
+                    observeEach(current.map { it.entrantId }.distinct()) { userRepository.observe(it) }
+                        .map { users ->
+                            val usersById = users.filterNotNull().associateBy { it.id }
+                            OwnerGuestsUiState(
+                                isLoading = false,
+                                campsiteName = campsite.name,
+                                guests = current.map {
+                                    val guest = usersById[it.entrantId]
+                                    GuestItem(
+                                        reservationId = it.id,
+                                        guestName = guest?.name.takeUnless { name -> name.isNullOrBlank() } ?: "Guest",
+                                        dates = "${it.dates.start.format(dayFormat)} - ${it.dates.finish.format(dayFormat)}",
+                                        picture = pictures.get(guest?.profileImageId),
+                                    )
+                                },
+                            )
+                        }
                 }.collect { _uiState.value = it }
             } catch (e: CancellationException) {
                 throw e

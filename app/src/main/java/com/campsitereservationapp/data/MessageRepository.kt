@@ -3,6 +3,7 @@ package com.campsitereservationapp.data
 import com.campsitereservationapp.model.Message
 import com.campsitereservationapp.model.SenderRole
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import java.time.LocalDateTime
 
@@ -49,14 +50,18 @@ class MessageRepository(dataSource: DataSource<Message>) : Repository<Message>(d
             .map { messages -> messages.sortedByDescending { it.sentAt } }
 
     /**
-     * Live count of a user's unread messages, for a badge.
+     * Live list of every message a user sent or received, for their Inbox.
+     * Filtered in the database with two queries (sent and received), so a
+     * phone never downloads other people's messages.
      *
-     * @param userId ID of the user who received the messages
-     * @return a stream that emits the number of unread messages
+     * @param userId the user whose messages to watch
+     * @return a stream that updates whenever one of their messages is sent or read
      */
-    fun observeUnreadCount(userId: String): Flow<Int> =
-        observeWhere(Filter("recipientId", userId) { it.recipientId == userId })
-            .map { messages -> messages.count { !it.read } }
+    fun observeInvolving(userId: String): Flow<List<Message>> =
+        combine(
+            observeWhere(Filter("recipientId", userId) { it.recipientId == userId }),
+            observeWhere(Filter("senderId", userId) { it.senderId == userId }),
+        ) { received, sent -> (received + sent).distinctBy { it.id } }
 
     /**
      * Sends a message by saving it.

@@ -17,6 +17,7 @@ import com.campsitereservationapp.model.SenderRole
 import com.campsitereservationapp.model.User
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -41,7 +42,9 @@ import java.time.LocalDateTime
  * booking on the right side (entrant or owner), with the other person's name,
  * picture and campsite, the newest message, unread counts, and newest
  * activity first. Bookings at your own campsite, other people's bookings and
- * cancelled bookings are left out.
+ * cancelled bookings are left out, and the mail dot's unread count
+ * ([observeUnreadMessageCount]) matches the list, including for someone who
+ * is both a guest and an owner.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ConversationListViewModelTest {
@@ -168,4 +171,41 @@ class ConversationListViewModelTest {
         assertTrue(jillAsEntrant.uiState.value.conversations.isEmpty())
         assertFalse(priyaAsOwner.uiState.value.isLoading)
     }
+
+    @Test
+    fun guestAndOwnerInOnePerson_eachSideShowsOnlyItsOwnChats() = runTest {
+        // Jill owns Aspen Hollow (Priya booked it) and is also a guest at Bobby's Pine Ridge.
+        val day = LocalDateTime.of(2026, 11, 26, 9, 0)
+        reservationRepository.add(booking("res-jill-pine", "owner-jill", "camp-pine", day))
+        messageRepository.add(message("m-guest", "res-priya-aspen", "entrant-priya", "owner-jill", day, "Can I arrive early?"))
+        messageRepository.add(message("m-host", "res-jill-pine", "owner-bobby", "owner-jill", day, "Welcome, Jill!"))
+
+        val jillAsEntrant = viewModelFor("owner-jill", asOwner = false)
+        val jillAsOwner = viewModelFor("owner-jill", asOwner = true)
+        collect(jillAsEntrant)
+        collect(jillAsOwner)
+        advanceUntilIdle()
+
+        assertEquals(listOf("res-jill-pine"), jillAsEntrant.uiState.value.conversations.map { it.reservationId })
+        assertEquals(1, jillAsEntrant.uiState.value.unreadCount)
+        assertEquals(listOf("res-priya-aspen"), jillAsOwner.uiState.value.conversations.map { it.reservationId })
+        assertEquals(1, jillAsOwner.uiState.value.unreadCount)
+
+        // Each home screen's dot counts only its own side, the same as the list.
+        assertEquals(1, unreadFor("owner-jill", asOwner = false))
+        assertEquals(1, unreadFor("owner-jill", asOwner = true))
+    }
+
+    @Test
+    fun unreadCount_leavesOutMessagesOnCancelledBookings() = runTest {
+        // The cancelled booking has no row to open, so its message can't keep the dot on.
+        messageRepository.add(
+            message("m-old", "res-priya-old", "owner-bobby", "entrant-priya", LocalDateTime.of(2026, 11, 26, 9, 0), "Refund sent")
+        )
+
+        assertEquals(2, unreadFor("entrant-priya", asOwner = false))
+    }
+
+    private suspend fun unreadFor(userId: String, asOwner: Boolean): Int =
+        observeUnreadMessageCount(reservationRepository, campsiteRepository, messageRepository, userId, asOwner).first()
 }
