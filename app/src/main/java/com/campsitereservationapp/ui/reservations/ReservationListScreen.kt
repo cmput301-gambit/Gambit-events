@@ -10,6 +10,7 @@ import com.campsitereservationapp.ui.components.IconActionButton
 import com.campsitereservationapp.ui.components.Pill
 import com.campsitereservationapp.ui.components.ScreenHeader
 import com.campsitereservationapp.ui.theme.CampBackground
+import com.campsitereservationapp.ui.theme.CampCream
 import com.campsitereservationapp.ui.theme.CampPrimary
 import com.campsitereservationapp.ui.theme.CampRed
 import com.campsitereservationapp.ui.theme.CampSubtleText
@@ -59,6 +60,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.campsitereservationapp.model.DateRange
 import com.campsitereservationapp.model.Reservation
+import com.campsitereservationapp.model.ReservationStatus
 import com.campsitereservationapp.ui.campsite.ReservationListItem
 import com.campsitereservationapp.ui.campsite.ReservationListUiState
 import com.campsitereservationapp.ui.campsite.ReservationListViewModel
@@ -69,7 +71,8 @@ import java.time.format.DateTimeFormatter
 /**
  * Reservation List Screen (US 01.06.01, 01.07.01, 01.14.01)
  *
- * **Purpose:** shows the entrant's reservations, active or past. Each one has a
+ * **Purpose:** shows the entrant's reservations, active or past, including ones the
+ * owner rejected (with their reason). Each one has a
  * Message owner button that opens the conversation with the campsite owner, and
  * active ones can be cancelled after a confirmation popup.
  *
@@ -77,7 +80,7 @@ import java.time.format.DateTimeFormatter
  * [Pill]s, [IconActionButton]s, theme colours). The Active / Past switch uses the
  * same rounded pills as the admin logs.
  *
- * **Outstanding issues:** past and cancelled reservations aren't shown anywhere yet (US 01.06.02).
+ * **Outstanding issues:** reservations the entrant cancelled aren't shown anywhere.
  *
  * @param navController used by the back button to return to the home screen
  * @param viewModel provides the entrant's reservations and cancels them
@@ -240,7 +243,8 @@ fun ReservationListContent(
 
 /**
  * One reservation: the campsite, its status, the dates, and buttons to
- * message the owner or cancel.
+ * message the owner or cancel. A booking the owner rejected shows their
+ * reason instead of a Cancel button (US 02.08.01).
  *
  * @param item the reservation and its campsite's name
  * @param isPast true on the Past tab, where the stay is over and can't be cancelled
@@ -254,6 +258,7 @@ private fun ReservationCard(
     onMessage: () -> Unit,
     onCancel: () -> Unit,
 ) {
+    val rejected = item.reservation.status == ReservationStatus.REJECTED
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
@@ -270,16 +275,39 @@ private fun ReservationCard(
                 )
                 Spacer(Modifier.width(8.dp))
                 Pill(
-                    text = if (isPast) "Past" else "Confirmed",
-                    color = if (isPast) CampTertiary else CampPrimary,
+                    text = when {
+                        rejected -> "Rejected"
+                        isPast -> "Past"
+                        else -> "Confirmed"
+                    },
+                    color = when {
+                        rejected -> CampRed
+                        isPast -> CampTertiary
+                        else -> CampPrimary
+                    },
                 )
             }
             Spacer(Modifier.height(6.dp))
             DetailLine(AppIcons.Dates, formatDates(item.reservation))
+            if (rejected) {
+                // The owner's reason, in a light box like a message.
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = item.reservation.rejectionReason
+                        .ifBlank { "The campsite owner turned this booking down." },
+                    fontSize = 14.sp,
+                    color = CampText,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(CampCream)
+                        .padding(12.dp),
+                )
+            }
             Spacer(Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 IconActionButton("Message owner", AppIcons.Message, onMessage, Modifier.weight(1f))
-                if (!isPast) {
+                if (!isPast && !rejected) {
                     IconActionButton("Cancel", AppIcons.Reject, onCancel, Modifier.weight(1f), color = CampRed)
                 }
             }
@@ -335,6 +363,18 @@ fun ReservationsListScreenPreview() {
                             dates = DateRange(LocalDate.of(2027, 7, 2), LocalDate.of(2027, 7, 18)),
                         ),
                         "Pine Ridge",
+                    ),
+                    ReservationListItem(
+                        Reservation(
+                            id = "reservation-2",
+                            entrantId = "entrant-priya",
+                            campsiteId = "campsite-aspen-hollow",
+                            lotteryId = "lottery-b",
+                            dates = DateRange(LocalDate.of(2027, 8, 4), LocalDate.of(2027, 8, 6)),
+                            status = ReservationStatus.REJECTED,
+                            rejectionReason = "The site is closed for a forest fire ban.",
+                        ),
+                        "Aspen Hollow",
                     ),
                 ),
             ),
