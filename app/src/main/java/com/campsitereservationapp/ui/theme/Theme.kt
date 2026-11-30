@@ -12,7 +12,8 @@ import androidx.compose.runtime.Composable
  * container, outline and error colour is set here too: plain `Card()`s come
  * out grey, popups cream, and selected chips light blue.
  */
-private val LightColorScheme = lightColorScheme(
+// A function, not a val, so colour blind mode (CampPrimary etc. are getters) switches live.
+private fun lightScheme() = lightColorScheme(
     primary = CampPrimary,
     onPrimary = CampWhite,
     primaryContainer = CampPrimaryLight,
@@ -53,7 +54,7 @@ fun CampsiteReservationAppTheme(
     content: @Composable () -> Unit
 ) {
     MaterialTheme(
-        colorScheme = LightColorScheme,
+        colorScheme = lightScheme(),
         typography = Typography,
         content = content
     )

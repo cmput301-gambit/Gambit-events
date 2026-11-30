@@ -76,7 +76,7 @@ fun CampsitePosterCard(
             .fillMaxWidth()
             .defaultMinSize(minHeight = 200.dp)
             .clip(RoundedCornerShape(28.dp))
-            .background(color = CampPrimary),
+            .background(color = cardColor),
     ) {
         if (bitmap != null) {
             Image(

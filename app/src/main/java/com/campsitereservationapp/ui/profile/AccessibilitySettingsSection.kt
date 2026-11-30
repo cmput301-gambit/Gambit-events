@@ -1,3 +1,11 @@
+/**
+ * Purpose: the controls for colour blind mode, text size and UI size.
+ *
+ * Design rationale: reads and writes [com.campsitereservationapp.ui.theme.AccessibilityRepository]
+ * directly; there is no ViewModel because the settings are local and need no loading.
+ *
+ * Outstanding issues: none known.
+ */
 package com.campsitereservationapp.ui.profile
 
 import androidx.compose.foundation.layout.Arrangement

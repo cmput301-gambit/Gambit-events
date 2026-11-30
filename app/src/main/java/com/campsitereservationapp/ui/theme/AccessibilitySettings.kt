@@ -1,7 +1,15 @@
+/**
+ * Purpose: accessibility settings (colour blind mode, text size, UI size) and
+ * where they are saved.
+ *
+ * Design rationale: settings live in SharedPreferences on the device; colour
+ * getters in Color.kt read [ColorBlindPalette] so every screen switches at once.
+ *
+ * Outstanding issues: settings are per device, not per account.
+ */
 package com.campsitereservationapp.ui.theme
 
 import android.content.Context
-import android.icu.number.Scale
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf

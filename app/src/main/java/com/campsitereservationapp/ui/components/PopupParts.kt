@@ -107,4 +107,4 @@ fun CircleActionButton(
 }
 
 /** The red used for reject/cancel buttons on mockup M34. */
-val RejectRed = CampRed
+val RejectRed get() = CampRed
