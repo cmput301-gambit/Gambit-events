@@ -9,6 +9,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.campsitereservationapp.CampsiteApp
 import com.campsitereservationapp.data.CampsiteRepository
 import com.campsitereservationapp.data.LotteryRepository
+import com.campsitereservationapp.data.ImageRepository
 import com.campsitereservationapp.data.MessageRepository
 import com.campsitereservationapp.data.ReservationRepository
 import com.campsitereservationapp.data.UserRepository
@@ -26,11 +27,20 @@ import kotlinx.coroutines.launch
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
+ * One person on a lottery's waitlist.
+ *
+ * @property id their device ID
+ * @property name their name, or their device ID if they haven't set one
+ * @property picture their profile picture as Base64 JPEG text, or null for the placeholder
+ */
+data class WaitlistEntrant(val id: String, val name: String, val picture: String?)
+
+/**
  * One of the owner's lotteries and who has joined it.
  *
  * @property lotteryId ID of the lottery
  * @property campsiteNames names of the campsites in the lottery, joined with commas
- * @property entrantNames names of everyone on the waitlist (their ID if they have no name)
+ * @property entrants everyone on the waitlist, in the order they joined
  * @property stage the lottery's current stage, such as OPEN or CLOSED
  * @property canDrawNow true when the viewing owner can draw it straight away:
  *   they host it and it is OPEN
@@ -38,10 +48,13 @@ import kotlin.coroutines.cancellation.CancellationException
 data class LotteryWaitlist(
     val lotteryId: String,
     val campsiteNames: String,
-    val entrantNames: List<String>,
+    val entrants: List<WaitlistEntrant>,
     val stage: LotteryStatus = LotteryStatus.OPEN,
     val canDrawNow: Boolean = false,
-)
+) {
+    /** Everyone's names, in waitlist order. */
+    val entrantNames: List<String> get() = entrants.map { it.name }
+}
 
 /**
  * Everything the owner waitlist screen needs to draw.
@@ -72,14 +85,16 @@ data class OwnerWaitlistUiState(
  * updates on its own when someone joins or leaves. Starts in a loading
  * state until the first data arrives.
  *
- * **Outstanding issues:** lotteries are still kept in memory until their
- * Firestore mapping exists. Loads all users to look up names, which is fine
- * for this app's size.
+ * **Outstanding issues:** loads all users to look up names and pictures,
+ * which is fine for this app's size.
  *
  * @param lotteryRepository where the owner's lotteries come from
  * @param campsiteRepository used to show campsite names
  * @param userRepository used to turn entrant IDs into names
  * @param currentOwnerId ID of the owner viewing the screen
+ * @param reservationRepository used to delete a removed lottery's reservations
+ * @param messageRepository used to delete those reservations' messages
+ * @param imageRepository the entrants' profile pictures
  */
 class OwnerWaitlistViewModel(
     val lotteryRepository: LotteryRepository,
@@ -87,7 +102,8 @@ class OwnerWaitlistViewModel(
     userRepository: UserRepository,
     val currentOwnerId: String,
     val reservationRepository: ReservationRepository,
-    val messageRepository: MessageRepository
+    val messageRepository: MessageRepository,
+    imageRepository: ImageRepository,
 ) : ViewModel() {
 
     // The lottery the admin tapped Remove on, until they confirm or cancel.
@@ -269,11 +285,15 @@ class OwnerWaitlistViewModel(
         combine(
             lotteryRepository.listLotteries(ownerId = currentOwnerId),
             campsiteRepository.observeAll(),
-            userRepository.observeAll(),
+            // Users and their pictures come as one stream, since combine takes at most five.
+            userRepository.observeAll().combine(imageRepository.observeProfilePictures()) { users, pictures ->
+                users.associate { user ->
+                    user.id to (user.name to user.profileImageId?.let { pictures[it] })
+                }
+            },
             pendingRemovalId,
             pendingDrawId,
-        ) { lotteries, campsites, users, pending, pendingDraw ->
-            val namesById = users.associate { it.id to it.name }
+        ) { lotteries, campsites, usersById, pending, pendingDraw ->
             OwnerWaitlistUiState(
                 lotteries = lotteries.map { lottery ->
                     LotteryWaitlist(
@@ -282,8 +302,9 @@ class OwnerWaitlistViewModel(
                             .filter { it.id in lottery.campsiteIds }
                             .joinToString(", ") { it.name }
                             .ifBlank { "Unnamed campsite" },
-                        entrantNames = lottery.waitingList.entrantList.map { id ->
-                            namesById[id].takeUnless { it.isNullOrBlank() } ?: id
+                        entrants = lottery.waitingList.entrantList.map { id ->
+                            val (name, picture) = usersById[id] ?: (null to null)
+                            WaitlistEntrant(id, name.takeUnless { it.isNullOrBlank() } ?: id, picture)
                         },
                         stage = lottery.stage,
                         canDrawNow = lottery.ownerId == currentOwnerId && lottery.readyToDrawNow() != null,
@@ -316,7 +337,8 @@ class OwnerWaitlistViewModel(
                     app.container.userRepository,
                     app.container.currentUserId,
                     app.container.reservationRepository,
-                    app.container.messageRepository
+                    app.container.messageRepository,
+                    app.container.imageRepository,
                 )
             }
         }

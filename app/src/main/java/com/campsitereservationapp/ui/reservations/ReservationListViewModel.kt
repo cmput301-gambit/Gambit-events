@@ -14,6 +14,7 @@ import com.campsitereservationapp.data.CampsiteRepository
 import com.campsitereservationapp.data.ReservationRepository
 import com.campsitereservationapp.model.Csv
 import com.campsitereservationapp.model.Reservation
+import com.campsitereservationapp.model.ReservationStatus
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -101,7 +102,9 @@ class ReservationListViewModel(
             val namesById = campsites.associate { it.id to it.name }
             val shown = reservations
                 .filter {
-                    it.isActive &&
+                    // Rejected bookings stay listed so the entrant sees why their stay is gone;
+                    // ones they cancelled themselves are hidden.
+                    (it.isActive || it.status == ReservationStatus.REJECTED) &&
                             if (past) it.dates.finish.isBefore(today) else !it.dates.finish.isBefore(today)
                 }
                 .let { list ->
