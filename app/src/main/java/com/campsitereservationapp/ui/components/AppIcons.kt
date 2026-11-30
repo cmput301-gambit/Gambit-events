@@ -20,6 +20,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.AccountBox
+import androidx.compose.material.icons.filled.AddPhotoAlternate
 import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
@@ -106,6 +107,7 @@ object AppIcons {
     val ListView = Icons.AutoMirrored.Filled.FormatListBulleted
     val SwitchView = Icons.Filled.SwapHoriz
     val Search = Icons.Filled.Search
+    val AddPhoto = Icons.Filled.AddPhotoAlternate
     val Admin = Icons.Filled.AdminPanelSettings
 
     // Details on a card
