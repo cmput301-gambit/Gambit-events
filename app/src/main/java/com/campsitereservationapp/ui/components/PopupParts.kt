@@ -107,4 +107,5 @@ fun CircleActionButton(
 }
 
 /** The red used for reject/cancel buttons on mockup M34. */
+// Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 30, 2026; fix so colour blind mode recolours every themed colour, not just some.
 val RejectRed get() = CampRed

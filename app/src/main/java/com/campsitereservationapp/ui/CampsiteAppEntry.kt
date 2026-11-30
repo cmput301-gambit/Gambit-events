@@ -231,6 +231,8 @@ fun CampsiteAppEntry() {
  * the screen that is fully on display (RESUMED) is allowed to go back.
  *
  * @return true if a screen was popped
+ *
+ * Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 30, 2026; fix for the app crashing when the back button is spammed.
  */
 fun NavController.popBackSafely(): Boolean {
     val current = currentBackStackEntry ?: return false

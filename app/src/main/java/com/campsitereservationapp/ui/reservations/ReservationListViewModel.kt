@@ -150,6 +150,7 @@ class ReservationListViewModel(
                     .firstOrNull { it.reservation.id == reservationId }?.campsiteName.orEmpty()
                 val cancelled = reservationRepository.cancel(reservationId)
                 csvRequested.update { isSendCSV.value }
+                // Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 30, 2026; reservation/cancellation confirmation notification tick box (US 01.05.02, 01.07.02).
                 if (cancelled != null && isSendNotification.value) {
                     notificationHandler?.sendReservationConfirmation(cancelled, campsiteName, cancelled = true)
                 }
@@ -170,6 +171,8 @@ class ReservationListViewModel(
      * cancellation goes through (US 01.07.02).
      *
      * @param newState true to send the notification
+     *
+     * Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 30, 2026; reservation/cancellation confirmation notification tick box (US 01.05.02, 01.07.02).
      */
     fun onToggleSendNotification(newState: Boolean) {
         isSendNotification.value = newState

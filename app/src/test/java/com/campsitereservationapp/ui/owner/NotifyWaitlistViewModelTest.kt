@@ -208,6 +208,7 @@ class NotifyWaitlistViewModelTest {
         assertTrue(notificationRepository.getAll().isEmpty())
     }
 
+    // Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 30, 2026; test for the owner-alone-on-waitlist fix.
     @Test
     fun ownerAloneOnOwnWaitlist_saysSo_andSendsNothing() = runTest {
         val viewModel = loaded("owner-bobby", "lottery-only-owner")

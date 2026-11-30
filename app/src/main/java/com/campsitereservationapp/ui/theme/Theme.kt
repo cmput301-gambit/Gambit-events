@@ -11,6 +11,8 @@ import androidx.compose.runtime.Composable
  * showed up as lavender cards, chat bubbles, chips and popups. So every
  * container, outline and error colour is set here too: plain `Card()`s come
  * out grey, popups cream, and selected chips light blue.
+ *
+ * Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 30, 2026; fix so colour blind mode recolours every themed colour, not just some.
  */
 // A function, not a val, so colour blind mode (CampPrimary etc. are getters) switches live.
 private fun lightScheme() = lightColorScheme(

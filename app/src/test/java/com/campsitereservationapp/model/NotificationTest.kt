@@ -190,6 +190,7 @@ class NotificationTest {
         assertTrue(notice.isValid())
     }
 
+    // Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 30, 2026; test for the confirmation notification tick box.
     @Test
     fun reservationConfirmation_coversBothBookingAndCancelling() {
         val reservation = Reservation(

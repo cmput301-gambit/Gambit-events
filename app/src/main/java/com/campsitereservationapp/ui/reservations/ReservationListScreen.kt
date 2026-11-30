@@ -237,6 +237,7 @@ fun ReservationListContent(
                             checked = state.sendNotification
                         )
                         Text(
+                            // Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 30, 2026; reservation/cancellation confirmation notification tick box (US 01.05.02, 01.07.02).
                             "Send me a notification confirming my cancellation.",
                             modifier = Modifier.weight(1f),
                         )

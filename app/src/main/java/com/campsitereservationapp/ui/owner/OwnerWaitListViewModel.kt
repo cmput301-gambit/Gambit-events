@@ -109,6 +109,7 @@ class OwnerWaitlistViewModel(
 ) : ViewModel() {
 
     init {
+        // Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 30, 2026; fix for Draw Now needing an app restart to finish.
         // Finish any lottery whose registration ended while the app was open,
         // so the owner doesn't need to restart the app to see the results.
         viewModelScope.launch {
@@ -206,6 +207,7 @@ class OwnerWaitlistViewModel(
         pendingDrawId.value = null
         viewModelScope.launch {
             try {
+                // Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 30, 2026; fix for Draw Now needing an app restart to finish.
                 // NonCancellable: leaving the screen must not stop a draw halfway,
                 // which left it stuck until the app was restarted.
                 val drew = withContext(NonCancellable) {

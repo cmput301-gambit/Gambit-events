@@ -272,6 +272,7 @@ private fun ReserveForm(
             checked = state.sendNotification,
             colors = CheckboxDefaults.colors(checkedColor = CampPrimary),
         )
+        // Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 30, 2026; reservation/cancellation confirmation notification tick box (US 01.05.02, 01.07.02).
         Text("Send me a notification confirming my reservation.", fontSize = 15.sp, color = CampText)
     }
 

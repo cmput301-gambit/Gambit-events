@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import com.campsitereservationapp.ui.theme.CampSecondary
 
 /** Colour of a filled star, matching the blue stars in the mockups. */
+// Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 30, 2026; fix so colour blind mode recolours every themed colour, not just some.
 val StarFilled get() = CampSecondary
 
 /** Colour of an empty star. */

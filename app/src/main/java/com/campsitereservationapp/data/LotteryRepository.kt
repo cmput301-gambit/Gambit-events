@@ -126,6 +126,8 @@ class LotteryRepository(
      * Draws one lottery in the DRAWN stage and sends its win/lose
      * notifications. Does nothing if it isn't DRAWN (for example, another
      * device already drew it).
+     *
+     * Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 30, 2026; fix for Draw Now needing an app restart to finish.
      */
     private suspend fun drawAndNotify(lotteryId: String, handler: NotificationHandler) {
         val drawn = modify(lotteryId) { it.drawn() } ?: return
@@ -183,6 +185,7 @@ class LotteryRepository(
         modify(lotteryId) { lottery ->
             if (lottery.ownerId == hostId) lottery.readyToDrawNow() else null
         } ?: return false
+        // Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 30, 2026; fix for Draw Now needing an app restart to finish.
         // Draw this lottery directly, not through a scan of every lottery,
         // so it is finished straight away instead of on the next app start.
         drawAndNotify(lotteryId, handler)

@@ -215,6 +215,8 @@ class NotificationHandler(private val notificationRepository: NotificationReposi
      * @param cancelled true for a cancellation, false for a new reservation
      * @param today the date to put on the notification
      * @return the saved notification
+     *
+     * Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 30, 2026; reservation/cancellation confirmation notification tick box (US 01.05.02, 01.07.02).
      */
     suspend fun sendReservationConfirmation(
         reservation: Reservation,

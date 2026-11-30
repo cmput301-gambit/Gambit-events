@@ -23,6 +23,7 @@ enum class NotificationType {
     SHARED_LOTTERY_OPENED,
 
     /** Confirms a reservation the entrant made, if they asked for it (US 01.05.02). */
+    // Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 30, 2026; reservation/cancellation confirmation notification tick box (US 01.05.02, 01.07.02).
     RESERVATION_CONFIRMED,
 
     /** Confirms a reservation the entrant cancelled, if they asked for it (US 01.07.02). */
@@ -219,6 +220,8 @@ data class Notification(
          * @param cancelled true for a cancellation, false for a new reservation
          * @param createdAt the date the notification is created
          * @return a new unread confirmation
+         *
+         * Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 30, 2026; reservation/cancellation confirmation notification tick box (US 01.05.02, 01.07.02).
          */
         fun reservationConfirmation(
             id: String,

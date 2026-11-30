@@ -216,6 +216,8 @@ class ReserveViewModel(
      * reservation is saved (US 01.05.02).
      *
      * @param newState true to send the notification
+     *
+     * Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 30, 2026; reservation/cancellation confirmation notification tick box (US 01.05.02, 01.07.02).
      */
     fun onToggleSendNotification(newState: Boolean) {
         _uiState.update { it.copy(sendNotification = newState) }
@@ -385,6 +387,7 @@ class ReserveViewModel(
             showError("Those dates were just taken. Pick other dates.")
         } else {
             _uiState.update { it.copy(confirmation = saved, error = null, csvRequested = it.sendCSV) }
+            // Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 30, 2026; reservation/cancellation confirmation notification tick box (US 01.05.02, 01.07.02).
             if (state.sendNotification) {
                 // The reservation is already saved, so a failed notification only gets logged.
                 try {
