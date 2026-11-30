@@ -36,6 +36,7 @@ import com.campsitereservationapp.ui.campsite.RegisterCampsiteScreen
 import com.campsitereservationapp.ui.campsite.CampsiteDetailsScreen
 import com.campsitereservationapp.ui.discovery.CampsiteListScreen
 import com.campsitereservationapp.ui.home.EntrantHomeScreen
+import com.campsitereservationapp.ui.lotteries.MyLotteriesScreen
 import com.campsitereservationapp.ui.profile.EntrantSettingsScreen
 import com.campsitereservationapp.ui.notifications.InboxScreen
 import com.campsitereservationapp.ui.reservations.ReservationListScreen
@@ -86,6 +87,7 @@ fun CampsiteAppEntry(){
             OwnerEditLotteryCampsiteSelectionScreen(navController, lotteryId = lotteryId)
         }
         composable("Reservations") { ReservationListScreen(navController) }
+        composable("MyLotteries") { MyLotteriesScreen(navController) }
         composable("OwnerCampsiteList") { OwnerCampsiteListScreen(navController) }
         composable(
             route = "OwnerCampsiteDetails/{campsiteId}",

@@ -1,110 +1,116 @@
 package com.campsitereservationapp.ui.home
 
-import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.campsitereservationapp.CampsiteApp
+import com.campsitereservationapp.data.CampsiteRepository
+import com.campsitereservationapp.data.ImageRepository
+import com.campsitereservationapp.data.RatingRepository
 import com.campsitereservationapp.data.UserRepository
-import com.campsitereservationapp.model.User
-import kotlinx.coroutines.flow.MutableStateFlow
+import com.campsitereservationapp.model.Campsite
+import com.campsitereservationapp.model.ImageKind
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
-import kotlin.coroutines.cancellation.CancellationException
 
 /**
- * Everything the entrant home screen needs to properly address the current user.
+ * Everything the entrant home screen shows. The screen reads only this class
+ * and never talks to a repository directly.
  *
- * The screen reads only this class. It never talks to a repository directly.
- *
- * @property entrantName determines the text displayed in the "Welcome back, " textbox.
+ * @property entrantName the entrant's name for the welcome line; blank if they haven't set one
+ * @property campsites every campsite, sorted by name
+ * @property campsiteRating each campsite's average star rating, by campsite ID; unrated campsites are missing
+ * @property campsitePosters each campsite's poster as Base64 JPEG text, by campsite ID; campsites with no poster are missing
+ * @property isLoading true until the first data arrives, so the screen doesn't flash "no campsites"
  */
 data class EntrantHomeUiState(
-    val entrantName: String = ""
+    val entrantName: String = "",
+    val campsites: List<Campsite> = emptyList(),
+    val campsiteRating: Map<String, Float> = emptyMap(),
+    val campsitePosters: Map<String, String> = emptyMap(),
+    val isLoading: Boolean = true,
 )
 
 /**
  * Holds the state for the entrant home screen.
  *
- * **Purpose:** provides an entry point for many subsequent screens covering most of the
- * entrant User Stories.
+ * **Purpose:** provides the entrant's name and every campsite, with its
+ * average rating and poster, for the home page's cards.
  *
- * **Design rationale:** MVVM. Receives its repository and user ID from the
+ * **Design rationale:** MVVM. Receives its repositories and user ID from the
  * [com.campsitereservationapp.data.AppContainer] through [Factory], and
- * subscribes to the repository's live stream, so the screen adapts correctly to the current user.
+ * combines four live streams (the entrant's profile, campsites, ratings and
+ * campsite images), so the page updates by itself when any of them change.
+ * The profile itself is created at app start by `CampsiteApp`.
  *
- * **Outstanding issues:** Currently the default screen, when it should be determined by the
- * current users roles.
+ * **Outstanding issues:** this is the start page for everyone, when it should
+ * depend on the current user's roles. Ratings and images are read for every
+ * campsite, which is fine at our size.
  *
- * @property userRepository The shared repository users come from
- * @property currentEntrantId The id of the current user as a string
+ * @property userRepository where the entrant's name comes from
+ * @property campsiteRepository the campsites to list
+ * @property ratingRepository the ratings, averaged for each card
+ * @property imageRepository the posters for each card
+ * @property currentEntrantId the device ID of the entrant using the app
  */
 class EntrantHomeScreenViewModel(
-    private val userRepository: UserRepository,
-    private val currentEntrantId: String,
+    userRepository: UserRepository,
+    campsiteRepository: CampsiteRepository,
+    ratingRepository: RatingRepository,
+    imageRepository: ImageRepository,
+    currentEntrantId: String,
 ) : ViewModel() {
-
-    //Name to be displayed on screen
-    private val entrantName : MutableStateFlow<String> = MutableStateFlow<String>(
-        currentEntrantId
-    )
-    //Updating the users name based on values from the userRepository. When the first time launch screen
-    //is done, this should always return a real name instead of a blank or the device ID.
-    init {
-        viewModelScope.launch {
-            try {
-                val user: User = userRepository.getOrCreate(currentEntrantId)
-                entrantName.update { user.name }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.e("EntrantHome", "Failed to load user $currentEntrantId", e)
-            }
-        }
-    }
 
     /**
      * The current screen state. The screen collects this and redraws
      * every time it changes.
      */
-    val uiState: StateFlow<EntrantHomeUiState> =
-
-        combine(
-            userRepository.observe(currentEntrantId),
-        ) { /*lotteries,*/ user,  -> //The lotteries observing will be used to add an icon over the menu if any have changed
-            EntrantHomeUiState(
-                user[0]?.name ?: "", //Not sure why this needs to be indexed at 0... it works when I add it though.
-            )
-        }
-            .stateIn(
-                scope = viewModelScope,
-                started = SharingStarted.WhileSubscribed(5_000),
-                initialValue = EntrantHomeUiState(),
-            )
-
-
+    val uiState: StateFlow<EntrantHomeUiState> = combine(
+        userRepository.observe(currentEntrantId),
+        campsiteRepository.observeAll(),
+        ratingRepository.observeAll(),
+        imageRepository.observeAll(),
+    ) { user, campsites, ratings, images ->
+        val posterData = images.filter { it.kind == ImageKind.CAMPSITE }.associate { it.id to it.data }
+        EntrantHomeUiState(
+            entrantName = user?.name.orEmpty(),
+            campsites = campsites.sortedBy { it.name.lowercase() },
+            campsiteRating = ratings
+                .groupBy { it.campsiteId }
+                .mapValues { (_, list) -> list.map { it.score }.average().toFloat() },
+            campsitePosters = campsites.mapNotNull { campsite ->
+                campsite.posterImageId?.let { posterData[it] }?.let { campsite.id to it }
+            }.toMap(),
+            isLoading = false,
+        )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = EntrantHomeUiState(),
+    )
 
     companion object {
         /**
-         * Builds this ViewModel with the shared repository from the AppContainer.
+         * Builds this ViewModel with the shared repositories from the AppContainer.
          *
          * Android hands every factory the Application object under
          * APPLICATION_KEY. Because the manifest registers CampsiteApp, we can
          * cast it and reach the container. The ViewModel itself never sees
-         * the container; it only receives the repository it needs.
+         * the container; it only receives the repositories it needs.
          */
         val Factory = viewModelFactory {
             initializer {
                 val app = this[APPLICATION_KEY] as CampsiteApp
                 EntrantHomeScreenViewModel(
                     app.container.userRepository,
-                    app.container.currentUserId
+                    app.container.campsiteRepository,
+                    app.container.ratingRepository,
+                    app.container.imageRepository,
+                    app.container.currentUserId,
                 )
             }
         }
