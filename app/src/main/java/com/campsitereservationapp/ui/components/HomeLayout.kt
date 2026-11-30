@@ -59,6 +59,7 @@ import com.campsitereservationapp.R
 import com.campsitereservationapp.ui.theme.CampBackground
 import com.campsitereservationapp.ui.theme.CampPrimary
 import com.campsitereservationapp.ui.theme.CampPrimaryDark
+import com.campsitereservationapp.ui.theme.CampRed
 import com.campsitereservationapp.ui.theme.CampTertiary
 import com.campsitereservationapp.ui.theme.CampText
 import com.campsitereservationapp.ui.theme.CampWhite
@@ -179,10 +180,15 @@ fun HomeLayout(tabs: List<BarTab>, content: @Composable ColumnScope.() -> Unit) 
  * and an optional button on the right.
  *
  * @param onInboxClick called when the mail icon is tapped
+ * @param hasUnread true to put a red dot on the mail icon, for unread messages or notifications
  * @param trailing an optional button for the right side, such as search
  */
 @Composable
-fun HomeTopBar(onInboxClick: () -> Unit, trailing: (@Composable BoxScope.() -> Unit)? = null) {
+fun HomeTopBar(
+    onInboxClick: () -> Unit,
+    hasUnread: Boolean = false,
+    trailing: (@Composable BoxScope.() -> Unit)? = null,
+) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -191,12 +197,31 @@ fun HomeTopBar(onInboxClick: () -> Unit, trailing: (@Composable BoxScope.() -> U
             .padding(top = 16.dp, start = 16.dp, end = 16.dp),
         contentAlignment = Alignment.Center
     ) {
-        IconButton(onClick = onInboxClick, modifier = Modifier.align(Alignment.CenterStart)) {
-            Image(
-                painter = painterResource(R.drawable.notification_icon),
-                contentDescription = "Messages",
-                modifier = Modifier.size(60.dp)
-            )
+        IconButton(
+            onClick = onInboxClick,
+            modifier = Modifier
+                .align(Alignment.CenterStart)
+                .size(56.dp),
+        ) {
+            Box {
+                Icon(
+                    imageVector = AppIcons.Message,
+                    contentDescription = if (hasUnread) "Inbox, unread items" else "Inbox",
+                    tint = CampText,
+                    modifier = Modifier.size(40.dp),
+                )
+                if (hasUnread) {
+                    // Red dot with a ring the colour of the page, on the icon's corner.
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .size(16.dp)
+                            .background(CampBackground, CircleShape)
+                            .padding(2.dp)
+                            .background(CampRed, CircleShape),
+                    )
+                }
+            }
         }
         Image(
             painter = painterResource(R.drawable.primary_logo),

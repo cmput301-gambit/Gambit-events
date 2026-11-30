@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.campsitereservationapp.R
+import com.campsitereservationapp.ui.components.AppIcons
 import com.campsitereservationapp.ui.components.rememberImageBitmap
 import com.campsitereservationapp.ui.theme.CampBackground
 import com.campsitereservationapp.ui.theme.CampOutline
@@ -111,10 +112,11 @@ fun OwnerCampsiteListScreen(
                 modifier = Modifier.height(48.dp)
             )
 
-            IconButton(onClick = { navController.navigate("Inbox") }) {
-                Image(
-                    painter = painterResource(R.drawable.notification_icon),
-                    contentDescription = "Notifications",
+            IconButton(onClick = { navController.navigate("Inbox?side=owner") }) {
+                Icon(
+                    imageVector = AppIcons.Message,
+                    contentDescription = "Inbox",
+                    tint = CampText,
                     modifier = Modifier.size(32.dp)
                 )
             }

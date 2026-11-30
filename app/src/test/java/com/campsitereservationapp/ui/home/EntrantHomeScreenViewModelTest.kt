@@ -2,12 +2,16 @@ package com.campsitereservationapp.ui.home
 
 import com.campsitereservationapp.data.CampsiteRepository
 import com.campsitereservationapp.data.ImageRepository
+import com.campsitereservationapp.data.MessageRepository
+import com.campsitereservationapp.data.NotificationRepository
 import com.campsitereservationapp.data.MockDataSource
 import com.campsitereservationapp.data.RatingRepository
 import com.campsitereservationapp.data.UserRepository
 import com.campsitereservationapp.model.Campsite
 import com.campsitereservationapp.model.Image
 import com.campsitereservationapp.model.ImageKind
+import com.campsitereservationapp.model.Message
+import com.campsitereservationapp.model.Notification
 import com.campsitereservationapp.model.Rating
 import com.campsitereservationapp.model.User
 import kotlinx.coroutines.Dispatchers
@@ -39,6 +43,8 @@ class EntrantHomeScreenViewModelTest {
     private lateinit var campsiteRepository: CampsiteRepository
     private lateinit var ratingRepository: RatingRepository
     private lateinit var imageRepository: ImageRepository
+    private lateinit var notificationRepository: NotificationRepository
+    private lateinit var messageRepository: MessageRepository
     private lateinit var viewModel: EntrantHomeScreenViewModel
 
     @Before
@@ -48,8 +54,11 @@ class EntrantHomeScreenViewModelTest {
         campsiteRepository = CampsiteRepository(MockDataSource())
         ratingRepository = RatingRepository(MockDataSource())
         imageRepository = ImageRepository(MockDataSource())
+        notificationRepository = NotificationRepository(MockDataSource())
+        messageRepository = MessageRepository(MockDataSource())
         viewModel = EntrantHomeScreenViewModel(
-            userRepository, campsiteRepository, ratingRepository, imageRepository, "entrant-priya"
+            userRepository, campsiteRepository, ratingRepository, imageRepository,
+            notificationRepository, messageRepository, "entrant-priya"
         )
     }
 
@@ -68,6 +77,24 @@ class EntrantHomeScreenViewModelTest {
         assertFalse(state.isLoading)
         assertTrue(state.campsites.isEmpty())
         assertEquals("", state.entrantName)
+        assertFalse(state.hasUnread)
+    }
+
+    @Test
+    fun mailDotShowsForAnUnreadNotificationOrMessage() = runTest {
+        backgroundScope.launch(testDispatcher) { viewModel.uiState.collect {} }
+
+        // Read items don't count.
+        notificationRepository.add(Notification(id = "n1", recipientId = "entrant-priya", message = "You won!", read = true))
+        advanceUntilIdle()
+        assertFalse(viewModel.uiState.value.hasUnread)
+
+        // An unread message to Priya turns the dot on.
+        messageRepository.add(
+            Message(id = "m1", reservationId = "res-1", senderId = "owner-bobby", recipientId = "entrant-priya", text = "Hi!")
+        )
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.hasUnread)
     }
 
     @Test

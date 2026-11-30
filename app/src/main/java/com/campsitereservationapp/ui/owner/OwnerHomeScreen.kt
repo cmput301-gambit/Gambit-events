@@ -106,7 +106,7 @@ fun OwnerHomeScreen(
                 ),
             ),
         ),
-        onInboxClick = { go("Inbox") },
+        onInboxClick = { go("Inbox?side=owner") },
         onAddCampsite = { go("RegisterCampsite") },
         onEditCampsite = { id -> go("EditCampsite/$id") },
     )
@@ -130,7 +130,7 @@ fun OwnerHomeContent(
     onEditCampsite: (campsiteId: String) -> Unit,
 ) {
     HomeLayout(tabs = tabs) {
-        HomeTopBar(onInboxClick = onInboxClick)
+        HomeTopBar(onInboxClick = onInboxClick, hasUnread = state.hasUnread)
         WelcomeLine(greeting = "Welcome, Campsite Owner", name = state.ownerName)
         Text(
             "Your Campsites",

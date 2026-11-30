@@ -38,18 +38,17 @@ import com.campsitereservationapp.model.Notification
 import com.campsitereservationapp.model.NotificationType
 import com.campsitereservationapp.ui.components.PersonLine
 import com.campsitereservationapp.ui.components.Pill
+import com.campsitereservationapp.ui.components.notificationTypeColor
+import com.campsitereservationapp.ui.components.notificationTypeLabel
 import com.campsitereservationapp.ui.components.ScreenHeader
 import com.campsitereservationapp.ui.components.isDark
 import com.campsitereservationapp.ui.theme.CampBackground
 import com.campsitereservationapp.ui.theme.CampCream
 import com.campsitereservationapp.ui.theme.CampOutline
 import com.campsitereservationapp.ui.theme.CampPrimary
-import com.campsitereservationapp.ui.theme.CampRed
-import com.campsitereservationapp.ui.theme.CampSecondary
 import com.campsitereservationapp.ui.theme.CampSubtleText
 import com.campsitereservationapp.ui.theme.CampText
 import com.campsitereservationapp.ui.theme.CampWhite
-import com.campsitereservationapp.ui.theme.CampYellow
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -102,8 +101,8 @@ fun AdminNotificationLogScreen(
             }
             items(NotificationType.entries) { type ->
                 FilterPill(
-                    label = typeLabel(type),
-                    color = typeColor(type),
+                    label = notificationTypeLabel(type),
+                    color = notificationTypeColor(type),
                     selected = state.typeFilter == type,
                     onClick = { viewModel.onTypeFilterChange(type) }
                 )
@@ -119,7 +118,7 @@ fun AdminNotificationLogScreen(
             ) {
                 Text(
                     text = if (state.typeFilter == null) "No notifications sent yet."
-                    else "No ${typeLabel(state.typeFilter!!).lowercase()} notifications yet.",
+                    else "No ${notificationTypeLabel(state.typeFilter!!).lowercase()} notifications yet.",
                     style = MaterialTheme.typography.bodyLarge,
                     color = CampSubtleText
                 )
@@ -186,7 +185,7 @@ private fun AdminNotificationCard(row: AdminNotificationRow) {
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Pill(text = typeLabel(notification.type), color = typeColor(notification.type))
+                Pill(text = notificationTypeLabel(notification.type), color = notificationTypeColor(notification.type))
                 Spacer(modifier = Modifier.weight(1f))
                 Text(text = whenLabel(notification), fontSize = 12.sp, color = CampSubtleText)
             }
@@ -263,18 +262,3 @@ private fun countLabel(state: AdminNotificationLogUiState): String = when {
 private fun whenLabel(notification: Notification): String =
     notification.sentAt?.format(DATE_TIME_FORMAT) ?: notification.createdAt.format(DATE_FORMAT)
 
-private fun typeLabel(type: NotificationType): String = when (type) {
-    NotificationType.LOTTERY_WON -> "Lottery won"
-    NotificationType.LOTTERY_LOST -> "Not selected"
-    NotificationType.OWNER_MESSAGE -> "Owner message"
-    NotificationType.RESERVATION_REJECTED -> "Rejected"
-    NotificationType.SHARED_LOTTERY_OPENED -> "Lottery opened"
-}
-
-private fun typeColor(type: NotificationType): Color = when (type) {
-    NotificationType.LOTTERY_WON -> CampPrimary
-    NotificationType.LOTTERY_LOST -> CampYellow
-    NotificationType.OWNER_MESSAGE -> CampSecondary
-    NotificationType.RESERVATION_REJECTED -> CampRed
-    NotificationType.SHARED_LOTTERY_OPENED -> CampYellow
-}

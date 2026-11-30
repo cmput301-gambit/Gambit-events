@@ -8,6 +8,8 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.campsitereservationapp.CampsiteApp
 import com.campsitereservationapp.data.CampsiteRepository
 import com.campsitereservationapp.data.ImageRepository
+import com.campsitereservationapp.data.MessageRepository
+import com.campsitereservationapp.data.NotificationRepository
 import com.campsitereservationapp.data.RatingRepository
 import com.campsitereservationapp.data.UserRepository
 import com.campsitereservationapp.model.Campsite
@@ -24,6 +26,7 @@ import kotlinx.coroutines.flow.stateIn
  * @property ratings each campsite's average star rating, by campsite ID; unrated campsites are missing
  * @property posters each campsite's poster as Base64 JPEG text, by campsite ID; campsites with no poster are missing
  * @property isLoading true until the first data arrives, so the screen doesn't flash "no campsites"
+ * @property hasUnread true when the owner has unread messages or notifications, for the mail icon's dot
  */
 data class OwnerHomeUiState(
     val ownerName: String = "",
@@ -31,6 +34,7 @@ data class OwnerHomeUiState(
     val ratings: Map<String, Float> = emptyMap(),
     val posters: Map<String, String> = emptyMap(),
     val isLoading: Boolean = true,
+    val hasUnread: Boolean = false,
 )
 
 /**
@@ -52,6 +56,8 @@ data class OwnerHomeUiState(
  * @property campsiteRepository where the owner's campsites come from
  * @property ratingRepository the ratings, averaged for each card
  * @property imageRepository the posters for each card
+ * @property notificationRepository unread notifications, for the mail icon's dot
+ * @property messageRepository unread messages, for the mail icon's dot
  * @property currentUserId the device ID of the owner using the app
  */
 class OwnerHomeViewModel(
@@ -59,6 +65,8 @@ class OwnerHomeViewModel(
     campsiteRepository: CampsiteRepository,
     ratingRepository: RatingRepository,
     imageRepository: ImageRepository,
+    notificationRepository: NotificationRepository,
+    messageRepository: MessageRepository,
     currentUserId: String,
 ) : ViewModel() {
 
@@ -68,7 +76,9 @@ class OwnerHomeViewModel(
         campsiteRepository.observeByOwner(currentUserId),
         ratingRepository.observeAll(),
         imageRepository.observeByUploader(currentUserId),
-    ) { user, campsites, ratings, images ->
+        notificationRepository.observeUnreadCount(currentUserId)
+            .combine(messageRepository.observeUnreadCount(currentUserId)) { a, b -> a + b > 0 },
+    ) { user, campsites, ratings, images, hasUnread ->
         val ownIds = campsites.map { it.id }.toSet()
         val posterData = images.associate { it.id to it.data }
         OwnerHomeUiState(
@@ -82,6 +92,7 @@ class OwnerHomeViewModel(
                 campsite.posterImageId?.let { posterData[it] }?.let { campsite.id to it }
             }.toMap(),
             isLoading = false,
+            hasUnread = hasUnread,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -99,6 +110,8 @@ class OwnerHomeViewModel(
                     app.container.campsiteRepository,
                     app.container.ratingRepository,
                     app.container.imageRepository,
+                    app.container.notificationRepository,
+                    app.container.messageRepository,
                     app.container.currentUserId,
                 )
             }
