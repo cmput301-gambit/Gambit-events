@@ -128,6 +128,7 @@ class NotifyWaitlistViewModel(
                 _uiState.value = blocked(LOTTERY_GONE)
                 return
             }
+            // Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 29, 2026; shared lotteries across campsite owners (US 02.04.08).
             // Co-owners of a shared lottery can message its waitlist too (US 02.04.08).
             if (!lottery.isRunBy(currentUserId)) {
                 _uiState.value = blocked(NOT_OWNER)
@@ -172,6 +173,7 @@ class NotifyWaitlistViewModel(
                 stop(LOTTERY_GONE)
                 return
             }
+            // Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 29, 2026; shared lotteries across campsite owners (US 02.04.08).
             if (!latest.isRunBy(currentUserId)) {
                 stop(NOT_OWNER)
                 return

@@ -357,6 +357,8 @@ class CampsiteFormViewModel(
      * and poster, using [CascadeDeleter]. Only the campsite's owner can delete it;
      * anyone else, or a form that isn't editing, is ignored. Sets [CampsiteFormUiState.isDeleted]
      * on success so the screen can close.
+     *
+     * Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 28, 2026; owners delete their own campsite with the cascade deleter.
      */
     fun deleteCampsite() {
         val campsiteId = editingCampsiteId ?: return

@@ -38,16 +38,14 @@ val CampTertiary = Color(0xFFC3C4C2)
 /** White text on coloured buttons and white cards. */
 val CampWhite = Color(0xFFFFFFFF)
 
-/**
- * Dark green for page titles (dark blue in colour blind mode).
- *
- */
+/** Dark green for page titles (dark blue in colour blind mode). */
 val CampPrimaryDark: Color get() = cb(Color(0xFF2C3E2B), Color(0xFF003A5C))
 
 /**
  * Pale green behind the users own chat bubbles and other light green
  * highlights (pale blue in colour blind mode).
  *
+ * Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 30, 2026; colour blind version of the light green.
  */
 val CampPrimaryLight: Color get() = cb(Color(0xFFDCE5D3), Color(0xFFD3E5F2))
 
