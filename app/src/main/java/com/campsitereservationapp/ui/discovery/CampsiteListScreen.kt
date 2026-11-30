@@ -90,6 +90,8 @@ import java.time.Instant
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import kotlin.math.roundToInt
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.filled.QrCodeScanner
 
 // Short date for the filter panel, like 9/13/26.
 private val shortDate = DateTimeFormatter.ofPattern("M/d/yy")
@@ -186,12 +188,18 @@ fun CampsiteListScreen(
                     modifier = Modifier.weight(1f),
                 )
 
-                Button(
-                    onClick = {
-                        cameraLauncher.launch()
-                    }
+                Spacer(Modifier.width(8.dp))
+                IconButton(
+                    onClick = { cameraLauncher.launch() },
+                    modifier = Modifier
+                        .size(48.dp)
+                        .background(CampPrimary, CircleShape),
                 ) {
-                    Text("Scan QR Code")
+                    Icon(
+                        Icons.Filled.QrCodeScanner,
+                        contentDescription = "Scan QR code",
+                        tint = Color.White,
+                    )
                 }
             }
         }
