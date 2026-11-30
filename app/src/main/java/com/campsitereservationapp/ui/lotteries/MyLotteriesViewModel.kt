@@ -13,6 +13,7 @@ import com.campsitereservationapp.model.DateRange
 import com.campsitereservationapp.model.Lottery
 import com.campsitereservationapp.model.LotteryStatus
 import com.campsitereservationapp.model.Reservation
+import com.campsitereservationapp.model.ReservationStatus
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -34,6 +35,9 @@ enum class MyLotteryStatus {
 
     /** Won and booked their dates. */
     BOOKED,
+
+    /** Won, but the owner turned their booking down, so they can't book again (US 02.08.01). */
+    REJECTED,
 
     /** Not picked in the draw. */
     NOT_SELECTED,
@@ -76,7 +80,8 @@ data class MyLotteriesUiState(
  * Holds the state for the entrant's My Lotteries page.
  *
  * **Purpose:** lists every lottery the entrant joined and where they stand in
- * each: waiting for the draw, won (book now), booked, not selected or declined.
+ * each: waiting for the draw, won (book now), booked, rejected by the owner,
+ * not selected or declined.
  *
  * **Design rationale:** MVVM, built only from what the repositories already
  * store. [LotteryRepository.listLotteries] finds the lotteries the entrant is
@@ -142,9 +147,16 @@ class MyLotteriesViewModel(
             val list = lottery.waitingList
             return when {
                 userId in list.entrantsDeclined -> MyLotteryStatus.DECLINED
-                userId in list.entrantWinners ->
-                    if (reservations.any { it.lotteryId == lottery.id && it.isActive }) MyLotteryStatus.BOOKED
-                    else MyLotteryStatus.WON
+                userId in list.entrantWinners -> {
+                    // Same order as the reserve page: an active booking first, then a rejected one,
+                    // which blocks booking again. A cancelled booking can be remade, so it counts as won.
+                    val own = reservations.filter { it.lotteryId == lottery.id }
+                    when {
+                        own.any { it.isActive } -> MyLotteryStatus.BOOKED
+                        own.any { it.status == ReservationStatus.REJECTED } -> MyLotteryStatus.REJECTED
+                        else -> MyLotteryStatus.WON
+                    }
+                }
                 userId in list.entrantLosers -> MyLotteryStatus.NOT_SELECTED
                 lottery.stage == LotteryStatus.OPEN -> MyLotteryStatus.WAITING
                 else -> MyLotteryStatus.DRAWING

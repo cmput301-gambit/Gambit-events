@@ -143,6 +143,24 @@ class MyLotteriesViewModelTest {
     }
 
     @Test
+    fun winnerWhoseBookingWasRejectedShowsRejectedNotWon() {
+        val won = lottery("lot-won", listOf("camp-pine"), LotteryStatus.CLOSED,
+            WaitingList(entrantList = listOf(priya), entrantWinners = listOf(priya)))
+        val rejected = Reservation(
+            id = "res-1", entrantId = priya, campsiteId = "camp-pine", lotteryId = "lot-won", dates = stay,
+            status = ReservationStatus.REJECTED, rejectionReason = "Forest fire closure",
+        )
+
+        // The reserve page blocks rebooking after a rejection, so the card mustn't offer "Book".
+        assertEquals(MyLotteryStatus.REJECTED, MyLotteriesViewModel.statusOf(won, priya, listOf(rejected)))
+        // A rejection from a different lottery doesn't count.
+        assertEquals(
+            MyLotteryStatus.WON,
+            MyLotteriesViewModel.statusOf(won, priya, listOf(rejected.copy(lotteryId = "lot-other"))),
+        )
+    }
+
+    @Test
     fun declinedAndDrawPendingStatuses() {
         val declined = lottery("lot-1", listOf("camp-pine"), LotteryStatus.CLOSED,
             WaitingList(entrantList = listOf(priya), entrantsDeclined = listOf(priya)))

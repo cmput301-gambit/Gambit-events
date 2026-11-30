@@ -40,6 +40,7 @@ import com.campsitereservationapp.ui.components.Pill
 import com.campsitereservationapp.ui.components.ScreenHeader
 import com.campsitereservationapp.ui.theme.CampBackground
 import com.campsitereservationapp.ui.theme.CampPrimary
+import com.campsitereservationapp.ui.theme.CampRed
 import com.campsitereservationapp.ui.theme.CampSecondary
 import com.campsitereservationapp.ui.theme.CampSubtleText
 import com.campsitereservationapp.ui.theme.CampTertiary
@@ -54,8 +55,8 @@ import java.time.format.DateTimeFormatter
  * The entrant's My Lotteries page, opened from Lotteries on the entrant home bar.
  *
  * **Purpose:** shows every lottery the entrant joined and where they stand:
- * waiting for the draw, won (with a Book button), booked, not selected or
- * declined. Tapping a card opens that campsite's details.
+ * waiting for the draw, won (with a Book button), booked, booking rejected,
+ * not selected or declined. Tapping a card opens that campsite's details.
  *
  * **Design rationale:** read-only, like the reservations list. Joining,
  * leaving and booking already live on the campsite details and reserve pages,
@@ -204,6 +205,7 @@ private fun statusLabel(status: MyLotteryStatus): String = when (status) {
     MyLotteryStatus.WAITING -> "Waiting for draw"
     MyLotteryStatus.DRAWING -> "Drawing soon"
     MyLotteryStatus.BOOKED -> "Booked"
+    MyLotteryStatus.REJECTED -> "Booking rejected"
     MyLotteryStatus.NOT_SELECTED -> "Not selected"
     MyLotteryStatus.DECLINED -> "Declined"
 }
@@ -212,6 +214,7 @@ private fun statusColor(status: MyLotteryStatus): Color = when (status) {
     MyLotteryStatus.WON -> CampYellow
     MyLotteryStatus.WAITING, MyLotteryStatus.DRAWING -> CampSecondary
     MyLotteryStatus.BOOKED -> CampPrimary
+    MyLotteryStatus.REJECTED -> CampRed
     MyLotteryStatus.NOT_SELECTED, MyLotteryStatus.DECLINED -> CampTertiary
 }
 
