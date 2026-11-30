@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.automirrored.filled.Send
@@ -88,6 +89,7 @@ import com.campsitereservationapp.ui.theme.CampsiteReservationAppTheme
 object AppIcons {
     val Back = Icons.AutoMirrored.Filled.ArrowBack
     val Forward = Icons.AutoMirrored.Filled.KeyboardArrowRight
+    val Previous = Icons.AutoMirrored.Filled.KeyboardArrowLeft
 
     // Things in the app
     val Campsite = Icons.Filled.LocationOn

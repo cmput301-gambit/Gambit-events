@@ -1,10 +1,13 @@
 package com.campsitereservationapp.ui.campsite
 
 import com.campsitereservationapp.data.CampsiteRepository
+import com.campsitereservationapp.data.ImageRepository
 import com.campsitereservationapp.data.MockDataSource
 import com.campsitereservationapp.data.ReservationRepository
 import com.campsitereservationapp.data.UserRepository
 import com.campsitereservationapp.model.Campsite
+import com.campsitereservationapp.model.Image
+import com.campsitereservationapp.model.ImageKind
 import com.campsitereservationapp.model.DateRange
 import com.campsitereservationapp.model.Entrant
 import com.campsitereservationapp.model.Reservation
@@ -32,6 +35,7 @@ class BookedDatesViewModelTest {
     private lateinit var campsiteRepository: CampsiteRepository
     private lateinit var reservationRepository: ReservationRepository
     private lateinit var userRepository: UserRepository
+    private lateinit var imageRepository: ImageRepository
     private lateinit var viewModel: BookedDatesViewModel
     private val fixedToday = LocalDate.of(2026, 11, 1)
 
@@ -41,11 +45,13 @@ class BookedDatesViewModelTest {
         campsiteRepository = CampsiteRepository(MockDataSource())
         reservationRepository = ReservationRepository(MockDataSource())
         userRepository = UserRepository(MockDataSource())
+        imageRepository = ImageRepository(MockDataSource())
 
         viewModel = BookedDatesViewModel(
             reservationRepository = reservationRepository,
             userRepository = userRepository,
             campsiteRepository = campsiteRepository,
+            imageRepository = imageRepository,
             campsiteId = "camp-pine-1",
             today = fixedToday
         )
@@ -84,6 +90,34 @@ class BookedDatesViewModelTest {
         assertEquals(1, state.bookedDatesList.size)
         assertEquals("Noah W", state.bookedDatesList[0].entrantName)
         assertEquals(setOf(2, 3, 4, 5), state.bookedDaysOfMonth)
+    }
+
+    @Test
+    fun viewModel_showsEachEntrantsProfilePicture() = runTest {
+        backgroundScope.launch(testDispatcher) {
+            viewModel.uiState.collect {}
+        }
+
+        campsiteRepository.add(Campsite(id = "camp-pine-1", name = "Pine Ridge"))
+        imageRepository.add(Image("img-noah", "user-noah", ImageKind.PROFILE, "user-noah", "noah-jpeg"))
+        userRepository.add(User(id = "user-noah", name = "Noah W", profileImageId = "img-noah"))
+        userRepository.add(User(id = "user-priya", name = "Priya S"))
+        reservationRepository.add(
+            Reservation(id = "res-1", entrantId = "user-noah", campsiteId = "camp-pine-1",
+                dates = DateRange(LocalDate.of(2026, 11, 2), LocalDate.of(2026, 11, 3)))
+        )
+        reservationRepository.add(
+            Reservation(id = "res-2", entrantId = "user-priya", campsiteId = "camp-pine-1",
+                dates = DateRange(LocalDate.of(2026, 11, 8), LocalDate.of(2026, 11, 9)))
+        )
+
+        testScheduler.advanceUntilIdle()
+
+        // Noah has a picture; Priya doesn't, so the screen shows the placeholder.
+        assertEquals(
+            listOf("noah-jpeg", null),
+            viewModel.uiState.value.bookedDatesList.map { it.entrantPicture },
+        )
     }
 
     @Test

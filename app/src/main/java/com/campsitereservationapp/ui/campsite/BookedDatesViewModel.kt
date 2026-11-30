@@ -9,6 +9,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.campsitereservationapp.CampsiteApp
 import com.campsitereservationapp.data.CampsiteRepository
+import com.campsitereservationapp.data.ImageRepository
 import com.campsitereservationapp.data.Filter
 import com.campsitereservationapp.data.ReservationRepository
 import com.campsitereservationapp.data.UserRepository
@@ -29,6 +30,7 @@ import java.util.Locale
  *
  * @property reservationId unique ID of the reservation
  * @property entrantName display name of the entrant who booked the dates
+ * @property entrantPicture their profile picture as Base64 JPEG text, or null for the placeholder
  * @property dateRangeText formatted date range text (e.g., "Dec 3–5" or "Dec 30 – Jan 2")
  * @property startDate start date of the booking
  * @property endDate finish date of the booking
@@ -40,7 +42,8 @@ data class BookedDateItem(
     val dateRangeText: String,
     val startDate: LocalDate,
     val endDate: LocalDate,
-    val daysOfMonth: List<Int> = emptyList()
+    val daysOfMonth: List<Int> = emptyList(),
+    val entrantPicture: String? = null,
 )
 
 /**
@@ -84,6 +87,7 @@ data class BookedDatesUiState(
  * @property reservationRepository shared repository for reservations
  * @property userRepository shared repository for resolving entrant names
  * @property campsiteRepository shared repository for resolving campsite names
+ * @property imageRepository shared repository for the entrants' profile pictures
  * @property campsiteId ID of the campsite whose booked dates are being viewed
  * @property today reference date for filtering past bookings (defaults to [LocalDate.now])
  */
@@ -91,6 +95,7 @@ class BookedDatesViewModel(
     private val reservationRepository: ReservationRepository,
     private val userRepository: UserRepository,
     private val campsiteRepository: CampsiteRepository,
+    imageRepository: ImageRepository,
     private val campsiteId: String,
     private val today: LocalDate = LocalDate.now()
 ) : ViewModel() {
@@ -104,8 +109,9 @@ class BookedDatesViewModel(
         reservationRepository.observeWhere(Filter("campsiteId", campsiteId) { it.campsiteId == campsiteId }),
         userRepository.observeAll(),
         campsiteRepository.observeAll(),
+        imageRepository.observeProfilePictures(),
         selectedYearMonth
-    ) { reservations, users, campsites, userSelectedMonth ->
+    ) { reservations, users, campsites, pictures, userSelectedMonth ->
         val campsite = campsites.find { it.id == campsiteId }
         val upcomingReservations = reservations.filter { it.isActive && !it.dates.finish.isBefore(today) }
 
@@ -115,15 +121,14 @@ class BookedDatesViewModel(
             .minOrNull() ?: YearMonth.from(today)
 
         val entrantIds = upcomingReservations.map { it.entrantId }.toSet()
-        val userNames = users
-            .filter { it.id in entrantIds }
-            .associate { it.id to (if (it.name.isNotBlank()) it.name else "Entrant") }
+        val entrants = users.filter { it.id in entrantIds }.associateBy { it.id }
 
         val monthFormatter = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault())
         val monthNameText = activeYearMonth.format(monthFormatter)
 
         val bookedItems = upcomingReservations.map { res ->
-            val entrantName = userNames[res.entrantId] ?: "Entrant"
+            val entrant = entrants[res.entrantId]
+            val entrantName = entrant?.name?.takeIf { it.isNotBlank() } ?: "Entrant"
             val formattedDates = formatBookedDates(res.dates.start, res.dates.finish)
             val daysList = calculateDaysInYearMonth(res.dates.start, res.dates.finish, activeYearMonth)
             BookedDateItem(
@@ -132,7 +137,8 @@ class BookedDatesViewModel(
                 dateRangeText = formattedDates,
                 startDate = res.dates.start,
                 endDate = res.dates.finish,
-                daysOfMonth = daysList
+                daysOfMonth = daysList,
+                entrantPicture = entrant?.profileImageId?.let { pictures[it] },
             )
         }.sortedBy { it.startDate }
 
@@ -188,6 +194,7 @@ class BookedDatesViewModel(
                     app.container.reservationRepository,
                     app.container.userRepository,
                     app.container.campsiteRepository,
+                    app.container.imageRepository,
                     campsiteId
                 )
             }
