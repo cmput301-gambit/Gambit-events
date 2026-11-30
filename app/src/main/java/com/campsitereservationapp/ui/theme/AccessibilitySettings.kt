@@ -30,3 +30,26 @@ data class AccessibilitySettings(
 object ColorBlindPalette {
     val enabled by mutableStateOf(false)
 }
+
+/**
+ * Picks color or colour blind safe when mode is on
+ *
+ * @param normal
+ * @param colorBlind
+ * @return
+ */
+
+fun cb(normal: Color, colorBlind: Color): Color =
+    if (ColorBlindPalette.enabled) colorBlind else normal
+
+
+/**
+ * Saves and loads [AccessibilitySettings] on the device.
+ *
+ * **Purpose:** keeps the text size, UI size and color blind choices between launches.
+ *
+ * **Design rationale:** plain SharedPreferences, so no new libraries are needed.
+ * One shared instance, so the settings screen and the app root see the same values.
+ *
+ * **Outstanding issues:** settings are per device, not per account.
+ */
