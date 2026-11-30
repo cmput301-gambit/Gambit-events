@@ -36,6 +36,8 @@ import com.campsitereservationapp.ui.theme.CampSecondary
 import com.campsitereservationapp.ui.theme.CampSubtleText
 import com.campsitereservationapp.ui.theme.CampText
 import com.campsitereservationapp.ui.theme.CampsiteReservationAppTheme
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AccessibilityNew
 
 /**
  * Home page for entrants, and the app's start page.
@@ -74,6 +76,7 @@ fun EntrantHomeScreen(
                 "Profile", AppIcons.User, CampSecondary,
                 actions = listOf(
                     MenuAction("Edit Profile", AppIcons.Edit) { go("UserSettings") },
+                    MenuAction("Accessibility", Icons.Rounded.AccessibilityNew) { go("Accessibility") },
                     MenuAction("Owner View", AppIcons.Tent) { go("OwnerHome") },
                     MenuAction("Admin View", AppIcons.Admin) { go("AdminHome") },
                 ),

@@ -3,8 +3,8 @@ package com.campsitereservationapp.ui.theme
 import androidx.compose.ui.graphics.Color
 
 val CampBackground = Color(0xFFEDE7D9)
-val CampPrimary = Color(0xFF50723C)
-val CampSecondary = Color(0xFF90C2E7)
+val CampPrimary: Color get() = cb(Color(0xFF55713D), Color(0xFF0072B2))
+val CampSecondary: Color get() = cb(Color(0xFFA0C4E8), Color(0xFFE69F00))
 val CampHover = Color(0xFF4F3824)
 val CampText = Color(0xFF000000)
 val CampTertiary = Color(0xFFC3C4C2) //Grey
@@ -23,7 +23,7 @@ val CampCream = Color(0xFFF5F1EA)
 val CampYellow = Color(0xFFE2C044)
 
 /** Red for delete, remove and reject buttons. */
-val CampRed = Color(0xFFE53935)
+val CampRed: Color get() = cb(Color(0xFFD94040), Color(0xFFD55E00))
 
 /** Dark grey for small helper text such as dates and device IDs. */
 val CampSubtleText = Color(0xFF4A4A4A)
