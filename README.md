@@ -23,6 +23,7 @@ All project deliverables are in the [Wiki](https://github.com/cmput301-gambit/ga
 - [Project Problem Description](https://ualberta-cmput301.github.io/projects/project_problem_descr.html)
 - [Project Part 2 Demo Repository](https://github.com/HozierDdd/CMPUT301-final/tree/main)
 - [Barcode Scanner Using ML Kit](https://developers.google.com/ml-kit/vision/barcode-scanning/android)
+- [Reference for Downloadable CSV](https://www.youtube.com/watch?v=VH7YV1U1fVk)
 
 ## AI Use Statement
 
