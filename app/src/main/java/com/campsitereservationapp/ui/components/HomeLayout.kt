@@ -63,7 +63,6 @@ import com.campsitereservationapp.ui.theme.CampRed
 import com.campsitereservationapp.ui.theme.CampTertiary
 import com.campsitereservationapp.ui.theme.CampText
 import com.campsitereservationapp.ui.theme.CampWhite
-import com.campsitereservationapp.ui.theme.cb
 
 /*
  * The shared frame of the entrant and owner home pages: the top bar, the
@@ -92,15 +91,6 @@ private const val PILL_MILLIS = 220
 
 /** How long the menu's buttons and labels take to fade in or out. */
 private const val FADE_MILLIS = 140
-
-/**
- * Fill of the pill behind an open menu, also used for the icons on its white
- * buttons: dark green normally, dark blue in colour blind mode so the menu
- * matches the blue and orange colour blind palette.
- *
- * Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 30, 2026; colour blind version of the bottom bar menu.
- */
-private val MenuPill: Color get() = cb(CampPrimaryDark, Color(0xFF003A5C))
 
 /**
  * One button in an open menu.
@@ -316,7 +306,7 @@ private fun BarTabItem(
     // Timing: the pill darkens and grows first, then the buttons and their labels fade in
     // together once it's mostly there. Closing runs the other way round.
     val pillColor by animateColorAsState(
-        targetValue = if (isOpen) MenuPill else Color.Transparent,
+        targetValue = if (isOpen) CampPrimaryDark else Color.Transparent,
         animationSpec = tween(PILL_MILLIS),
         label = "pill",
     )
@@ -375,7 +365,7 @@ private fun BarTabItem(
 private fun ActionButton(action: MenuAction, labelsOnLeft: Boolean, onClick: () -> Unit) {
     // The label hangs outside this 56dp box, so it doesn't widen the bar's columns.
     Box(modifier = Modifier.size(56.dp)) {
-        RoundIcon(icon = action.icon, fill = CampWhite, description = action.label, onClick = onClick, tint = MenuPill)
+        RoundIcon(icon = action.icon, fill = CampWhite, description = action.label, onClick = onClick, tint = CampPrimaryDark)
         Text(
             text = action.label,
             color = CampWhite,
