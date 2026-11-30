@@ -1,0 +1,32 @@
+package com.campsitereservationapp.ui.theme
+
+import android.content.Context
+import android.icu.number.Scale
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+/**
+ * User accessibility settings
+ * @property colorBlind
+ * @property textScale
+ * @property uiScale
+ */
+
+data class AccessibilitySettings(
+    val colorBlind: Boolean = false,
+    val textScale: Float = 1f,
+    val uiScale: Float = 1f,
+)
+
+/**
+ * Colorblind is either on or off
+ */
+
+object ColorBlindPalette {
+    val enabled by mutableStateOf(false)
+}
