@@ -68,7 +68,8 @@ import com.campsitereservationapp.ui.theme.CampTertiary
  * @param navController navigation controller used for back navigation
  * @param viewModel view model providing owner reservation list state
  * @param onReservationClick callback when a reservation card is clicked, after the popup opens
- * @param onChatClick callback when the chat button on a reservation card is clicked
+ * @param onChatClick callback when the chat button on a reservation card is clicked, after the
+ * conversation screen opens
  */
 @Composable
 fun OwnerReservationListScreen(
@@ -95,7 +96,11 @@ fun OwnerReservationListScreen(
             viewModel.onReservationSelected(it.id)
             onReservationClick(it)
         },
-        onChatClick = onChatClick,
+        // Opens the chat with this guest, like Owner Guests and the entrant's reservations do.
+        onChatClick = {
+            navController.navigate("Conversation/${it.id}")
+            onChatClick(it)
+        },
     )
 
     state.selected?.let { item ->
