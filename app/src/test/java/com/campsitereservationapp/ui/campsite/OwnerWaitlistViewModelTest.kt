@@ -2,6 +2,7 @@ package com.campsitereservationapp.ui.campsite
 
 import android.util.Log
 import com.campsitereservationapp.data.CampsiteRepository
+import com.campsitereservationapp.data.ImageRepository
 import com.campsitereservationapp.data.LotteryRepository
 import com.campsitereservationapp.data.MessageRepository
 import com.campsitereservationapp.data.MockDataSource
@@ -12,6 +13,8 @@ import com.campsitereservationapp.model.Campsite
 import com.campsitereservationapp.model.DateRange
 import com.campsitereservationapp.model.Lottery
 import com.campsitereservationapp.model.LotteryStatus
+import com.campsitereservationapp.model.Image
+import com.campsitereservationapp.model.ImageKind
 import com.campsitereservationapp.model.Message
 import com.campsitereservationapp.model.Reservation
 import com.campsitereservationapp.model.User
@@ -57,6 +60,7 @@ class OwnerWaitlistViewModelTest {
     private lateinit var userRepository: UserRepository
     private lateinit var messageRepository: MessageRepository
     private lateinit var reservationRepository: ReservationRepository
+    private lateinit var imageRepository: ImageRepository
 
     private val registrationPeriod = DateRange(LocalDate.now().plusDays(1), LocalDate.now().plusDays(5))
     private val reservationPeriod = DateRange(LocalDate.now().plusDays(6), LocalDate.now().plusDays(8))
@@ -87,8 +91,11 @@ class OwnerWaitlistViewModelTest {
             Campsite("campsite-pine-ridge", ownerId = "owner-bobby", name = "Pine Ridge"),
             Campsite("campsite-aspen-hollow", ownerId = "owner-jill", name = "Aspen Hollow"),
         )))
+        imageRepository = ImageRepository(MockDataSource(listOf(
+            Image("img-priya", "entrant-priya", ImageKind.PROFILE, "entrant-priya", "priya-jpeg"),
+        )))
         userRepository = UserRepository(MockDataSource(listOf(
-            User(id = "entrant-priya", name = "Priya Shah"),
+            User(id = "entrant-priya", name = "Priya Shah", profileImageId = "img-priya"),
             User(id = "entrant-ali", name = "Ali Khan"),
         )))
         lotteryRepository = LotteryRepository(
@@ -112,7 +119,7 @@ class OwnerWaitlistViewModelTest {
 
     private fun viewModelFor(ownerId: String) =
         OwnerWaitlistViewModel(lotteryRepository, campsiteRepository, userRepository, ownerId, reservationRepository,
-            messageRepository)
+            messageRepository, imageRepository)
 
     private fun TestScope.startCollecting(viewModel: OwnerWaitlistViewModel) {
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
@@ -139,6 +146,16 @@ class OwnerWaitlistViewModelTest {
         advanceUntilIdle()
 
         assertEquals(listOf("Priya Shah", "Ali Khan"), viewModel.uiState.value.lotteries[0].entrantNames)
+    }
+
+    @Test
+    fun waitlistShowsProfilePicturesWhereSet() = runTest {
+        val viewModel = viewModelFor("owner-bobby")
+        startCollecting(viewModel)
+        advanceUntilIdle()
+
+        // Priya has a picture; Ali doesn't, so the screen shows the placeholder.
+        assertEquals(listOf("priya-jpeg", null), viewModel.uiState.value.lotteries[0].entrants.map { it.picture })
     }
 
     @Test
