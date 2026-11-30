@@ -8,6 +8,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.campsitereservationapp.CampsiteApp
 import com.campsitereservationapp.data.CampsiteRepository
+import com.campsitereservationapp.data.ImageRepository
 import com.campsitereservationapp.data.ReservationRepository
 import com.campsitereservationapp.data.UserRepository
 import kotlinx.coroutines.Job
@@ -18,6 +19,7 @@ import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
@@ -25,12 +27,14 @@ import kotlin.coroutines.cancellation.CancellationException
  *
  * @property reservationId ID of their reservation, used to open the conversation
  * @property guestName the entrant's name, or "Guest" if they haven't set one
- * @property dates the reserved dates as text, like "2026-12-02 to 2026-12-04"
+ * @property dates the reserved dates as text, like "Dec 2 - Dec 4"
+ * @property picture the entrant's profile picture as Base64 JPEG text, or null for the placeholder
  */
 data class GuestItem(
     val reservationId: String,
     val guestName: String,
     val dates: String,
+    val picture: String? = null,
 )
 
 /**
@@ -39,11 +43,13 @@ data class GuestItem(
  * @property isLoading true until the first data arrives
  * @property guests the campsite's current and upcoming guests, earliest first
  * @property blockedReason why this user can't see the list, or null if they can
+ * @property campsiteName the campsite's name, shown under the title
  */
 data class OwnerGuestsUiState(
     val isLoading: Boolean = true,
     val guests: List<GuestItem> = emptyList(),
     val blockedReason: String? = null,
+    val campsiteName: String = "",
 )
 
 /**
@@ -67,6 +73,7 @@ data class OwnerGuestsUiState(
  * @param reservationRepository where the campsite's reservations come from
  * @param userRepository used to show entrants' names
  * @param campsiteRepository used to check who owns the campsite
+ * @param imageRepository the entrants' profile pictures
  * @param currentUserId the person using the phone; must own the campsite
  * @param today used to hide reservations that have ended; tests pass a fixed date
  */
@@ -74,6 +81,7 @@ class OwnerGuestsViewModel(
     private val reservationRepository: ReservationRepository,
     private val userRepository: UserRepository,
     private val campsiteRepository: CampsiteRepository,
+    private val imageRepository: ImageRepository,
     private val currentUserId: String,
     private val today: LocalDate = LocalDate.now(),
 ) : ViewModel() {
@@ -108,17 +116,21 @@ class OwnerGuestsViewModel(
                 combine(
                     reservationRepository.observeForCampsite(campsiteId),
                     userRepository.observeAll(),
-                ) { reservations, users ->
-                    val namesById = users.associate { it.id to it.name }
+                    imageRepository.observeProfilePictures(),
+                ) { reservations, users, pictures ->
+                    val usersById = users.associateBy { it.id }
                     OwnerGuestsUiState(
                         isLoading = false,
+                        campsiteName = campsite.name,
                         guests = reservations
                             .filter { it.isActive && !it.dates.finish.isBefore(today) }
                             .map {
+                                val guest = usersById[it.entrantId]
                                 GuestItem(
                                     reservationId = it.id,
-                                    guestName = namesById[it.entrantId].takeUnless { name -> name.isNullOrBlank() } ?: "Guest",
-                                    dates = "${it.dates.start} to ${it.dates.finish}",
+                                    guestName = guest?.name.takeUnless { name -> name.isNullOrBlank() } ?: "Guest",
+                                    dates = "${it.dates.start.format(dayFormat)} - ${it.dates.finish.format(dayFormat)}",
+                                    picture = guest?.profileImageId?.let { id -> pictures[id] },
                                 )
                             },
                     )
@@ -131,6 +143,9 @@ class OwnerGuestsViewModel(
             }
         }
     }
+
+    // Shows dates like "Dec 2".
+    private val dayFormat = DateTimeFormatter.ofPattern("MMM d")
 
     private fun blocked(reason: String) = OwnerGuestsUiState(isLoading = false, blockedReason = reason)
 
@@ -146,6 +161,7 @@ class OwnerGuestsViewModel(
                     app.container.reservationRepository,
                     app.container.userRepository,
                     app.container.campsiteRepository,
+                    app.container.imageRepository,
                     app.container.currentUserId,
                 )
             }
