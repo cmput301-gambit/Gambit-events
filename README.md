@@ -9,14 +9,14 @@ All project deliverables are in the [Wiki](https://github.com/cmput301-gambit/ga
 
 ## Student Details
 
-| Student Name | CCID | GitHub | Part 2 Role | Part 3 Role | 
-|---|---|---|---|---|
-| `Muhanad Sawalha` | `msawalha` | `Mooplex` | CRC Cards | Firestore & Models | 
-| `Karl Markowski` | `kjmarkow` | `MayorHotdog` | Product Backlog | Feature: Lotteries | 
-| `Avnil Sharma` | `avnil` | `setab-as` | Wiki Structure and Tool Use | Feature: Campsites | 
-| `Arien Alabar` | `alabar` | `taetark` | UI Mockups and Storyboards | UI: Navigation & Design | 
-| `Noah Walters` | `nwalter1` | `Du-ck-01` | UI Mockups and Storyboards | UI: Entrant Screens | 
-| `Yousif Al-Anbaki` | `alanbaki` | `yousif0606` | Product Backlog | Feature: Notifications & Booking | 
+| Student Name | CCID | GitHub | Part 2 Role | Part 3 Role | Part 4 Role |
+|---|---|---|---|---|---|
+| `Muhanad Sawalha` | `msawalha` | `Mooplex` | CRC Cards | Firestore & Models | Admin Moderation & Cascade Deletes |
+| `Karl Markowski` | `kjmarkow` | `MayorHotdog` | Product Backlog | Feature: Lotteries | Multi-Campsite Lotteries & QR Scanning |
+| `Avnil Sharma` | `avnil` | `setab-as` | Wiki Structure and Tool Use | Feature: Campsites | Campsites, Reviews & Shared Lotteries |
+| `Arien Alabar` | `alabar` | `taetark` | UI Mockups and Storyboards | UI: Navigation & Design | Reservation Lists & UI Redesign |
+| `Noah Walters` | `nwalter1` | `Du-ck-01` | UI Mockups and Storyboards | UI: Entrant Screens | Entrant Profile, Ratings & CSV Export |
+| `Yousif Al-Anbaki` | `alanbaki` | `yousif0606` | Product Backlog | Feature: Notifications & Booking | QR Codes, Notifications & Messaging |
 
 ## References and Resources
 
