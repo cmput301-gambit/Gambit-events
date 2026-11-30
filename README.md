@@ -1,7 +1,6 @@
 # Campsite Reservation System Application
 
-CMPUT 301 Fall 2026 Project\
-Team Gambit
+**CMPUT 301 Fall 2026 - Team Gambit**
 
 ## Project Documentation
 
@@ -26,8 +25,8 @@ All project deliverables are in the [Wiki](https://github.com/cmput301-gambit/ga
 
 ## AI Use Statement
 
-`Anthropic, Claude AI Opus 5.5/Claude AI Sonnet 5.5: KDoc comments, Bug fixing, UI polishes, Architectural consulation, Unit testing (~30%)`
+**Anthropic Claude (Opus 5.5 and Sonnet 5.5, via Claude Code):** KDoc comments, bug fixing, UI polish, architectural consultation and unit testing (about 30% of the work). Code written with AI help is marked in the source with an inline `Citation:` comment.
 
 ## License
 
-See [LICENSE](LICENSE).
+Apache License 2.0. See [LICENSE](LICENSE).
