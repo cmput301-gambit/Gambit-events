@@ -114,6 +114,7 @@ fun EntrantSettingsScreen(
         state = state,
         onBack = { navController.popBackStack() },
         onToggleUpdateUser = viewModel::toggleUpdateUserOpen,
+        onCancelEdit = viewModel::cancelEditProfile,
         onSaveProfile = viewModel::updateUserDetails,
         onToggleNotifications = viewModel::toggleReceiveNotifications,
         onPolicyClick = { navController.navigate("PolicyAndGuidelines") },
@@ -184,6 +185,7 @@ fun EntrantSettingsScreen(
  * @param state what to show
  * @param onBack called when the back arrow is tapped
  * @param onToggleUpdateUser opens or closes the edit popup (the Edit icon)
+ * @param onCancelEdit closes the edit popup and throws away an unsaved picture
  * @param onSaveProfile saves the edited name, phone and email
  * @param onProfilePictureRemoved clears the profile picture
  * @param onToggleNotifications flips the notification opt-out
@@ -197,6 +199,7 @@ fun EntrantSettingsContent(
     state: EntrantSettingsState,
     onBack: () -> Unit,
     onToggleUpdateUser: () -> Unit,
+    onCancelEdit: () -> Unit,
     onSaveProfile: (name: String?, phone: String?, email: String?) -> Unit,
     onProfilePictureRemoved: () -> Unit,
     onToggleNotifications: () -> Unit,
@@ -314,7 +317,8 @@ fun EntrantSettingsContent(
         if (state.isUpdateUserOpen) {
             EditProfilePopup(
                 state = state,
-                onDismiss = onToggleUpdateUser,
+                // Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 30, 2026; fix for Cancel keeping an unsaved picture.
+                onDismiss = onCancelEdit,
                 onSave = onSaveProfile,
                 onPickPicture = {
                     photoPickerLauncher?.launch(
@@ -331,7 +335,7 @@ fun EntrantSettingsContent(
  * The popup the Edit icon opens: name, email, phone and profile picture.
  *
  * @param state the current profile, used to fill the boxes
- * @param onDismiss closes the popup without saving
+ * @param onDismiss closes the popup without saving, throwing away an unsaved picture
  * @param onSave saves the typed name, phone and email
  * @param onPickPicture opens the photo picker
  * @param onRemovePicture clears the profile picture
@@ -417,7 +421,7 @@ private fun EntrantSettingsPreview() {
     CampsiteReservationAppTheme {
         EntrantSettingsContent(
             state = EntrantSettingsState(currentUser = previewUser),
-            onBack = {}, onToggleUpdateUser = {}, onSaveProfile = { _, _, _ -> },
+            onBack = {}, onToggleUpdateUser = {}, onCancelEdit = {}, onSaveProfile = { _, _, _ -> },
             onToggleNotifications = {}, onPolicyClick = {}, onDeleteAccount = {},
             photoPickerLauncher = null,
             onProfilePictureRemoved = {}
@@ -431,7 +435,7 @@ private fun EntrantSettingsPopupPreview() {
     CampsiteReservationAppTheme {
         EntrantSettingsContent(
             state = EntrantSettingsState(currentUser = previewUser, isUpdateUserOpen = true),
-            onBack = {}, onToggleUpdateUser = {}, onSaveProfile = { _, _, _ -> },
+            onBack = {}, onToggleUpdateUser = {}, onCancelEdit = {}, onSaveProfile = { _, _, _ -> },
             onToggleNotifications = {}, onPolicyClick = {}, onDeleteAccount = {},
             photoPickerLauncher = null,
             onProfilePictureRemoved = {}

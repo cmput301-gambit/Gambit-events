@@ -80,6 +80,9 @@ class EntrantSettingsViewModel(
 
     private var isProfileImageUpdated: Boolean = false
     private var newProfileImageId: String? = null
+    // The picture that is actually saved, so Cancel can put it back.
+    // Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 30, 2026; fix for Cancel keeping an unsaved picture.
+    private var savedProfileImage: String? = null
     //Updating the user based on values from the userRepository. When the first time launch screen
     //is done, this should always return a real name instead of a blank or the device ID.
     private val _uiState = MutableStateFlow(EntrantSettingsState( isLoading = true))
@@ -90,6 +93,7 @@ class EntrantSettingsViewModel(
             try {
                 val user = userRepository.getOrCreate(currentUserId)
                 val img = loadProfilePicture(user.profileImageId)
+                savedProfileImage = img
                 _uiState.update { it.copy(currentUser = user, isLoading = false, currentProfileImage = img) }
             } catch (e: CancellationException) {
                 throw e
@@ -163,6 +167,7 @@ class EntrantSettingsViewModel(
                     catch (e: CancellationException) { throw e }
                     catch (e: Exception) { Log.e("EntrantSettings", "Failed to delete image $oldPfpId", e) }
                 }
+                if (isProfileImageUpdated) savedProfileImage = state.currentProfileImage
                 isProfileImageUpdated = false
                 newProfileImageId = null
 
@@ -229,6 +234,19 @@ class EntrantSettingsViewModel(
      */
     fun toggleUpdateUserOpen(){
         _uiState.update { it.copy(isUpdateUserOpen = !_uiState.value.isUpdateUserOpen) }
+    }
+
+    /**
+     * Closes the edit profile popup without saving. A picture picked or removed
+     * in the popup is thrown away and the saved one is shown again, so a later
+     * save (like flipping the notifications switch) can't upload it by accident.
+     *
+     * Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 30, 2026; fix for Cancel keeping an unsaved picture.
+     */
+    fun cancelEditProfile() {
+        isProfileImageUpdated = false
+        newProfileImageId = null
+        _uiState.update { it.copy(isUpdateUserOpen = false, currentProfileImage = savedProfileImage) }
     }
 
     /**
