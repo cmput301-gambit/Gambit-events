@@ -246,7 +246,7 @@ fun CampsiteListScreen(
             item {
                 Text(
                     "No campsites match your search.",
-                    color = Color.White,
+                    color = CampText,
                     modifier = Modifier.padding(8.dp),
                 )
             }
