@@ -199,6 +199,9 @@ data class Lottery(
     /**
      * Returns a copy of this lottery with winners picked at random and
      * everyone else marked as a loser. The stage moves from DRAWN to CLOSED.
+     * Results from any earlier draw (including declines) are replaced, and
+     * [sentNotifications] goes back to false, since nobody has been told the
+     * new results yet.
      *
      * @param random the source of randomness; tests pass a seeded one so
      * results are repeatable
@@ -211,7 +214,12 @@ data class Lottery(
         val losers = entrants.filterNot { it in winners }
         return copy(
             stage = LotteryStatus.CLOSED,
-            waitingList = waitingList.copy(entrantWinners = winners, entrantLosers = losers),
+            sentNotifications = false,
+            waitingList = waitingList.copy(
+                entrantWinners = winners,
+                entrantLosers = losers,
+                entrantsDeclined = emptyList(),
+            ),
         )
     }
 
