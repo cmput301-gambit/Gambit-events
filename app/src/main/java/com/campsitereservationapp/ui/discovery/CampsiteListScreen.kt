@@ -90,6 +90,8 @@ import java.time.Instant
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import kotlin.math.roundToInt
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.filled.QrCodeScanner
 
 // Short date for the filter panel, like 9/13/26.
 private val shortDate = DateTimeFormatter.ofPattern("M/d/yy")
@@ -170,7 +172,7 @@ fun CampsiteListScreen(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(CampPrimary)
+            .background(CampBackground)
             .statusBarsPadding(),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -178,7 +180,7 @@ fun CampsiteListScreen(
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { navController.popBackStack() }) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Color.White)
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Color.Black)
                 }
                 SearchBar(
                     text = state.campsiteFilter.searchText,
@@ -186,12 +188,18 @@ fun CampsiteListScreen(
                     modifier = Modifier.weight(1f),
                 )
 
-                Button(
-                    onClick = {
-                        cameraLauncher.launch()
-                    }
+                Spacer(Modifier.width(8.dp))
+                IconButton(
+                    onClick = { cameraLauncher.launch() },
+                    modifier = Modifier
+                        .size(48.dp)
+                        .background(CampPrimary, CircleShape),
                 ) {
-                    Text("Scan QR Code")
+                    Icon(
+                        Icons.Filled.QrCodeScanner,
+                        contentDescription = "Scan QR code",
+                        tint = Color.White,
+                    )
                 }
             }
         }
@@ -205,11 +213,11 @@ fun CampsiteListScreen(
                         .padding(horizontal = 4.dp, vertical = 2.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("Filters", color = Color.White, fontSize = 13.sp)
+                    Text("Filters", color = Color.Black, fontSize = 13.sp)
                     Icon(
                         if (displayFilters) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
                         contentDescription = if (displayFilters) "Hide filters" else "Show filters",
-                        tint = Color.White,
+                        tint = Color.Black,
                         modifier = Modifier.size(18.dp),
                     )
                 }
@@ -238,7 +246,7 @@ fun CampsiteListScreen(
             item {
                 Text(
                     "No campsites match your search.",
-                    color = Color.White,
+                    color = CampText,
                     modifier = Modifier.padding(8.dp),
                 )
             }
@@ -282,7 +290,7 @@ private fun SearchBar(text: String, onTextChange: (String) -> Unit, modifier: Mo
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Icons.Filled.Search, contentDescription = null, tint = Color(0xFF8A8A8A))
+        Icon(Icons.Filled.Search, contentDescription = null, tint = Color.Black)
         Spacer(Modifier.width(10.dp))
         Box(Modifier.weight(1f)) {
             if (text.isEmpty()) {
@@ -299,7 +307,7 @@ private fun SearchBar(text: String, onTextChange: (String) -> Unit, modifier: Mo
         }
         if (text.isNotEmpty()) {
             IconButton(onClick = { onTextChange("") }) {
-                Icon(Icons.Filled.Close, contentDescription = "Clear search", tint = Color(0xFF8A8A8A))
+                Icon(Icons.Filled.Close, contentDescription = "Clear search", tint = Color.Black)
             }
         }
     }
@@ -365,7 +373,7 @@ private fun FilterPanel(
             ) {
                 Box(Modifier.weight(1f)) {
                     if (filter.location.isEmpty()) {
-                        Text("Anywhere", fontSize = 14.sp, color = Color(0xFF6B6B6B))
+                        Text("Anywhere", fontSize = 14.sp, color = Color(0xFF8A8A8A))
                     }
                     BasicTextField(
                         value = filter.location,
@@ -455,7 +463,7 @@ fun CampsiteSummaryCard(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
-            .background(CampBackground)
+            .background(CampPrimary)
             .padding(12.dp),
     ) {
         if (hasActiveLottery) {
@@ -470,6 +478,7 @@ fun CampsiteSummaryCard(
         }
         Text(
             campsite.name,
+            color = Color.White,
             fontSize = 24.sp,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
@@ -500,13 +509,13 @@ fun CampsiteSummaryCard(
                 if (rating != null) {
                     StarRow(score = rating, starSize = 26.dp)
                 } else {
-                    Text("No ratings yet", fontSize = 13.sp, color = Color(0xFF6B6B6B))
+                    Text("No ratings yet", fontSize = 13.sp, color = Color(0xFF90C2E7))
                 }
                 Spacer(Modifier.height(4.dp))
                 if (campsite.location.isNotBlank()) {
-                    Text(campsite.location, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(campsite.location, color = Color.White, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                Text("Capacity: ${campsite.capacity}", fontSize = 15.sp)
+                Text("Capacity: ${campsite.capacity}", color = Color.White, fontSize = 15.sp)
             }
             Spacer(Modifier.width(8.dp))
             Button(
