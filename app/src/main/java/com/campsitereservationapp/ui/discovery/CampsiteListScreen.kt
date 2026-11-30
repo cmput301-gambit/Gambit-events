@@ -69,6 +69,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -303,7 +304,8 @@ private fun SearchBar(text: String, onTextChange: (String) -> Unit, modifier: Mo
                 singleLine = true,
                 textStyle = TextStyle(fontSize = 18.sp, color = CampText),
                 cursorBrush = SolidColor(CampText),
-                modifier = Modifier.fillMaxWidth(),
+                // Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 30, 2026; test tag so intent tests can type in the search bar.
+                modifier = Modifier.fillMaxWidth().testTag("searchField"),
             )
         }
         if (text.isNotEmpty()) {
@@ -382,7 +384,8 @@ private fun FilterPanel(
                         singleLine = true,
                         textStyle = TextStyle(fontSize = 14.sp, color = CampText),
                         cursorBrush = SolidColor(CampText),
-                        modifier = Modifier.fillMaxWidth(),
+                        // Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 30, 2026; test tag so intent tests can type a location.
+                        modifier = Modifier.fillMaxWidth().testTag("locationField"),
                     )
                 }
                 if (filter.location.isNotEmpty()) {

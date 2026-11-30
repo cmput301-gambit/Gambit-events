@@ -17,7 +17,8 @@ android {
         versionCode = 1
         versionName = "1.0"
 
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 30, 2026; runner that keeps intent tests off live Firestore.
+        testInstrumentationRunner = "com.campsitereservationapp.GambitTestRunner"
     }
 
     buildTypes {
