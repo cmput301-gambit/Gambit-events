@@ -13,6 +13,8 @@ import com.campsitereservationapp.data.LotteryRepository
 import com.campsitereservationapp.data.RatingRepository
 import com.campsitereservationapp.data.UserRepository
 import com.campsitereservationapp.model.Campsite
+import com.campsitereservationapp.model.Lottery
+import com.campsitereservationapp.model.LotteryStatus
 import com.campsitereservationapp.model.Rating
 import com.campsitereservationapp.service.CascadeDeleter
 
@@ -41,6 +43,8 @@ import kotlin.coroutines.cancellation.CancellationException
  * campsite opened from a QR code (US 02.02.01)
  * @property poster the campsite's poster as Base64 JPEG text, or null if it has none
  * @property lotteryId the ID of the campsite's lottery, used by the Reserve button, or null if it has none
+ * @property lotterySummary what kind of lottery the campsite is in and what else it covers, or
+ * null if it isn't in a lottery entrants can see (none, or still a DRAFT) (US 02.04.08)
  */
 data class CampsiteDetailsUiState(
     val mainButtonState: CampsiteDetailsMainButtonState = CampsiteDetailsMainButtonState.JOIN,
@@ -55,6 +59,37 @@ data class CampsiteDetailsUiState(
     val notFound: Boolean = false,
     val poster: String? = null,
     val lotteryId: String? = null,
+    val lotterySummary: LotterySummary? = null,
+)
+
+/**
+ * The kinds of lottery a campsite can be in, as entrants see them (US 02.04.08).
+ */
+enum class LotteryKind {
+    /** The lottery covers only this campsite. */
+    SOLO,
+
+    /** One owner listed several of their campsites in the lottery (US 02.04.02). */
+    ONE_OWNER,
+
+    /** Several owners listed their campsites together (US 02.04.08). */
+    SHARED,
+}
+
+/**
+ * What an entrant should know about the lottery a campsite is in: whether one entry also covers
+ * other campsites, and whose (US 02.04.08).
+ *
+ * @property kind solo, one owner with several campsites, or shared between owners
+ * @property otherCampsites the lottery's other campsites, each with its owner's name in
+ * brackets when the lottery is shared
+ * @property ownerNames names of every owner running the lottery, host first; only filled in
+ * for a shared lottery
+ */
+data class LotterySummary(
+    val kind: LotteryKind,
+    val otherCampsites: List<String> = emptyList(),
+    val ownerNames: List<String> = emptyList(),
 )
 
 /**
@@ -166,8 +201,10 @@ class CampsiteDetailsViewModel(
             popupState,
         ) { lotteries, newButtonState, campsiteId, ratingInfo ->
             //Log.d("CampsiteDetails", "Fetching campsite with id='$campsiteId'")
-            val found = if (campsiteId.isBlank()) null else campsiteRepository.get(campsiteId)
+            val found = if (campsiteId.isBlank()) null
+            else readOrNull("campsite $campsiteId") { campsiteRepository.get(campsiteId) }
             val campsite = found ?: Campsite() //Returns an empty campsite if no campsite is found.
+            val lottery = lotteries.firstOrNull { campsiteId.isNotBlank() && campsiteId in it.campsiteIds }
             // Turn raw data into exactly what the screen needs to draw.
             CampsiteDetailsUiState(
                 newButtonState,
@@ -180,8 +217,11 @@ class CampsiteDetailsViewModel(
                 reviews = ratingInfo.reviews,
                 isViewerOwner = campsite.ownerId.isNotBlank() && campsite.ownerId == currentEntrantId,
                 notFound = campsiteId.isNotBlank() && found == null,
-                poster = imageRepository?.find(campsite.posterImageId)?.data,
-                lotteryId = lotteries.firstOrNull { campsiteId.isNotBlank() && campsiteId in it.campsiteIds }?.id,
+                poster = readOrNull("poster") { imageRepository?.find(campsite.posterImageId)?.data },
+                lotteryId = lottery?.id,
+                // Entrants can't see a DRAFT lottery yet, so don't describe it.
+                lotterySummary = lottery?.takeIf { it.stage != LotteryStatus.DRAFT }
+                    ?.let { readOrNull("lottery summary") { summarize(it, campsiteId) } },
                 )
         }
             // stateIn() turns the stream into a StateFlow the screen can read.
@@ -195,6 +235,40 @@ class CampsiteDetailsViewModel(
                 // Its isLoading = true lets the screen show a spinner.
                 initialValue = CampsiteDetailsUiState(),
             )
+
+    // Runs one read for uiState. A failed read (for example, no network) is
+    // logged and gives null, because an error inside combine() would crash the app.
+    private suspend fun <T> readOrNull(what: String, read: suspend () -> T?): T? =
+        try {
+            read()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e("CampsiteDetails", "Failed to read $what", e)
+            null
+        }
+
+    // Describes the lottery a campsite is in for the details screen (US 02.04.08).
+    private suspend fun summarize(lottery: Lottery, campsiteId: String): LotterySummary {
+        val others = (lottery.campsiteIds - campsiteId).mapNotNull { campsiteRepository.get(it) }
+        if (lottery.coOwnerIds.isEmpty()) {
+            return LotterySummary(
+                kind = if (others.isEmpty()) LotteryKind.SOLO else LotteryKind.ONE_OWNER,
+                otherCampsites = others.map { it.name },
+            )
+        }
+        val ownerIds = (listOf(lottery.ownerId) + lottery.coOwnerIds).distinct()
+        val names = ownerIds.associateWith { id ->
+            userRepository.get(id)?.name?.ifBlank { null } ?: "another owner"
+        }
+        return LotterySummary(
+            kind = LotteryKind.SHARED,
+            otherCampsites = others.map { campsite ->
+                names[campsite.ownerId]?.let { "${campsite.name} ($it)" } ?: campsite.name
+            },
+            ownerNames = ownerIds.map { names.getValue(it) },
+        )
+    }
 
     /**
      * Called by the screen whenever the main button is pressed. Contains all behaviour for joining and leaving
@@ -267,23 +341,30 @@ class CampsiteDetailsViewModel(
     fun updateViewedCampSiteId(newCampsiteId: String){
         viewedCampsiteId.update { newCampsiteId }
         viewModelScope.launch {
-            //Might be overkill for getting a campsite
-            val camp: Campsite = if (viewedCampsiteId.value.isBlank()) Campsite()
-            else campsiteRepository.get(viewedCampsiteId.value) ?: Campsite()
+            try {
+                //Might be overkill for getting a campsite
+                val camp: Campsite = if (viewedCampsiteId.value.isBlank()) Campsite()
+                else campsiteRepository.get(viewedCampsiteId.value) ?: Campsite()
 
-            val lottery = lotteryRepository
-                .listLotteries(campsiteId = viewedCampsiteId.value)
-                .first()
-                .firstOrNull()
+                val lottery = lotteryRepository
+                    .listLotteries(campsiteId = viewedCampsiteId.value)
+                    .first()
+                    .firstOrNull()
 
-            //Passed date or no lottery available for the camp
-            if (camp.availability == null || lottery == null) {
-                //println(lottery)
-                mainButtonState.update { CampsiteDetailsMainButtonState.UNAVAILABLE }
-            }else{
-                if(lottery.waitingList.entrantList.contains(currentEntrantId))
-                mainButtonState.update { CampsiteDetailsMainButtonState.LEAVE }
-                else mainButtonState.update { CampsiteDetailsMainButtonState.JOIN }
+                //Passed date or no lottery available for the camp
+                if (camp.availability == null || lottery == null) {
+                    //println(lottery)
+                    mainButtonState.update { CampsiteDetailsMainButtonState.UNAVAILABLE }
+                }else{
+                    if(lottery.waitingList.entrantList.contains(currentEntrantId))
+                    mainButtonState.update { CampsiteDetailsMainButtonState.LEAVE }
+                    else mainButtonState.update { CampsiteDetailsMainButtonState.JOIN }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("CampsiteDetails", "Failed to load lottery for $newCampsiteId", e)
+                mainButtonState.value = CampsiteDetailsMainButtonState.UNAVAILABLE
             }
         }
 

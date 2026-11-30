@@ -99,6 +99,24 @@ class ReservationListViewModelTest {
     }
 
     @Test
+    fun rejectedReservation_staysListedWithItsReason() = runTest {
+        // The owner turned this booking down (US 02.08.01); the entrant should still see it.
+        reservationRepository.add(
+            reservation("r9", "entrant-priya", LocalDate.of(2026, 12, 14), LocalDate.of(2026, 12, 16))
+                .copy(status = ReservationStatus.REJECTED, rejectionReason = "Forest fire closure")
+        )
+        val viewModel = priyasViewModel()
+        startCollecting(viewModel)
+        advanceUntilIdle()
+
+        val rejected = viewModel.uiState.value.reservations.single { it.reservation.id == "r9" }
+        assertEquals(ReservationStatus.REJECTED, rejected.reservation.status)
+        assertEquals("Forest fire closure", rejected.reservation.rejectionReason)
+        // Cancelled ones are still hidden.
+        assertTrue(viewModel.uiState.value.reservations.none { it.reservation.id == priyasCancelled.id })
+    }
+
+    @Test
     fun cancel_removesTheReservationFromTheList() = runTest {
         val viewModel = priyasViewModel()
         startCollecting(viewModel)

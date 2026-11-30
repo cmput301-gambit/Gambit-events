@@ -15,10 +15,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.AccountBox
+import androidx.compose.material.icons.filled.AddPhotoAlternate
+import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
@@ -26,12 +30,19 @@ import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Festival
+import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -63,20 +74,23 @@ import com.campsitereservationapp.ui.theme.CampsiteReservationAppTheme
  * a map pin, removing is always a trash can), plus the menu buttons, action
  * buttons, labels and detail lines first built for the admin screens.
  *
- * Design rationale: the icons are Material's built-in ones (only
- * material-icons-core is a dependency, so no extra download). Naming them by
+ * Design rationale: the icons are Material's built-in ones, from
+ * material-icons-core plus material-icons-extended for the rarer ones (tent,
+ * group of people). Naming them by
  * meaning in [AppIcons] means a screen asks for `AppIcons.Campsite`, not
  * "whichever pin icon", so the same thing looks the same everywhere. Colours
  * come from ui/theme.
  *
  * Outstanding issues: core has no photo icon, so [AppIcons.Photos] uses a
- * portrait frame.
+ * portrait frame. The extended set adds a few MB to the APK because release
+ * builds aren't shrunk (no isMinifyEnabled); turning shrinking on would fix it.
  */
 
 /** The app's icons, named by what they mean. */
 object AppIcons {
     val Back = Icons.AutoMirrored.Filled.ArrowBack
     val Forward = Icons.AutoMirrored.Filled.KeyboardArrowRight
+    val Previous = Icons.AutoMirrored.Filled.KeyboardArrowLeft
 
     // Things in the app
     val Campsite = Icons.Filled.LocationOn
@@ -87,6 +101,17 @@ object AppIcons {
     val Message = Icons.Filled.Email
     val Lottery = Icons.AutoMirrored.Filled.List
     val Dates = Icons.Filled.DateRange
+
+    // Home page bars and their menus
+    val Tent = Icons.Filled.Festival
+    val LotteryTab = Icons.Filled.Star
+    val Guests = Icons.Filled.People
+    val Group = Icons.Filled.Groups
+    val ListView = Icons.AutoMirrored.Filled.FormatListBulleted
+    val SwitchView = Icons.Filled.SwapHoriz
+    val Search = Icons.Filled.Search
+    val AddPhoto = Icons.Filled.AddPhotoAlternate
+    val Admin = Icons.Filled.AdminPanelSettings
 
     // Details on a card
     val Location = Icons.Filled.LocationOn
@@ -100,8 +125,10 @@ object AppIcons {
     val Edit = Icons.Filled.Edit
     val Delete = Icons.Filled.Delete
     val Send = Icons.AutoMirrored.Filled.Send
+    val Share = Icons.Filled.Share
     val Accept = Icons.Filled.Check
     val Reject = Icons.Filled.Close
+    val Draw = Icons.Filled.PlayArrow
 }
 
 /**

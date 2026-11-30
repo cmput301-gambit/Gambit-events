@@ -21,13 +21,14 @@ import com.campsitereservationapp.ui.theme.CampTertiary
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -41,6 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.campsitereservationapp.model.Reservation
@@ -50,10 +52,21 @@ import android.util.Log
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.semantics.Role
 import com.campsitereservationapp.model.Campsite
+import com.campsitereservationapp.ui.campsite.LotteryErrors
+import com.campsitereservationapp.ui.campsite.LotteryHint
+import com.campsitereservationapp.ui.campsite.LotterySection
+import com.campsitereservationapp.ui.components.AppIcons
+import com.campsitereservationapp.ui.components.DetailLine
+import com.campsitereservationapp.ui.components.IconActionButton
+import com.campsitereservationapp.ui.components.ScreenHeader
+import com.campsitereservationapp.ui.theme.CampBackground
+import com.campsitereservationapp.ui.theme.CampSecondary
+import com.campsitereservationapp.ui.theme.CampText
 
 /**
  * Screen where a lottery winner sees the free dates and reserves some
@@ -66,8 +79,11 @@ import com.campsitereservationapp.model.Campsite
  * of the form. Before reserving, the entrant must tick "Read & Agree to Rules
  * and Policy" on the confirmation card (mockup M34, US 02.11.01).
  *
- * **Outstanding issues:** plain styling. The picker lets you select days
- * outside the free ranges, and picking one shows an error.
+ * **Design rationale:** uses the standard [ScreenHeader] and the form cards shared with the
+ * lottery screens, so it looks like the rest of the app.
+ *
+ * **Outstanding issues:** the picker lets you select days outside the free ranges, and picking
+ * one shows an error.
  *
  * @param navController navigation controller used to go back
  * @param lotteryId the lottery the user won
@@ -85,7 +101,7 @@ fun ReserveScreen(
     LaunchedEffect(state.isLoading) {
         if (!state.isLoading) {
             isLoaded.value = true
-            campsitesAvailable.addAll(viewModel.campsites.value as Collection<Campsite>)
+            campsitesAvailable.addAll(viewModel.campsites.value.orEmpty())
         } else {
             viewModel.load(lotteryId)
         }
@@ -118,19 +134,18 @@ fun ReserveScreen(
 
     Column(
         modifier = Modifier
-            .fillMaxWidth()
+            .fillMaxSize()
+            .background(CampBackground)
             .verticalScroll(rememberScrollState())
-            .padding(16.dp)
+            .padding(horizontal = 16.dp)
     ) {
-        Spacer(modifier = Modifier.height(30.dp))
-        Text(
-            text = "Back",
-            modifier = Modifier.clickable { navController.popBackStack() }
+        ScreenHeader(
+            title = "Reserve Your Dates",
+            onBack = { navController.popBackStack() },
+            subtitle = state.campsiteName.ifBlank { null },
         )
-        if (campsitesAvailable.count() > 1) {
-            Spacer(modifier = Modifier.height(16.dp))
-            Text("Select your campsite", style = MaterialTheme.typography.headlineMedium)
-            if (isLoaded.value) {
+        if (campsitesAvailable.count() > 1 && isLoaded.value) {
+            LotterySection("Choose your campsite", AppIcons.Campsite) {
                 val (selectedOption, onOptionSelected) = remember {
                     mutableStateOf(
                         campsitesAvailable[0].id
@@ -153,29 +168,29 @@ fun ReserveScreen(
                                     },
                                     role = Role.RadioButton
                                 )
-                                .padding(horizontal = 16.dp),
+                                .padding(horizontal = 4.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             RadioButton(
                                 selected = (text.id == selectedOption),
-                                onClick = null // null recommended for accessibility with screen readers
+                                onClick = null, // null recommended for accessibility with screen readers
+                                colors = RadioButtonDefaults.colors(selectedColor = CampPrimary),
                             )
                             Text(
                                 text = text.name,
-                                style = MaterialTheme.typography.bodyLarge,
+                                fontSize = 16.sp,
+                                color = CampText,
                                 modifier = Modifier.padding(start = 16.dp)
                             )
                         }
                     }
                 }
             }
+            Spacer(modifier = Modifier.height(16.dp))
         }
-        Spacer(modifier = Modifier.height(16.dp))
-        Text("Reserve your dates", style = MaterialTheme.typography.headlineMedium)
-        Spacer(modifier = Modifier.height(16.dp))
 
         when {
-            state.isLoading -> Text("Loading...")
+            state.isLoading -> LotteryHint("Loading...")
             confirmation != null -> ConfirmationSection(
                 campsiteName = state.campsiteName,
                 campsiteLocation = state.campsiteLocation,
@@ -183,7 +198,7 @@ fun ReserveScreen(
                 reservation = confirmation,
                 onDone = { navController.popBackStack() },
             )
-            blockedReason != null -> Text(blockedReason)
+            blockedReason != null -> LotteryHint(blockedReason)
             else -> ReserveForm(state, viewModel,
                 onReserveClicked = {
                     viewModel.reserve()
@@ -191,7 +206,7 @@ fun ReserveScreen(
                 onCancelClicked = { navController.popBackStack() },
             )
         }
-
+        Spacer(modifier = Modifier.height(24.dp))
     }
 }
 
@@ -214,16 +229,18 @@ private fun ReserveForm(
     val checkIn = state.checkIn
     val checkOut = state.checkOut
 
-    Text(state.campsiteName, style = MaterialTheme.typography.titleMedium)
-    Spacer(modifier = Modifier.height(8.dp))
-    Text("Free dates:")
-    state.freeRanges.forEach { range -> Text("${range.start} to ${range.finish}") }
-    Spacer(modifier = Modifier.height(16.dp))
-
-    TextButton(onClick = { showPicker = true }) {
-        Text(
-            if (checkIn != null && checkOut != null) "$checkIn to $checkOut"
-            else "Choose dates"
+    LotterySection("Free dates", AppIcons.Dates) {
+        if (state.freeRanges.isEmpty()) {
+            LotteryHint("No free dates left.")
+        }
+        state.freeRanges.forEach { range -> DetailLine(AppIcons.Dates, "${range.start} to ${range.finish}") }
+        Spacer(modifier = Modifier.height(12.dp))
+        IconActionButton(
+            text = if (checkIn != null && checkOut != null) "$checkIn to $checkOut" else "Choose dates",
+            icon = AppIcons.Edit,
+            onClick = { showPicker = true },
+            color = CampSecondary,
+            modifier = Modifier.fillMaxWidth(),
         )
     }
     if (showPicker) {
@@ -235,17 +252,18 @@ private fun ReserveForm(
 
     state.error?.let { message ->
         Spacer(modifier = Modifier.height(8.dp))
-        Text(message, color = MaterialTheme.colorScheme.error)
+        LotteryErrors(listOf(message))
     }
-    Spacer(modifier = Modifier.height(16.dp))
+    Spacer(modifier = Modifier.height(12.dp))
 
     //CSV Toggle
-    Row(){
-        Text("I want a downloadable CSV of my reservation.")
+    Row(verticalAlignment = Alignment.CenterVertically) {
         Checkbox(
             onCheckedChange = viewModel::onToggleReceiveCSV,
-            checked = state.sendCSV
+            checked = state.sendCSV,
+            colors = CheckboxDefaults.colors(checkedColor = CampPrimary),
         )
+        Text("I want a downloadable CSV of my reservation.", fontSize = 15.sp, color = CampText)
     }
 
     Spacer(modifier = Modifier.height(16.dp))
@@ -319,7 +337,11 @@ private fun RulesConfirmationCard(
         Spacer(modifier = Modifier.height(16.dp))
 
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Checkbox(checked = rulesAccepted, onCheckedChange = onRulesAcceptedChange)
+            Checkbox(
+                checked = rulesAccepted,
+                onCheckedChange = onRulesAcceptedChange,
+                colors = CheckboxDefaults.colors(checkedColor = CampPrimary),
+            )
             Text(
                 text = "Read & Agree to Rules and Policy",
                 style = MaterialTheme.typography.bodySmall,
@@ -389,13 +411,21 @@ private fun ConfirmationSection(
     reservation: Reservation,
     onDone: () -> Unit,
 ) {
-    Text("Reservation confirmed", style = MaterialTheme.typography.titleMedium)
-    Spacer(modifier = Modifier.height(8.dp))
-    Text(campsiteName)
-    Text("Location: $campsiteLocation")
-    Text("Capacity: $campsiteCapacity")
-    Text("${reservation.dates.start} to ${reservation.dates.finish}")
-    Text("Booked at: ${reservation.createdAt.toString().replace('T', ' ')}")
+    LotterySection("Reservation confirmed", AppIcons.Accept) {
+        Text(campsiteName, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = CampText)
+        Spacer(modifier = Modifier.height(4.dp))
+        if (campsiteLocation.isNotBlank()) DetailLine(AppIcons.Location, campsiteLocation)
+        DetailLine(AppIcons.Capacity, "Capacity: $campsiteCapacity")
+        DetailLine(AppIcons.Dates, "${reservation.dates.start} to ${reservation.dates.finish}")
+        DetailLine(AppIcons.Info, "Booked at: ${reservation.createdAt.toString().replace('T', ' ')}")
+    }
     Spacer(modifier = Modifier.height(16.dp))
-    Button(onClick = onDone) { Text("Done") }
+    IconActionButton(
+        text = "Done",
+        icon = AppIcons.Accept,
+        onClick = onDone,
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(52.dp),
+    )
 }

@@ -1,32 +1,48 @@
 package com.campsitereservationapp.ui.campsite
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Card
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.campsitereservationapp.model.Campsite
+import com.campsitereservationapp.ui.components.AppIcons
+import com.campsitereservationapp.ui.components.IconActionButton
+import com.campsitereservationapp.ui.components.ScreenHeader
+import com.campsitereservationapp.ui.theme.CampBackground
+import com.campsitereservationapp.ui.theme.CampPrimary
+import com.campsitereservationapp.ui.theme.CampRed
+import com.campsitereservationapp.ui.theme.CampTertiary
+import com.campsitereservationapp.ui.theme.CampText
 
 
 /**
@@ -53,10 +69,6 @@ fun OwnerLotteryCampsiteSelectionScreen(
     val state by viewModel.uiState.collectAsState()
     val campsites = remember { mutableStateListOf<Campsite>()}
     val campsiteLotteryDict: MutableMap<String, List<Boolean>> = remember { mutableStateMapOf() }
-    val colourButtonContainer = MaterialTheme.colorScheme.tertiary
-    val colourButtonContent = MaterialTheme.colorScheme.onTertiary
-    val colourButtonContainerEnabled = MaterialTheme.colorScheme.primary
-    val colourButtonContentEnabled = MaterialTheme.colorScheme.onPrimary
 
     LaunchedEffect(state.isSaved) {
         if (state.isSaved) {
@@ -82,44 +94,56 @@ fun OwnerLotteryCampsiteSelectionScreen(
 
     Column(
         modifier = Modifier
-            .fillMaxWidth()
-            .padding(16.dp)
+            .fillMaxSize()
+            .background(CampBackground)
+            .padding(horizontal = 16.dp)
     ) {
-
-        Spacer(modifier = Modifier.height(30.dp))
-
-        Text(
-            text = "Back",
-            modifier = Modifier.clickable { navController.popBackStack() }
+        ScreenHeader(
+            title = "New Lottery",
+            onBack = { navController.popBackStack() },
+            subtitle = "Which campsites would you like to create a lottery for?",
         )
 
-        Spacer(modifier = Modifier.height(30.dp))
+        if (!state.isLoading && campsites.isEmpty()) {
+            LotteryHint("You don't have any campsites yet. Register one from Owner Home first.")
+        }
 
-        Text(
-            text = "Which campsites would you like to create a lottery for?",
-            style = MaterialTheme.typography.headlineSmall
-        )
         LazyColumn(
+            verticalArrangement = Arrangement.spacedBy(10.dp),
             modifier = Modifier
                 .fillMaxWidth()
+                .weight(1f)
         ) {
             items(campsites) { campsite ->
                 CampsiteRow(campsite, viewModel, campsiteLotteryDict)
             }
         }
 
-        ExtendedFloatingActionButton(
+        Spacer(modifier = Modifier.height(12.dp))
+        IconActionButton(
+            text = "Next",
+            icon = AppIcons.Forward,
             onClick = {
                 navController.navigate("OwnerLotteryDetails")
             },
-            containerColor = if (campsites.isNotEmpty()) colourButtonContainerEnabled else colourButtonContainer,
-            contentColor = if (campsites.isNotEmpty()) colourButtonContentEnabled else colourButtonContent,
-        ) {
-            Text("NEXT")
-        }
+            color = if (campsites.isNotEmpty()) CampPrimary else CampTertiary,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp),
+        )
+        Spacer(modifier = Modifier.height(24.dp))
     }
 }
 
+/**
+ * One campsite the owner can tick to include in the lottery, on its own card. Shows a red note
+ * when the campsite is already in another lottery.
+ *
+ * @param campsite the campsite to show
+ * @param viewModel view model that records which campsites are picked
+ * @param campsiteLotteryDict for each campsite ID: whether it already has a lottery, and whether
+ * it is in the lottery being edited
+ */
 @Composable
 fun CampsiteRow(campsite: Campsite, viewModel: LotteryFormViewModel, campsiteLotteryDict: Map<String, List<Boolean>>) {
     val checked = remember {  mutableStateOf(campsiteLotteryDict[campsite.id]?.get(1) ?: false)}
@@ -128,28 +152,41 @@ fun CampsiteRow(campsite: Campsite, viewModel: LotteryFormViewModel, campsiteLot
 
     }
     val lotteryConflict = remember { mutableStateOf(false)}
-    Row() {
-        Checkbox(
-            checked = checked.value,
-            onCheckedChange = {
-                checked.value = it
-                if (!it) {
-                    viewModel.onCampsitesChangeRemove(campsite.id)
-                    lotteryConflict.value = false
-                } else {
-                    // Check if campsite is already in a lottery
-                    if (campsiteLotteryDict[campsite.id]?.get(0) == false || campsiteLotteryDict[campsite.id]?.get(1) == true) {
-                        viewModel.onCampsitesChangeAdd(campsite.id)
+    Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
+        ) {
+            Checkbox(
+                checked = checked.value,
+                onCheckedChange = {
+                    checked.value = it
+                    if (!it) {
+                        viewModel.onCampsitesChangeRemove(campsite.id)
+                        lotteryConflict.value = false
                     } else {
-                        lotteryConflict.value = true
+                        // Check if campsite is already in a lottery
+                        if (campsiteLotteryDict[campsite.id]?.get(0) == false || campsiteLotteryDict[campsite.id]?.get(1) == true) {
+                            viewModel.onCampsitesChangeAdd(campsite.id)
+                        } else {
+                            lotteryConflict.value = true
+                        }
                     }
+                },
+                colors = CheckboxDefaults.colors(checkedColor = CampPrimary),
+            )
+            Icon(AppIcons.Campsite, contentDescription = null, tint = CampPrimary, modifier = Modifier.size(20.dp))
+            Spacer(modifier = Modifier.width(8.dp))
+            Column {
+                Text(campsite.name, fontSize = 16.sp, fontWeight = FontWeight.Medium, color = CampText)
+                if (lotteryConflict.value && campsiteLotteryDict[campsite.id]?.get(1) == false) {
+                    Text(
+                        "Cannot select campsite, campsite is already linked to a lottery.",
+                        fontSize = 13.sp,
+                        color = CampRed,
+                    )
                 }
-            },
-        )
-
-        Text(campsite.name)
-        if (lotteryConflict.value && campsiteLotteryDict[campsite.id]?.get(1) == false) {
-            Text("Cannot select campsite, campsite is already linked to a lottery.", color = MaterialTheme.colorScheme.error,)
+            }
         }
     }
 }

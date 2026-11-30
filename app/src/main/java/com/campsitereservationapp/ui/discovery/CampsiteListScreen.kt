@@ -2,9 +2,18 @@ package com.campsitereservationapp.ui.discovery
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import android.graphics.Bitmap
+import android.util.Log
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.result.launch
+import androidx.camera.view.PreviewView
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -36,10 +45,14 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDateRangePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -54,21 +67,26 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.campsitereservationapp.data.CampsiteFilter
+import java.time.LocalDate
 import com.campsitereservationapp.model.Campsite
+import com.campsitereservationapp.model.CampsiteQr
 import com.campsitereservationapp.ui.components.StarRow
 import com.campsitereservationapp.ui.components.rememberImageBitmap
 import com.campsitereservationapp.ui.theme.CampBackground
 import com.campsitereservationapp.ui.theme.CampPrimary
 import com.campsitereservationapp.ui.theme.CampSecondary
 import com.campsitereservationapp.ui.theme.CampTertiary
+import com.campsitereservationapp.ui.theme.CampWhite
 import com.campsitereservationapp.ui.theme.CampText
+import com.campsitereservationapp.model.QrScanner
 import java.time.Instant
-import java.time.LocalDate
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import kotlin.math.roundToInt
@@ -103,6 +121,52 @@ fun CampsiteListScreen(
     var displayFilters by remember { mutableStateOf(true) }
     var showDatePicker by remember { mutableStateOf(false) }
 
+    val qrScanner = QrScanner()
+    var capturedBitmap by remember { mutableStateOf<Bitmap?>(null) }
+
+    val failedQRScan = remember {mutableStateOf(false)}
+    val cameraLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.TakePicturePreview()
+    ) { bitmap: Bitmap? ->
+        capturedBitmap = bitmap
+    }
+
+    val searchBarInteraction = remember { MutableInteractionSource() }
+    val searchFieldInteraction = remember { MutableInteractionSource() }
+    val searchBarHovered by searchBarInteraction.collectIsHoveredAsState()
+    val searchFieldFocused by searchFieldInteraction.collectIsFocusedAsState()
+
+
+    val qrInput: MutableState<String?> = remember {mutableStateOf<String?>(null)}
+    LaunchedEffect(state.scannedCampsiteExists) {
+        if (state.scannedCampsiteExists == true) {
+            viewModel.resetScannedCampsiteExists()
+            if (qrInput.value != null) {
+                navController.navigate("EntrantCampsiteDetails/${qrInput.value}")
+
+            }
+        }
+    }
+    LaunchedEffect(capturedBitmap) {
+        val bitmap = capturedBitmap ?: return@LaunchedEffect
+        capturedBitmap = null
+        qrScanner.scanQrFromBitmap(bitmap,
+            {
+                if (it.isNotEmpty()) {
+                    qrInput.value = it.first()
+                    qrInput.value = CampsiteQr.campsiteIdFrom(qrInput.value!!)
+                    viewModel.campsiteExistsById(qrInput.value.toString())
+                    failedQRScan.value = false
+                } else {
+                    failedQRScan.value=true
+                }
+            },
+            {
+                failedQRScan.value=true
+            })
+
+    }
+
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -121,6 +185,14 @@ fun CampsiteListScreen(
                     onTextChange = viewModel::onFilterName,
                     modifier = Modifier.weight(1f),
                 )
+
+                Button(
+                    onClick = {
+                        cameraLauncher.launch()
+                    }
+                ) {
+                    Text("Scan QR Code")
+                }
             }
         }
 
@@ -141,6 +213,13 @@ fun CampsiteListScreen(
                         modifier = Modifier.size(18.dp),
                     )
                 }
+
+            when {
+                state.scannedCampsiteExists == false -> Text("Scanned QR code returned invalid campsite, please try again.",color = Color.White,
+                    modifier = Modifier.padding(8.dp),)
+                failedQRScan.value -> Text("No QR code detected, please try again.",color = Color.White,
+                    modifier = Modifier.padding(8.dp),)
+            }
                 if (displayFilters) {
                     Spacer(Modifier.height(4.dp))
                     FilterPanel(
@@ -149,6 +228,7 @@ fun CampsiteListScreen(
                         onLocationChange = viewModel::onFilterLocation,
                         onPickDates = { showDatePicker = true },
                         onClearDates = { viewModel.onFilterDateRange(null, null) },
+                        onActiveLotteryChange = viewModel::onFilterActiveLottery,
                     )
                 }
             }
@@ -169,6 +249,7 @@ fun CampsiteListScreen(
                 campsite = campsite,
                 rating = state.campsiteRatings[campsite.id],
                 poster = state.posters[campsite.id],
+                hasActiveLottery = campsite.id in state.activeLotteryCampsiteIds,
                 onClickDetails = {
                     navController.navigate("EntrantCampsiteDetails/${campsite.id}")
                 },
@@ -225,13 +306,14 @@ private fun SearchBar(text: String, onTextChange: (String) -> Unit, modifier: Mo
 }
 
 /**
- * Cream panel with the guest capacity, location and available dates filters.
+ * Cream panel with the guest capacity, location, available dates and active lottery filters.
  *
  * @param filter the filter currently applied
  * @param onOccupancyChange called with the new minimum guest capacity
  * @param onLocationChange called as the location is typed or cleared
  * @param onPickDates opens the date range picker
  * @param onClearDates removes the date filter
+ * @param onActiveLotteryChange called when the "Active Lotteries" switch is flipped
  */
 @Composable
 private fun FilterPanel(
@@ -240,6 +322,7 @@ private fun FilterPanel(
     onLocationChange: (String) -> Unit,
     onPickDates: () -> Unit,
     onClearDates: () -> Unit,
+    onActiveLotteryChange: (Boolean) -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -331,6 +414,20 @@ private fun FilterPanel(
                 Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null, modifier = Modifier.size(18.dp))
             }
         }
+
+        // Only campsites whose lottery is open for entrants to join
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Active Lotteries", fontSize = 14.sp, modifier = Modifier.weight(1f))
+            Switch(
+                checked = filter.activeLotteryOnly,
+                onCheckedChange = onActiveLotteryChange,
+                colors = SwitchDefaults.colors(
+                    checkedThumbColor = CampWhite,
+                    checkedTrackColor = CampSecondary,
+                    uncheckedTrackColor = CampTertiary,
+                ),
+            )
+        }
     }
 }
 
@@ -341,6 +438,8 @@ private fun FilterPanel(
  * @param campsite the campsite to show
  * @param rating its average star score, or null if nobody has rated it
  * @param poster its poster as Base64 JPEG text, or null if it has none
+ * @param hasActiveLottery true if the campsite is in an OPEN lottery, which shows an
+ * "ACTIVE LOTTERY" tag above the name, as on the owner's campsite list
  * @param onClickDetails opens the campsite's details screen
  */
 @Composable
@@ -348,6 +447,7 @@ fun CampsiteSummaryCard(
     campsite: Campsite,
     rating: Float?,
     poster: String? = null,
+    hasActiveLottery: Boolean = false,
     onClickDetails: () -> Unit,
 ) {
     val bitmap = rememberImageBitmap(poster)
@@ -358,6 +458,16 @@ fun CampsiteSummaryCard(
             .background(CampPrimary)
             .padding(12.dp),
     ) {
+        if (hasActiveLottery) {
+
+            Text(
+                text = "ACTIVE LOTTERY",
+                color = CampSecondary,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+            )
+            Spacer(Modifier.height(2.dp))
+        }
         Text(
             campsite.name,
             color = Color.White,
@@ -442,6 +552,13 @@ fun DateFilterMenu(
         DateRangePicker(state = pickerState)
     }
 }
+fun qrResult(output: List<String>) {
+    Log.d("output", output.toString())
+}
+fun qrError(output: Exception) {
+    Log.d("output", output.toString())
+}
+
 
 private fun Long.toLocalDate(): LocalDate =
     Instant.ofEpochMilli(this).atZone(ZoneOffset.UTC).toLocalDate() //Currently uses UTC, not sure if this needs to be changed

@@ -15,7 +15,8 @@ import java.time.LocalDate
  *
  * **Purpose:** lets owners create and run lotteries, lets entrants join and
  * leave waiting lists (US 01.02.02), and draws winners once a lottery is
- * ready.
+ * ready. Also runs shared lotteries, where several owners list their
+ * campsites in one lottery (US 02.04.08).
  *
  * **Design rationale:** extends [Repository], which holds the shared rules;
  * this class adds lottery-specific queries such as [listLotteries] and
@@ -52,7 +53,7 @@ class LotteryRepository(
      *
      * @param lotteryStage only lotteries in this stage
      * @param campsiteId only lotteries that include this campsite
-     * @param ownerId only lotteries run by this owner
+     * @param ownerId only lotteries run by this owner, as host or co-owner (US 02.04.08)
      * @param userId only lotteries this entrant joined
      * @param entrantInLosers whether [userId] must (true) or must not (false) be a loser
      * @param entrantInWinners whether [userId] must (true) or must not (false) be a winner
@@ -76,7 +77,7 @@ class LotteryRepository(
                 val waitingList = lottery.waitingList
                 (lotteryStage == null || lottery.stage == lotteryStage) &&
                         (campsiteId == null || campsiteId in lottery.campsiteIds) &&
-                        (ownerId == null || lottery.ownerId == ownerId) &&
+                        (ownerId == null || lottery.isRunBy(ownerId)) &&
                         (hasSentNotifications == null || lottery.sentNotifications == hasSentNotifications) &&
                         (userId == null || (
                                 userId in waitingList.entrantList &&
@@ -99,12 +100,15 @@ class LotteryRepository(
 
 
     /**
-     * Draws every lottery that is ready (stage DRAWN, notifications not yet
-     * sent), then sends each entrant their win or lose notification.
+     * Draws every lottery that is ready (stage DRAWN), then sends each
+     * entrant their win or lose notification.
      *
      * Safe to call from several devices at once: each draw happens inside
      * modify, so only one device draws a given lottery and only that device
-     * sends its notifications.
+     * sends its notifications. The stage is what guards this (the draw moves
+     * it from DRAWN to CLOSED), not [Lottery.sentNotifications]: a lottery
+     * drawn before and then set back to OPEN in Edit Lottery still has that
+     * flag set, and must still be drawn and notified again.
      *
      * @return true when the draws ran; false, without drawing anything, if
      * this repository has no [notificationHandler]
@@ -113,7 +117,7 @@ class LotteryRepository(
         val handler = notificationHandler ?: return false
         // One snapshot of the lotteries ready to draw, not a live stream.
         // Ask the server, not the phone's cache, so recent changes are seen. CRUCIAL
-        val ready = getAll().filter { it.stage == LotteryStatus.DRAWN && !it.sentNotifications }
+        val ready = getAll().filter { it.stage == LotteryStatus.DRAWN }
         for (lottery in ready) {
             // Null means another device already drew it, so skip.
             val drawn = modify(lottery.id) { it.drawn() } ?: continue
@@ -155,6 +159,29 @@ class LotteryRepository(
     }
 
     /**
+     * Draws an open lottery straight away, without waiting for its
+     * registration period to end, then notifies each entrant whether they
+     * won. Only the lottery's host can do this, since only the host
+     * controls its stage (US 02.04.08).
+     *
+     * Moving it to DRAWN happens inside modify and the draw itself goes
+     * through [drawLotteries], so a lottery is still drawn and notified only
+     * once, even if the automatic draw runs at the same time.
+     *
+     * @param lotteryId the lottery to draw
+     * @param hostId the owner asking; must be the lottery's host
+     * @return true if the lottery was drawn; false if it doesn't exist, isn't
+     * OPEN, isn't theirs, or this repository has no [notificationHandler]
+     */
+    suspend fun drawNow(lotteryId: String, hostId: String): Boolean {
+        if (notificationHandler == null) return false
+        modify(lotteryId) { lottery ->
+            if (lottery.ownerId == hostId) lottery.readyToDrawNow() else null
+        } ?: return false
+        return drawLotteries()
+    }
+
+    /**
      * Adds an entrant to a lottery's waiting list and saves it, as one step.
      *
      * @param lotteryId the lottery to join
@@ -181,19 +208,29 @@ class LotteryRepository(
      * Removes all lotteries associated with a campsite, or updates multi-campsite lotteries
      * by removing the deleted campsite ID from their list, deleting the lottery if no campsites remain.
      *
+     * In a shared lottery, if this was a co-owner's last campsite in it, they
+     * stop being a co-owner too (US 02.04.08).
+     *
      * @param campsiteId ID of the campsite being deleted
      */
     suspend fun deleteByCampsite(campsiteId: String) {
+        // Read the owner now: the cascade deletes the campsite itself last.
+        val ownerId = campsiteRepository.get(campsiteId)?.ownerId
         for (lottery in getAll()) {
-            if (campsiteId in lottery.campsiteIds) {
-                val updatedCampsiteIds = lottery.campsiteIds
-                updatedCampsiteIds.remove(campsiteId)
-                if (updatedCampsiteIds.isEmpty()) {
-                    delete(lottery.id)
-                } else {
-                    update(lottery.copy(campsiteIds = updatedCampsiteIds))
-                }
+            if (campsiteId !in lottery.campsiteIds) continue
+            val remaining = lottery.campsiteIds.filter { it != campsiteId }.toMutableList()
+            if (remaining.isEmpty()) {
+                delete(lottery.id)
+                continue
             }
+            val leavesCoOwner = ownerId != null && ownerId in lottery.coOwnerIds &&
+                remaining.none { campsiteRepository.get(it)?.ownerId == ownerId }
+            update(
+                lottery.copy(
+                    campsiteIds = remaining,
+                    coOwnerIds = if (leavesCoOwner) lottery.coOwnerIds - ownerId else lottery.coOwnerIds,
+                )
+            )
         }
     }
 
@@ -213,13 +250,135 @@ class LotteryRepository(
     }
 
     /**
-     * Deletes every lottery an owner created, used when the owner is removed
-     * (US 03.07.01) or deletes their profile.
+     * Removes an owner from every lottery they run, used when the owner is
+     * removed (US 03.07.01) or deletes their profile. A lottery only they run
+     * is deleted. A shared lottery keeps going without them: their campsites
+     * are dropped and, if they were the host, the first co-owner takes over
+     * (US 02.04.08).
      *
-     * @param ownerId the ID of the owner whose lotteries are deleted
+     * @param ownerId the ID of the owner being removed
      */
     suspend fun deleteByOwner(ownerId: String) {
-        getAll().filter { it.ownerId == ownerId }.forEach { delete(it.id) }
+        val theirCampsiteIds = campsiteRepository.getByOwner(ownerId).map { it.id }.toSet()
+        for (lottery in getAll()) {
+            if (!lottery.isRunBy(ownerId)) continue
+            val kept = modify(lottery.id) { it.withoutOwner(ownerId, theirCampsiteIds) }
+            if (kept == null || kept.campsiteIds.isEmpty()) delete(lottery.id)
+        }
+    }
+
+    /**
+     * Adds an owner's campsites to another owner's shared lottery, making
+     * them a co-owner, and sets each campsite's availability to the
+     * lottery's reservation period, as creating a lottery does (US 02.04.08).
+     *
+     * @param lotteryId the shared lottery
+     * @param coOwnerId the owner adding campsites
+     * @param campsiteIds the campsites to add
+     * @return the saved lottery, or null if nothing was added: a campsite is
+     * missing, isn't [coOwnerId]'s, or is already in a lottery, or the
+     * lottery is gone, not shared, or no longer a DRAFT
+     */
+    suspend fun addCampsitesToShared(
+        lotteryId: String,
+        coOwnerId: String,
+        campsiteIds: List<String>,
+    ): Lottery? {
+        val ids = campsiteIds.distinct()
+        if (ids.isEmpty()) return null
+        val campsites = ids.map { campsiteRepository.get(it) ?: return null }
+        if (campsites.any { it.ownerId != coOwnerId }) return null
+        // A campsite can only be in one lottery at a time.
+        val taken = getAll().flatMap { it.campsiteIds }.toSet()
+        if (ids.any { it in taken }) return null
+        val saved = modify(lotteryId) { it.withSharedCampsites(coOwnerId, ids) } ?: return null
+        campsites.forEach { campsiteRepository.update(it.copy(availability = saved.reservationPeriod)) }
+        return saved
+    }
+
+    /**
+     * Takes a co-owner and all their campsites out of a shared lottery while
+     * it is still a DRAFT, and clears those campsites' availability
+     * (US 02.04.08).
+     *
+     * @param lotteryId the shared lottery
+     * @param coOwnerId the co-owner withdrawing
+     * @return the saved lottery, or null if they aren't a co-owner, the
+     * lottery is gone, or it is no longer a DRAFT
+     */
+    suspend fun withdrawFromShared(lotteryId: String, coOwnerId: String): Lottery? =
+        removeOwnerCampsites(lotteryId, coOwnerId) { it }
+
+    /**
+     * Lets the host take a co-owner and their campsites out of a shared
+     * lottery while it is still a DRAFT (US 02.04.08).
+     *
+     * @param lotteryId the shared lottery
+     * @param hostId the owner asking; must be the lottery's host
+     * @param coOwnerId the co-owner to remove
+     * @return the saved lottery, or null if [hostId] isn't the host,
+     * [coOwnerId] isn't a co-owner, or the lottery isn't a DRAFT
+     */
+    suspend fun removeCoOwner(lotteryId: String, hostId: String, coOwnerId: String): Lottery? =
+        removeOwnerCampsites(lotteryId, coOwnerId) { if (it.ownerId == hostId) it else null }
+
+    // Removes a co-owner from a DRAFT lottery, if check allows it, then
+    // clears the availability of the campsites that were taken out.
+    private suspend fun removeOwnerCampsites(
+        lotteryId: String,
+        coOwnerId: String,
+        check: (Lottery) -> Lottery?,
+    ): Lottery? {
+        val theirs = campsiteRepository.getByOwner(coOwnerId).map { it.id }.toSet()
+        var removed = emptyList<String>()
+        val saved = modify(lotteryId) { current ->
+            // Overwritten, not added to, so a transaction retry is harmless.
+            removed = current.campsiteIds.filter { it in theirs }
+            check(current)?.withoutCoOwner(coOwnerId, theirs)
+        } ?: return null
+        removed.forEach { id ->
+            campsiteRepository.get(id)?.let { campsiteRepository.update(it.copy(availability = null)) }
+        }
+        return saved
+    }
+
+    /**
+     * Saves the host's lottery form (US 02.04.01, 02.04.06). For a lottery
+     * that already exists, the host's own campsite picks replace the host's
+     * campsites, while the co-owners' campsites, the co-owner list and the
+     * waiting list's entrants are kept from the latest saved copy, so a
+     * co-owner joining while the host edits isn't lost (US 02.04.08). When this
+     * save opens a shared DRAFT, every co-owner is notified, after the save so
+     * a transaction retry can't send twice.
+     *
+     * @param lottery the lottery as the host's form built it
+     * @return the saved lottery
+     * @throws IllegalStateException if the lottery was deleted or another
+     * owner is now its host
+     */
+    suspend fun saveAsHost(lottery: Lottery): Lottery {
+        if (get(lottery.id) == null) return add(lottery)
+        val hostOwned = campsiteRepository.getByOwner(lottery.ownerId).map { it.id }.toSet()
+        val hostPicks = lottery.campsiteIds.filter { it in hostOwned }
+        var wasDraft = false
+        val saved = modify(lottery.id) { current ->
+            if (current.ownerId != lottery.ownerId) return@modify null
+            // Overwritten, not added to, so a transaction retry is harmless.
+            wasDraft = current.stage == LotteryStatus.DRAFT
+            lottery.copy(
+                campsiteIds = (hostPicks + current.campsiteIds.filterNot { it in hostOwned })
+                    .distinct().toMutableList(),
+                coOwnerIds = current.coOwnerIds,
+                // Can't stop sharing while other owners still have campsites in it.
+                shared = lottery.shared || current.coOwnerIds.isNotEmpty(),
+                waitingList = current.waitingList.copy(entrantCap = lottery.waitingList.entrantCap),
+            )
+        } ?: throw IllegalStateException("Lottery ${lottery.id} is gone or has a new host")
+        if (wasDraft && saved.stage == LotteryStatus.OPEN && saved.coOwnerIds.isNotEmpty()) {
+            val campsites = saved.campsiteIds.mapNotNull { campsiteRepository.get(it) }
+            notificationHandler?.sendSharedLotteryOpened(saved, campsites)
+        }
+        return saved
     }
 
     companion object {
@@ -251,6 +410,8 @@ class LotteryRepository(
             "stage" to lottery.stage.name,
             "winnerAmount" to lottery.winnerAmount,
             "sentNotifications" to lottery.sentNotifications,
+            "shared" to lottery.shared,
+            "coOwnerIds" to lottery.coOwnerIds,
             "waitingList" to mapOf(
                 "entrantList" to lottery.waitingList.entrantList,
                 "entrantLosers" to lottery.waitingList.entrantLosers,
@@ -284,6 +445,8 @@ class LotteryRepository(
                 stage = LotteryStatus.valueOf(data["stage"] as? String ?: ""),
                 winnerAmount = (data["winnerAmount"] as? Number)?.toInt() ?: 1,
                 sentNotifications = data["sentNotifications"] as? Boolean ?: false,
+                shared = data["shared"] as? Boolean ?: false,
+                coOwnerIds = readStringList(data["coOwnerIds"]),
                 waitingList = WaitingList(
                     entrantList = readStringList(waitingList["entrantList"]),
                     entrantLosers = readStringList(waitingList["entrantLosers"]),

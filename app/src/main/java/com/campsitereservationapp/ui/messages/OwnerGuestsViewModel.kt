@@ -1,5 +1,6 @@
 package com.campsitereservationapp.ui.messages
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.viewModelScope
@@ -17,6 +18,7 @@ import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * One entrant staying at the owner's campsite.
@@ -93,33 +95,40 @@ class OwnerGuestsViewModel(
     fun load(campsiteId: String) {
         watchJob?.cancel()
         watchJob = viewModelScope.launch {
-            val campsite = campsiteRepository.get(campsiteId)
-            if (campsite == null) {
-                _uiState.value = blocked("This campsite no longer exists.")
-                return@launch
+            try {
+                val campsite = campsiteRepository.get(campsiteId)
+                if (campsite == null) {
+                    _uiState.value = blocked("This campsite no longer exists.")
+                    return@launch
+                }
+                if (campsite.ownerId != currentUserId) {
+                    _uiState.value = blocked("Only this campsite's owner can message its guests.")
+                    return@launch
+                }
+                combine(
+                    reservationRepository.observeForCampsite(campsiteId),
+                    userRepository.observeAll(),
+                ) { reservations, users ->
+                    val namesById = users.associate { it.id to it.name }
+                    OwnerGuestsUiState(
+                        isLoading = false,
+                        guests = reservations
+                            .filter { it.isActive && !it.dates.finish.isBefore(today) }
+                            .map {
+                                GuestItem(
+                                    reservationId = it.id,
+                                    guestName = namesById[it.entrantId].takeUnless { name -> name.isNullOrBlank() } ?: "Guest",
+                                    dates = "${it.dates.start} to ${it.dates.finish}",
+                                )
+                            },
+                    )
+                }.collect { _uiState.value = it }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("OwnerGuests", "Failed to load guests for $campsiteId", e)
+                _uiState.value = blocked("Couldn't load your guests. Check your connection and try again.")
             }
-            if (campsite.ownerId != currentUserId) {
-                _uiState.value = blocked("Only this campsite's owner can message its guests.")
-                return@launch
-            }
-            combine(
-                reservationRepository.observeForCampsite(campsiteId),
-                userRepository.observeAll(),
-            ) { reservations, users ->
-                val namesById = users.associate { it.id to it.name }
-                OwnerGuestsUiState(
-                    isLoading = false,
-                    guests = reservations
-                        .filter { it.isActive && !it.dates.finish.isBefore(today) }
-                        .map {
-                            GuestItem(
-                                reservationId = it.id,
-                                guestName = namesById[it.entrantId].takeUnless { name -> name.isNullOrBlank() } ?: "Guest",
-                                dates = "${it.dates.start} to ${it.dates.finish}",
-                            )
-                        },
-                )
-            }.collect { _uiState.value = it }
         }
     }
 
