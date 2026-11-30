@@ -51,6 +51,8 @@ import com.campsitereservationapp.ui.theme.CampsiteReservationAppTheme
  *
  * **Outstanding issues:** none.
  *
+ * Citation: polished with Claude Code (Claude Opus 5.5, Anthropic), accessed Nov 30, 2026.
+ *
  * @param campsite the campsite to show
  * @param rating its average star rating, or null for "No ratings yet"
  * @param poster its poster as Base64 JPEG text, or null for a plain card

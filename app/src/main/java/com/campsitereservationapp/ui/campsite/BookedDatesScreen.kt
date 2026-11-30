@@ -63,6 +63,8 @@ import java.time.LocalDate
  *
  * **Outstanding issues:** none.
  *
+ * Citation: polished with Claude Code (Claude Opus 5.5, Anthropic), accessed Nov 30, 2026.
+ *
  * @param navController navigation controller used to return to previous screen
  * @param campsiteId ID of the campsite whose booked dates to view
  * @param viewModel view model providing booked dates state

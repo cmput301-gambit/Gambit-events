@@ -55,6 +55,8 @@ import com.campsitereservationapp.ui.theme.CampText
  *
  * **Outstanding issues:** None.
  *
+ * Citation: polished with Claude Code (Claude Opus 5.5, Anthropic), accessed Nov 30, 2026.
+ *
  * @param navController navigation controller used for screen transitions
  * @param viewModel view model managing the live rating list and removals
  */

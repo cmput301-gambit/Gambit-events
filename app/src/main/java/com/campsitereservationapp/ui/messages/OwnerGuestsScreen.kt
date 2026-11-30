@@ -57,6 +57,8 @@ import com.campsitereservationapp.ui.theme.CampsiteReservationAppTheme
  *
  * **Outstanding issues:** none.
  *
+ * Citation: polished with Claude Code (Claude Opus 5.5, Anthropic), accessed Nov 30, 2026.
+ *
  * @param navController navigation controller used to go back and open a conversation
  * @param campsiteId the owner's campsite
  * @param viewModel view model holding the guest list

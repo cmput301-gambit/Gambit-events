@@ -66,6 +66,8 @@ import com.campsitereservationapp.ui.theme.AccessibilityRepository
  * instance to handle route switching and backstack navigation cleanly.
  *
  * **Outstanding issues:** deep-linking and bottom navigation bar integration pending.
+ *
+ * Citation: polished with Claude Code (Claude Opus 5.5, Anthropic), accessed Nov 30, 2026.
  */
 @Composable
 fun CampsiteAppEntry() {

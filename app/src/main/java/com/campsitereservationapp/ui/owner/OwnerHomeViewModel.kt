@@ -54,6 +54,8 @@ data class OwnerHomeUiState(
  * **Outstanding issues:** ratings are read for every campsite in the app and
  * then filtered, which is fine at our size.
  *
+ * Citation: polished with Claude Code (Claude Opus 5.5, Anthropic), accessed Nov 30, 2026.
+ *
  * @property userRepository where the owner's name comes from
  * @property campsiteRepository where the owner's campsites come from
  * @property ratingRepository the ratings, averaged for each card

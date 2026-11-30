@@ -69,6 +69,8 @@ data class AdminProfileListUiState(
  * **Outstanding issues:** the admin screens don't yet check that the current
  * user is actually an admin.
  *
+ * Citation: polished with Claude Code (Claude Opus 5.5, Anthropic), accessed Nov 30, 2026.
+ *
  * @property userRepository the shared repository providing profiles
  * @property imageRepository the shared repository providing profile pictures
  * @property cascadeDeleter removes a profile or owner along with their data

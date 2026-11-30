@@ -81,6 +81,8 @@ import com.campsitereservationapp.ui.theme.CampWhite
  * screen.
  *
  * Outstanding issues: none.
+ *
+ * Citation: polished with Claude Code (Claude Opus 5.5, Anthropic), accessed Nov 30, 2026.
  */
 
 /** Height of the grey bar behind the buttons, so the page can leave room for it. */

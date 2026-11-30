@@ -72,6 +72,8 @@ data class AdminNotificationLogUiState(
  * the same day are in no particular order. Notifications a user received are
  * deleted along with their profile, so those drop out of the log.
  *
+ * Citation: polished with Claude Code (Claude Opus 5.5, Anthropic), accessed Nov 30, 2026.
+ *
  * @property notificationRepository the shared repository providing every notification
  * @property userRepository the shared repository providing recipients' and senders' names
  * @property imageRepository the shared repository providing profile pictures

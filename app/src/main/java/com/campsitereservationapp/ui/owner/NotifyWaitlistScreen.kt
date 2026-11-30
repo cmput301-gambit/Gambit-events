@@ -58,6 +58,8 @@ import com.campsitereservationapp.ui.theme.CampsiteReservationAppTheme
  *
  * **Outstanding issues:** none.
  *
+ * Citation: polished with Claude Code (Claude Opus 5.5, Anthropic), accessed Nov 30, 2026.
+ *
  * @param navController navigation controller used to go back
  * @param lotteryId the lottery whose waiting list is messaged
  * @param viewModel view model holding the screen state

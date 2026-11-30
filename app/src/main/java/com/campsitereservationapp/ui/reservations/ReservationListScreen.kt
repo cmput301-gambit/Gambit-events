@@ -83,6 +83,8 @@ import java.time.format.DateTimeFormatter
  *
  * **Outstanding issues:** reservations the entrant cancelled aren't shown anywhere.
  *
+ * Citation: polished with Claude Code (Claude Opus 5.5, Anthropic), accessed Nov 30, 2026.
+ *
  * @param navController used by the back button to return to the home screen
  * @param viewModel provides the entrant's reservations and cancels them
  */

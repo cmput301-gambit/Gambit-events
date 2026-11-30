@@ -35,6 +35,8 @@ import com.campsitereservationapp.ui.theme.CampWhite
  *
  * **Outstanding issues:** none.
  *
+ * Citation: polished with Claude Code (Claude Opus 5.5, Anthropic), accessed Nov 30, 2026.
+ *
  * @param imageData the picture as Base64 JPEG text, or null for the placeholder
  * @param size diameter of the circle
  * @param modifier extra layout options

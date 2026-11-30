@@ -21,6 +21,8 @@ import com.campsitereservationapp.ui.theme.CampYellow
  * label and a colour here. Colours come from ui/theme.
  *
  * Outstanding issues: none.
+ *
+ * Citation: polished with Claude Code (Claude Opus 5.5, Anthropic), accessed Nov 30, 2026.
  */
 
 /**

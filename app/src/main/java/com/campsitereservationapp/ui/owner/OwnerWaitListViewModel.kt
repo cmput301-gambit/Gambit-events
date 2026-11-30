@@ -90,6 +90,8 @@ data class OwnerWaitlistUiState(
  * **Outstanding issues:** loads all users to look up names and pictures,
  * which is fine for this app's size.
  *
+ * Citation: polished with Claude Code (Claude Opus 5.5, Anthropic), accessed Nov 30, 2026.
+ *
  * @param lotteryRepository where the owner's lotteries come from
  * @param campsiteRepository used to show campsite names
  * @param userRepository used to turn entrant IDs into names

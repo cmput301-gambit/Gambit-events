@@ -71,6 +71,8 @@ data class AdminMessageLogUiState(
  * deleted along with their reservation or either person's profile, so those
  * drop out of the log.
  *
+ * Citation: polished with Claude Code (Claude Opus 5.5, Anthropic), accessed Nov 30, 2026.
+ *
  * @property messageRepository the shared repository providing owner messages
  * @property userRepository the shared repository providing owners' and entrants' names
  * @property reservationRepository the shared repository providing the reservation each message is about

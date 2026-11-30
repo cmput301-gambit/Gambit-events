@@ -7,6 +7,8 @@
  *
  * Outstanding issues: no dark mode.
  *
+ * Citation: polished with Claude Code (Claude Opus 5.5, Anthropic), accessed Nov 30, 2026.
+ *
  * Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 30, 2026; file header.
  */
 package com.campsitereservationapp.ui.theme

@@ -55,6 +55,8 @@ import com.campsitereservationapp.ui.theme.CampsiteReservationAppTheme
  * **Outstanding issues:** nothing checks that the user is actually an owner,
  * and Admin View shows for every user (the same as on the entrant home).
  *
+ * Citation: polished with Claude Code (Claude Opus 5.5, Anthropic), accessed Nov 30, 2026.
+ *
  * @param navController navigation controller used for screen transitions
  * @param viewModel provides the owner's name, campsites, ratings and posters
  */

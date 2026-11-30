@@ -73,6 +73,8 @@ data class ReservationListUiState(
  * **Outstanding issues:** a failed cancel isn't shown to the user; the
  * reservation simply stays in the list.
  *
+ * Citation: polished with Claude Code (Claude Opus 5.5, Anthropic), accessed Nov 30, 2026.
+ *
  * @param reservationRepository where reservations are read and cancelled
  * @param campsiteRepository used to show each reservation's campsite name
  * @param entrantId the current entrant's userId

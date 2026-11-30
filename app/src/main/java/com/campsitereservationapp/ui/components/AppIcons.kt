@@ -84,6 +84,8 @@ import com.campsitereservationapp.ui.theme.CampsiteReservationAppTheme
  * Outstanding issues: core has no photo icon, so [AppIcons.Photos] uses a
  * portrait frame. The extended set adds a few MB to the APK because release
  * builds aren't shrunk (no isMinifyEnabled); turning shrinking on would fix it.
+ *
+ * Citation: polished with Claude Code (Claude Opus 5.5, Anthropic), accessed Nov 30, 2026.
  */
 
 /** The app's icons, named by what they mean. */

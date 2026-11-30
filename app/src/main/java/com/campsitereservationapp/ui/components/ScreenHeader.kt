@@ -35,6 +35,8 @@ import com.campsitereservationapp.ui.theme.CampsiteReservationAppTheme
  *
  * **Outstanding issues:** none.
  *
+ * Citation: polished with Claude Code (Claude Opus 5.5, Anthropic), accessed Nov 30, 2026.
+ *
  * @param onBack called when the back arrow is tapped
  * @param modifier extra layout options
  */
