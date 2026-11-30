@@ -113,7 +113,7 @@ fun EntrantHomeContent(
                 )
             }
         }
-        WelcomeLine(greeting = "Welcome back", name = state.entrantName)
+        WelcomeLine(greeting = "Welcome back,", name = state.entrantName)
         Text(
             "Available Campsites",
             fontSize = 22.sp,
