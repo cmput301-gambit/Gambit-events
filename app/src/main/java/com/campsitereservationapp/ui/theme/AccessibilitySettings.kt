@@ -95,5 +95,11 @@ class AccessibilityRepository private constructor(context: Context) {
 
         @Volatile
         private var instance: AccessibilityRepository? = null
+
+        /** Returns the one shared repository, creating it on first use. */
+        fun get(context: Context): AccessibilityRepository =
+            instance ?: synchronized(this) {
+                instance ?: AccessibilityRepository(context.applicationContext).also { instance = it }
+            }
     }
 }
