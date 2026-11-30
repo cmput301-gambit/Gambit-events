@@ -31,6 +31,8 @@ import kotlin.coroutines.cancellation.CancellationException
  *
  * Outstanding issues: the entrant side still reads every campsite for names
  * and owners; campsites are public listings, so nothing private is sent.
+ *
+ * Citation: polished with Claude Code (Claude Opus 5.5, Anthropic), accessed Nov 30, 2026.
  */
 
 /**

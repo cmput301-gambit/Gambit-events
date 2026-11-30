@@ -74,6 +74,8 @@ data class ConversationListUiState(
  *
  * **Outstanding issues:** none.
  *
+ * Citation: polished with Claude Code (Claude Opus 5.5, Anthropic), accessed Nov 30, 2026.
+ *
  * @param reservationRepository the reservations the conversations are about
  * @param campsiteRepository campsite names and owners
  * @param userRepository the other person's name and picture ID

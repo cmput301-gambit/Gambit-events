@@ -71,6 +71,8 @@ import com.campsitereservationapp.ui.theme.CampWhite
  *
  * **Outstanding issues:** The removal reason isn't saved or sent anywhere.
  *
+ * Citation: polished with Claude Code (Claude Opus 5.5, Anthropic), accessed Nov 30, 2026.
+ *
  * @param navController navigation controller used for screen transitions
  * @param viewModel view model providing the live image list and removals
  */

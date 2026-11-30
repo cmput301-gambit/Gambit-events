@@ -57,6 +57,8 @@ import kotlinx.coroutines.launch
  *
  * **Outstanding issues:** None.
  *
+ * Citation: polished with Claude Code (Claude Opus 5.5, Anthropic), accessed Nov 30, 2026.
+ *
  * @param navController navigation controller used to return to the previous screen on completion
  * @param viewModel view model managing form UI state and save logic
  */

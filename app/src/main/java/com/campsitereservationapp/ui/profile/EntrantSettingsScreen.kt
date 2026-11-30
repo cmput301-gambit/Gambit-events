@@ -82,6 +82,8 @@ import kotlinx.coroutines.launch
  *
  * Outstanding issues: picking a new picture shows it right away, before Save
  * is pressed (the ViewModel keeps it in the screen state until then).
+ *
+ * Citation: polished with Claude Code (Claude Opus 5.5, Anthropic), accessed Nov 30, 2026.
  */
 
 /**

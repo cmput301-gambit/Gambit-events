@@ -66,6 +66,8 @@ import java.time.format.DateTimeFormatter
  *
  * **Outstanding issues:** none.
  *
+ * Citation: polished with Claude Code (Claude Opus 5.5, Anthropic), accessed Nov 30, 2026.
+ *
  * @param navController used to go back, open a campsite, book, or find campsites
  * @param viewModel provides the entrant's lotteries
  */

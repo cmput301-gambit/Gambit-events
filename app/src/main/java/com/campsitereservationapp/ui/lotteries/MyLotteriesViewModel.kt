@@ -92,6 +92,8 @@ data class MyLotteriesUiState(
  *
  * **Outstanding issues:** none.
  *
+ * Citation: polished with Claude Code (Claude Opus 5.5, Anthropic), accessed Nov 30, 2026.
+ *
  * @property lotteryRepository where the entrant's lotteries come from
  * @property campsiteRepository the campsite names for each card
  * @property reservationRepository the entrant's bookings, to spot winners who already booked

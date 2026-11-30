@@ -87,6 +87,8 @@ data class ConversationUiState(
  * it on the next send attempt, not the moment the guest cancels. There are
  * no push notifications for new messages, only the screen.
  *
+ * Citation: polished with Claude Code (Claude Opus 5.5, Anthropic), accessed Nov 30, 2026.
+ *
  * @param reservationRepository where the reservation comes from
  * @param campsiteRepository used to find the campsite and its owner
  * @param userRepository used to show the other person's name

@@ -44,6 +44,8 @@ import com.campsitereservationapp.ui.theme.CampWhite
  * the form screens use it. Colours come from ui/theme.
  *
  * Outstanding issues: none.
+ *
+ * Citation: polished with Claude Code (Claude Opus 5.5, Anthropic), accessed Nov 30, 2026.
  */
 
 /**

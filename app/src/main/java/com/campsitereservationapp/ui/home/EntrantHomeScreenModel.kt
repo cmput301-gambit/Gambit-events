@@ -57,6 +57,8 @@ data class EntrantHomeUiState(
  * depend on the current user's roles. Ratings and images are read for every
  * campsite, which is fine at our size.
  *
+ * Citation: polished with Claude Code (Claude Opus 5.5, Anthropic), accessed Nov 30, 2026.
+ *
  * @property userRepository where the entrant's name comes from
  * @property campsiteRepository the campsites to list
  * @property ratingRepository the ratings, averaged for each card

@@ -73,6 +73,8 @@ data class OwnerGuestsUiState(
  * **Outstanding issues:** this is a messaging list only; the owner's full
  * reservation lists are separate stories (02.07.01 to 02.07.03).
  *
+ * Citation: polished with Claude Code (Claude Opus 5.5, Anthropic), accessed Nov 30, 2026.
+ *
  * @param reservationRepository where the campsite's reservations come from
  * @param userRepository used to show entrants' names
  * @param campsiteRepository used to check who owns the campsite

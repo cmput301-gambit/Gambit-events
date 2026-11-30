@@ -67,6 +67,8 @@ import com.campsitereservationapp.ui.theme.CampYellow
  *
  * **Outstanding issues:** none.
  *
+ * Citation: polished with Claude Code (Claude Opus 5.5, Anthropic), accessed Nov 30, 2026.
+ *
  * @param navController navigation controller used for screen transitions
  * @param viewModel view model managing the live profile list and removals
  */

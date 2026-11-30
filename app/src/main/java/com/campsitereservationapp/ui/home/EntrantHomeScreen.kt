@@ -55,6 +55,8 @@ import androidx.compose.material.icons.rounded.AccessibilityNew
  * **Outstanding issues:** the Owner View and Admin View buttons show for every
  * user, and the admin screens don't check roles (as before this remake).
  *
+ * Citation: polished with Claude Code (Claude Opus 5.5, Anthropic), accessed Nov 30, 2026.
+ *
  * @param navController navigation controller used for screen transitions
  * @param viewModel provides the entrant's name, the campsites, ratings and posters
  */

@@ -84,6 +84,8 @@ data class BookedDatesUiState(
  *
  * **Outstanding issues:** none.
  *
+ * Citation: polished with Claude Code (Claude Opus 5.5, Anthropic), accessed Nov 30, 2026.
+ *
  * @property reservationRepository shared repository for reservations
  * @property userRepository shared repository for resolving entrant names
  * @property campsiteRepository shared repository for resolving campsite names

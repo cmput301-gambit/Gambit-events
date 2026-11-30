@@ -80,6 +80,8 @@ import java.time.format.DateTimeFormatter
  *
  * **Outstanding issues:** none.
  *
+ * Citation: polished with Claude Code (Claude Opus 5.5, Anthropic), accessed Nov 30, 2026.
+ *
  * @param navController navigation controller used to go back and open conversations and bookings
  * @param asOwner true when opened from the owner home, so Messages shows chats with guests
  * @param inboxViewModel the user's notifications

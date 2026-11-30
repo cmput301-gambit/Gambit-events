@@ -9,6 +9,8 @@
  * Outstanding issues: only CampPrimary, CampPrimaryDark, CampPrimaryLight,
  * CampSecondary and CampRed have colour blind versions.
  *
+ * Citation: polished with Claude Code (Claude Opus 5.5, Anthropic), accessed Nov 30, 2026.
+ *
  * Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 30, 2026; file header and KDoc for the first seven colours.
  */
 package com.campsitereservationapp.ui.theme

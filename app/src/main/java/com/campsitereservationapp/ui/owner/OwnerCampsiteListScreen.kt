@@ -64,6 +64,8 @@ import com.campsitereservationapp.ui.theme.CampWhite
  *
  * **Outstanding issues:** rating stars excluded per specification.
  *
+ * Citation: polished with Claude Code (Claude Opus 5.5, Anthropic), accessed Nov 30, 2026.
+ *
  * @param navController navigation controller used for screen transitions
  * @param viewModel view model holding live owner campsite list state
  */
