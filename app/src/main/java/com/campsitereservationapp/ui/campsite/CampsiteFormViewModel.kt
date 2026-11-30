@@ -179,6 +179,8 @@ class CampsiteFormViewModel(
      * Updates the campsite rules and policies input in the form state (US 02.11.01).
      *
      * @param rules new rules and policies text
+     *
+     * Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 27, 2026; entrants confirm campsite rules before reserving (US 02.11.01).
      */
     fun onRulesChange(rules: String) {
         _uiState.update { it.copy(rules = rules) }

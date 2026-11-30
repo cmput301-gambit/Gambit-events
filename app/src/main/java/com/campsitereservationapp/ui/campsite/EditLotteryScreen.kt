@@ -216,6 +216,8 @@ private fun leaveEditLottery(navController: NavController) {
  *
  * @param state the loaded lottery form state
  * @param viewModel view model that performs the withdrawal
+ *
+ * Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 29, 2026; shared lotteries across campsite owners (US 02.04.08).
  */
 @Composable
 private fun CoOwnerLotteryView(state: LotteryFormUiState, viewModel: LotteryFormViewModel) {

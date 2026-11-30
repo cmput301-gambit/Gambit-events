@@ -41,6 +41,8 @@ val StarEmpty = Color(0x33000000)
  * @param score the score to show, from 0 to 5
  * @param modifier modifier for the row
  * @param starSize the size of each star
+ *
+ * Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 28, 2026; entrants post and delete campsite reviews (US 01.13.02).
  */
 @Composable
 fun StarRow(score: Float, modifier: Modifier = Modifier, starSize: Dp = 20.dp) {
@@ -81,6 +83,8 @@ fun StarRow(score: Float, modifier: Modifier = Modifier, starSize: Dp = 20.dp) {
  * @param onScoreChange called with 1 to 5 when a star is tapped
  * @param modifier modifier for the row
  * @param starSize the size of each star
+ *
+ * Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 28, 2026; entrants post and delete campsite reviews (US 01.13.02).
  */
 @Composable
 fun StarPicker(

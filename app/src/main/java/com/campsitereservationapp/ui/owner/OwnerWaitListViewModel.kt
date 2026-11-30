@@ -188,6 +188,8 @@ class OwnerWaitlistViewModel(
      * a draw can't be undone.
      *
      * @param lotteryId the lottery the owner wants to draw
+     *
+     * Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 29, 2026; Draw Now button for owners and lottery screen restyle.
      */
     fun requestDraw(lotteryId: String) {
         pendingDrawId.value = lotteryId
@@ -201,6 +203,8 @@ class OwnerWaitlistViewModel(
     /**
      * Called when the owner confirms. Draws the lottery now and notifies its
      * entrants, then closes the popup. Does nothing if no draw is pending.
+     *
+     * Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 29, 2026; Draw Now button for owners and lottery screen restyle.
      */
     fun confirmDraw() {
         val lotteryId = pendingDrawId.value ?: return

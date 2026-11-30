@@ -198,6 +198,8 @@ fun OwnerLotteryDetailsScreen(
  *
  * @param state the lottery form state
  * @param viewModel view model that stores the choice
+ *
+ * Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 29, 2026; shared lotteries across campsite owners (US 02.04.08).
  */
 @Composable
 internal fun SharedLotteryToggle(state: LotteryFormUiState, viewModel: LotteryFormViewModel) {

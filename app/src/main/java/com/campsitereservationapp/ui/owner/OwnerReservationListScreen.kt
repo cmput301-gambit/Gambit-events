@@ -212,6 +212,8 @@ fun OwnerReservationListContent(
  * @param isRejecting true while the rejection is being saved; disables the buttons
  * @param onReject called with the owner's written reason when they confirm the rejection
  * @param onDismiss called to close the popup without changes
+ *
+ * Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 27, 2026; owner rejects a reservation with a reason (US 02.08.01).
  */
 @Composable
 private fun ReservationPopup(

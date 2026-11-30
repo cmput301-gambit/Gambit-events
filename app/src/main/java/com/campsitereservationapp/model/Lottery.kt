@@ -93,6 +93,8 @@ data class Lottery(
      *
      * @param userId the owner's userId
      * @return true if [userId] is the host or a co-owner
+     *
+     * Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 29, 2026; shared lotteries across campsite owners (US 02.04.08).
      */
     fun isRunBy(userId: String): Boolean = userId == ownerId || userId in coOwnerIds
 
@@ -192,6 +194,8 @@ data class Lottery(
      * [readyToDraw], but ignores the dates.
      *
      * @return the lottery in the DRAWN stage, or null if it isn't OPEN
+     *
+     * Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 29, 2026; Draw Now button for owners and lottery screen restyle.
      */
     fun readyToDrawNow(): Lottery? =
         if (stage == LotteryStatus.OPEN) copy(stage = LotteryStatus.DRAWN) else null
@@ -206,6 +210,8 @@ data class Lottery(
      * @param random the source of randomness; tests pass a seeded one so
      * results are repeatable
      * @return the drawn lottery, or null if the stage isn't DRAWN
+     *
+     * Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 29, 2026; fix for lotteries reopened after a draw never being drawn again.
      */
     fun drawn(random: Random = Random.Default): Lottery? {
         if (stage != LotteryStatus.DRAWN) return null
@@ -261,6 +267,8 @@ data class Lottery(
      * @param campsiteIds the campsites to add, all owned by [coOwnerId]
      * @return the updated lottery, or null if it isn't shared, isn't a DRAFT,
      * [coOwnerId] is the host, no campsites were given, or one is already in it
+     *
+     * Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 29, 2026; shared lotteries across campsite owners (US 02.04.08).
      */
     fun withSharedCampsites(coOwnerId: String, campsiteIds: List<String>): Lottery? {
         if (!isOpenToCoOwners || coOwnerId.isBlank() || coOwnerId == ownerId) return null
@@ -281,6 +289,8 @@ data class Lottery(
      * @param theirCampsiteIds the co-owner's campsites; any not in the lottery are ignored
      * @return the updated lottery, or null if it isn't a DRAFT or
      * [coOwnerId] isn't a co-owner
+     *
+     * Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 29, 2026; shared lotteries across campsite owners (US 02.04.08).
      */
     fun withoutCoOwner(coOwnerId: String, theirCampsiteIds: Collection<String>): Lottery? {
         if (stage != LotteryStatus.DRAFT || coOwnerId !in coOwnerIds) return null
@@ -297,6 +307,8 @@ data class Lottery(
      * @param theirCampsiteIds that owner's campsites; any not in the lottery are ignored
      * @return the updated lottery, or null if [userId] doesn't run it or it
      * has no other owner to take over (the caller should delete it then)
+     *
+     * Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 29, 2026; shared lotteries across campsite owners (US 02.04.08).
      */
     fun withoutOwner(userId: String, theirCampsiteIds: Collection<String>): Lottery? {
         if (!isRunBy(userId)) return null

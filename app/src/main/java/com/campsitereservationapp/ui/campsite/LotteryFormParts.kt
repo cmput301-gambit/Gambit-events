@@ -55,6 +55,8 @@ import com.campsitereservationapp.ui.theme.CampTertiary
  * @param contentPadding horizontal padding inside the card; date pickers pass 0.dp so they keep
  * the full width they need
  * @param content the fields inside the card
+ *
+ * Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 29, 2026; Draw Now button for owners and lottery screen restyle.
  */
 @Composable
 internal fun LotterySection(

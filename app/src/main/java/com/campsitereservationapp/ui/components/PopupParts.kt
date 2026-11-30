@@ -38,6 +38,8 @@ import com.campsitereservationapp.ui.theme.CampWhite
  * @param imageData the picture as Base64 JPEG text, or null for the placeholder
  * @param size diameter of the circle
  * @param modifier extra layout options
+ *
+ * Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 27, 2026; owner rejects a reservation with a reason (US 02.08.01).
  */
 @Composable
 fun ProfileAvatar(imageData: String?, size: Dp, modifier: Modifier = Modifier) {
@@ -81,6 +83,8 @@ fun ProfileAvatar(imageData: String?, size: Dp, modifier: Modifier = Modifier) {
  * @param color the circle's colour when enabled
  * @param enabled whether the button can be tapped
  * @param onClick called when tapped
+ *
+ * Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 27, 2026; owner rejects a reservation with a reason (US 02.08.01).
  */
 @Composable
 fun CircleActionButton(

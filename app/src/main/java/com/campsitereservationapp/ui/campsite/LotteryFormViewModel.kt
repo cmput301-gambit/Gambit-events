@@ -52,6 +52,8 @@ import kotlin.coroutines.cancellation.CancellationException
  *
  * @property ownerId the co-owner's userId
  * @property campsiteNames names of the campsites they added
+ *
+ * Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 29, 2026; shared lotteries across campsite owners (US 02.04.08).
  */
 data class CoOwnerCampsites(
     val ownerId: String,

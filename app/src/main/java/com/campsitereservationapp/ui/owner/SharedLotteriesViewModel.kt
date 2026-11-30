@@ -90,6 +90,8 @@ private data class SharedLotteriesInput(
  * @property lotteryRepository the shared repository lotteries are read from and changed in
  * @property campsiteRepository the shared repository campsite names come from
  * @property currentUserId ID of the logged-in campsite owner
+ *
+ * Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 29, 2026; shared lotteries across campsite owners (US 02.04.08).
  */
 class SharedLotteriesViewModel(
     private val lotteryRepository: LotteryRepository,

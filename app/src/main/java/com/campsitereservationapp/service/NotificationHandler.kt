@@ -192,6 +192,8 @@ class NotificationHandler(private val notificationRepository: NotificationReposi
      * @param ownerId ID of the owner who rejected it
      * @param today the date to put on the notification
      * @return the saved notification
+     *
+     * Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 27, 2026; owner rejects a reservation with a reason (US 02.08.01).
      */
     suspend fun sendReservationRejected(
         reservation: Reservation,
@@ -238,6 +240,8 @@ class NotificationHandler(private val notificationRepository: NotificationReposi
      * @param campsites campsites to take names from; only those in the lottery are used
      * @param today the date to put on each notification
      * @return the saved notifications, one per co-owner
+     *
+     * Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 29, 2026; shared lotteries across campsite owners (US 02.04.08).
      */
     suspend fun sendSharedLotteryOpened(
         lottery: Lottery,

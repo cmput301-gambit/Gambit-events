@@ -96,6 +96,8 @@ class ReservationRepository(dataSource: DataSource<Reservation>) :
      * @param today the current date; a stay that already ended can't be rejected
      * @return the rejected reservation, or null if it doesn't exist, was
      * already cancelled or rejected, has ended, or the reason is blank or too long
+     *
+     * Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 27, 2026; owner rejects a reservation with a reason (US 02.08.01).
      */
     suspend fun reject(
         reservationId: String,

@@ -112,6 +112,8 @@ class LotteryRepository(
      *
      * @return true when the draws ran; false, without drawing anything, if
      * this repository has no [notificationHandler]
+     *
+     * Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 29, 2026; fix for lotteries reopened after a draw never being drawn again.
      */
     suspend fun drawLotteries(): Boolean {
         val handler = notificationHandler ?: return false
@@ -179,6 +181,8 @@ class LotteryRepository(
      * @param hostId the owner asking; must be the lottery's host
      * @return true if the lottery was drawn; false if it doesn't exist, isn't
      * OPEN, isn't theirs, or this repository has no [notificationHandler]
+     *
+     * Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 29, 2026; Draw Now button for owners and lottery screen restyle.
      */
     suspend fun drawNow(lotteryId: String, hostId: String): Boolean {
         val handler = notificationHandler ?: return false
@@ -223,6 +227,8 @@ class LotteryRepository(
      * stop being a co-owner too (US 02.04.08).
      *
      * @param campsiteId ID of the campsite being deleted
+     *
+     * Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 29, 2026; shared lotteries across campsite owners (US 02.04.08).
      */
     suspend fun deleteByCampsite(campsiteId: String) {
         // Read the owner now: the cascade deletes the campsite itself last.
@@ -289,6 +295,8 @@ class LotteryRepository(
      * @return the saved lottery, or null if nothing was added: a campsite is
      * missing, isn't [coOwnerId]'s, or is already in a lottery, or the
      * lottery is gone, not shared, or no longer a DRAFT
+     *
+     * Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 29, 2026; shared lotteries across campsite owners (US 02.04.08).
      */
     suspend fun addCampsitesToShared(
         lotteryId: String,
@@ -316,6 +324,8 @@ class LotteryRepository(
      * @param coOwnerId the co-owner withdrawing
      * @return the saved lottery, or null if they aren't a co-owner, the
      * lottery is gone, or it is no longer a DRAFT
+     *
+     * Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 29, 2026; shared lotteries across campsite owners (US 02.04.08).
      */
     suspend fun withdrawFromShared(lotteryId: String, coOwnerId: String): Lottery? =
         removeOwnerCampsites(lotteryId, coOwnerId) { it }
@@ -329,6 +339,8 @@ class LotteryRepository(
      * @param coOwnerId the co-owner to remove
      * @return the saved lottery, or null if [hostId] isn't the host,
      * [coOwnerId] isn't a co-owner, or the lottery isn't a DRAFT
+     *
+     * Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 29, 2026; shared lotteries across campsite owners (US 02.04.08).
      */
     suspend fun removeCoOwner(lotteryId: String, hostId: String, coOwnerId: String): Lottery? =
         removeOwnerCampsites(lotteryId, coOwnerId) { if (it.ownerId == hostId) it else null }
@@ -366,6 +378,8 @@ class LotteryRepository(
      * @return the saved lottery
      * @throws IllegalStateException if the lottery was deleted or another
      * owner is now its host
+     *
+     * Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 29, 2026; shared lotteries across campsite owners (US 02.04.08).
      */
     suspend fun saveAsHost(lottery: Lottery): Lottery {
         if (get(lottery.id) == null) return add(lottery)

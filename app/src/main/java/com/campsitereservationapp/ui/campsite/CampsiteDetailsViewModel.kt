@@ -85,6 +85,8 @@ enum class LotteryKind {
  * brackets when the lottery is shared
  * @property ownerNames names of every owner running the lottery, host first; only filled in
  * for a shared lottery
+ *
+ * Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 29, 2026; shared lotteries across campsite owners (US 02.04.08).
  */
 data class LotterySummary(
     val kind: LotteryKind,
@@ -98,6 +100,8 @@ data class LotterySummary(
  * @property rating the rating holding the stars and review text
  * @property authorName the reviewer's name, or "Camper" if they haven't set one
  * @property isMine true if the current user wrote it
+ *
+ * Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 28, 2026; entrants post and delete campsite reviews (US 01.13.02).
  */
 data class CampsiteReview(
     val rating: Rating,
@@ -420,6 +424,8 @@ class CampsiteDetailsViewModel(
      * Deletes the current user's own rating and review of the viewed campsite
      * (US 01.13.02). The average updates by itself, and the Rate and review
      * button comes back so they can rate again.
+     *
+     * Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 28, 2026; entrants post and delete campsite reviews (US 01.13.02).
      */
     fun deleteMyRating() {
         val campsiteId = viewedCampsiteId.value

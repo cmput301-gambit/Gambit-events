@@ -198,6 +198,8 @@ class ReserveViewModel(
      * Policy" (US 02.11.01).
      *
      * @param accepted true if the entrant agrees to the campsite's rules
+     *
+     * Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 27, 2026; entrants confirm campsite rules before reserving (US 02.11.01).
      */
     fun onRulesAcceptedChange(accepted: Boolean) {
         _uiState.update { it.copy(rulesAccepted = accepted, error = null) }
@@ -300,6 +302,7 @@ class ReserveViewModel(
                 it.status == ReservationStatus.REJECTED
         }
         if (wasRejected) {
+            // Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 28, 2026; build fix after merging #140 (rejected-reservation check, US 02.08.01).
             _uiState.value = blocked("The campsite owner rejected your reservation.", name)
             return mutableListOf()
         }

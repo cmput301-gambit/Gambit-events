@@ -60,6 +60,8 @@ import com.campsitereservationapp.ui.theme.CampYellow
  *
  * @param navController navigation controller used to go back
  * @param viewModel view model holding the board and its actions
+ *
+ * Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 29, 2026; shared lotteries across campsite owners (US 02.04.08).
  */
 @Composable
 fun SharedLotteriesScreen(

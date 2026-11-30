@@ -314,6 +314,8 @@ private fun ReserveForm(
  * @param onRulesAcceptedChange called when the checkbox is ticked or unticked
  * @param onCancel called when the red button is tapped
  * @param onConfirm called when the green button is tapped
+ *
+ * Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 27, 2026; entrants confirm campsite rules before reserving (US 02.11.01).
  */
 @Composable
 private fun RulesConfirmationCard(

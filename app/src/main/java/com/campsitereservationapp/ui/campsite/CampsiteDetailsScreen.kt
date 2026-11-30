@@ -383,6 +383,8 @@ internal fun CampsiteDetailsLayout(
  * @param fontSize size of the label
  * @param containerColor the button colour when enabled
  * @param contentColor the label colour when enabled
+ *
+ * Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 28, 2026; campsite details screen restyle.
  */
 @Composable
 internal fun PillButton(
@@ -421,6 +423,8 @@ internal fun PillButton(
  *
  * @param label the bold label
  * @param value the detail text
+ *
+ * Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 28, 2026; campsite details screen restyle.
  */
 @Composable
 private fun DetailLine(label: String, value: String) {
@@ -435,6 +439,8 @@ private fun DetailLine(label: String, value: String) {
  *
  * @param icon the built-in Material icon to show, e.g. [AppIcons.Location]
  * @param text the detail
+ *
+ * Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 29, 2026; owner and campsite screen restyle.
  */
 @Composable
 private fun IconDetailLine(icon: ImageVector, text: String) {
@@ -472,6 +478,8 @@ private fun LotteryKindLine(summary: LotterySummary) {
  *
  * @param review the review to show
  * @param onDelete called when the user taps Delete on their own review, or null to hide it
+ *
+ * Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 28, 2026; entrants post and delete campsite reviews (US 01.13.02).
  */
 @Composable
 private fun ReviewCard(review: CampsiteReview, onDelete: (() -> Unit)?) {
@@ -524,6 +532,8 @@ private fun ReviewCard(review: CampsiteReview, onDelete: (() -> Unit)?) {
  * @param onReviewChange called as the review is typed
  * @param onSubmit saves the rating and review
  * @param onDismiss closes the popup without saving
+ *
+ * Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 28, 2026; entrants post and delete campsite reviews (US 01.13.02).
  */
 @Composable
 private fun RateDialog(

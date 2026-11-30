@@ -190,6 +190,8 @@ data class Notification(
          * @param ownerId ID of the owner who rejected it
          * @param createdAt the date the notification is created
          * @return a new unread rejection notice
+         *
+         * Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 27, 2026; owner rejects a reservation with a reason (US 02.08.01).
          */
         fun reservationRejected(
             id: String,
@@ -249,6 +251,8 @@ data class Notification(
          * @param campsiteNames names of the campsites in the lottery, shown in the message
          * @param createdAt the date the notification is created
          * @return a new unread notice, sent by the lottery's host
+         *
+         * Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 29, 2026; shared lotteries across campsite owners (US 02.04.08).
          */
         fun sharedLotteryOpened(
             id: String,

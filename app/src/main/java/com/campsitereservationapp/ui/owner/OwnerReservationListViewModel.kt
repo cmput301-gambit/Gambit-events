@@ -211,6 +211,8 @@ class OwnerReservationListViewModel(
      * active or aren't at one of this owner's campsites.
      *
      * @param reason why the owner is rejecting it, such as a forest fire
+     *
+     * Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 27, 2026; owner rejects a reservation with a reason (US 02.08.01).
      */
     fun rejectSelected(reason: String) {
         val id = selectedId.value ?: return

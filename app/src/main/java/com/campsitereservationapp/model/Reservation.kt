@@ -102,6 +102,8 @@ data class Reservation(
      *
      * @param today the current date
      * @return true if [rejected] would accept a valid reason
+     *
+     * Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 27, 2026; owner rejects a reservation with a reason (US 02.08.01).
      */
     fun canBeRejected(today: LocalDate = LocalDate.now()): Boolean =
         isActive && !dates.finish.isBefore(today)
@@ -115,6 +117,8 @@ data class Reservation(
      * @return the rejected reservation, or null if it was already cancelled or
      * rejected, the stay has ended, or the reason is blank or longer than
      * [MAX_REASON_LENGTH]
+     *
+     * Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 27, 2026; owner rejects a reservation with a reason (US 02.08.01).
      */
     fun rejected(reason: String, today: LocalDate = LocalDate.now()): Reservation? {
         val trimmed = reason.trim()
