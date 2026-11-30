@@ -2,8 +2,11 @@ package com.campsitereservationapp.ui.owner
 
 import com.campsitereservationapp.data.CampsiteRepository
 import com.campsitereservationapp.data.ImageRepository
+import com.campsitereservationapp.data.MessageRepository
+import com.campsitereservationapp.data.NotificationRepository
 import com.campsitereservationapp.data.MockDataSource
 import com.campsitereservationapp.data.RatingRepository
+import com.campsitereservationapp.data.ReservationRepository
 import com.campsitereservationapp.data.UserRepository
 import com.campsitereservationapp.model.Campsite
 import com.campsitereservationapp.model.Image
@@ -40,6 +43,8 @@ class OwnerHomeViewModelTest {
     private lateinit var campsiteRepository: CampsiteRepository
     private lateinit var ratingRepository: RatingRepository
     private lateinit var imageRepository: ImageRepository
+    private lateinit var notificationRepository: NotificationRepository
+    private lateinit var messageRepository: MessageRepository
     private lateinit var viewModel: OwnerHomeViewModel
 
     @Before
@@ -49,8 +54,11 @@ class OwnerHomeViewModelTest {
         campsiteRepository = CampsiteRepository(MockDataSource())
         ratingRepository = RatingRepository(MockDataSource())
         imageRepository = ImageRepository(MockDataSource())
+        notificationRepository = NotificationRepository(MockDataSource())
+        messageRepository = MessageRepository(MockDataSource())
         viewModel = OwnerHomeViewModel(
-            userRepository, campsiteRepository, ratingRepository, imageRepository, "owner-bobby"
+            userRepository, campsiteRepository, ratingRepository, imageRepository,
+            notificationRepository, messageRepository, ReservationRepository(MockDataSource()), "owner-bobby"
         )
     }
 

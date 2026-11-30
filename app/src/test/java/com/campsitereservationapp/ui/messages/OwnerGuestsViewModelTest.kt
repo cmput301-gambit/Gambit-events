@@ -1,10 +1,13 @@
 package com.campsitereservationapp.ui.messages
 
 import com.campsitereservationapp.data.CampsiteRepository
+import com.campsitereservationapp.data.ImageRepository
 import com.campsitereservationapp.data.MockDataSource
 import com.campsitereservationapp.data.ReservationRepository
 import com.campsitereservationapp.data.UserRepository
 import com.campsitereservationapp.model.Campsite
+import com.campsitereservationapp.model.Image
+import com.campsitereservationapp.model.ImageKind
 import com.campsitereservationapp.model.DateRange
 import com.campsitereservationapp.model.Reservation
 import com.campsitereservationapp.model.ReservationStatus
@@ -45,9 +48,10 @@ class OwnerGuestsViewModelTest {
     private lateinit var reservationRepository: ReservationRepository
     private lateinit var userRepository: UserRepository
     private lateinit var campsiteRepository: CampsiteRepository
+    private lateinit var imageRepository: ImageRepository
 
     private fun viewModelFor(userId: String = "owner-bobby", day: LocalDate = today) =
-        OwnerGuestsViewModel(reservationRepository, userRepository, campsiteRepository, userId, day)
+        OwnerGuestsViewModel(reservationRepository, userRepository, campsiteRepository, imageRepository, userId, day)
 
     private fun reservation(id: String, entrantId: String, campsiteId: String, startDay: Int, finishDay: Int) =
         Reservation(
@@ -69,7 +73,12 @@ class OwnerGuestsViewModelTest {
                 )
             )
         )
-        userRepository = UserRepository(MockDataSource(listOf(User(id = "entrant-priya", name = "Priya"))))
+        userRepository = UserRepository(MockDataSource(listOf(
+            User(id = "entrant-priya", name = "Priya", profileImageId = "img-priya"),
+        )))
+        imageRepository = ImageRepository(MockDataSource(listOf(
+            Image("img-priya", "entrant-priya", ImageKind.PROFILE, "entrant-priya", "priya-jpeg"),
+        )))
         campsiteRepository = CampsiteRepository(
             MockDataSource(
                 listOf(
@@ -95,7 +104,7 @@ class OwnerGuestsViewModelTest {
         val state = viewModel.uiState.value
         assertFalse(state.isLoading)
         assertEquals(listOf("r-soon", "r-late"), state.guests.map { it.reservationId })
-        assertEquals("2026-12-05 to 2026-12-07", state.guests.first().dates)
+        assertEquals("Dec 5 - Dec 7", state.guests.first().dates)
     }
 
     @Test
@@ -106,6 +115,19 @@ class OwnerGuestsViewModelTest {
         advanceUntilIdle()
 
         assertEquals(listOf("Priya", "Guest"), viewModel.uiState.value.guests.map { it.guestName })
+    }
+
+    @Test
+    fun guestsShowTheirPicture_andTheCampsiteName() = runTest {
+        val viewModel = viewModelFor()
+
+        viewModel.load("campsite-pine-ridge")
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        // Priya has a picture; the unnamed guest doesn't, so the screen shows the placeholder.
+        assertEquals(listOf("priya-jpeg", null), state.guests.map { it.picture })
+        assertEquals("Pine Ridge", state.campsiteName)
     }
 
     @Test

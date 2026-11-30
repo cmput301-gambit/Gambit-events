@@ -4,23 +4,16 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -32,15 +25,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.campsitereservationapp.model.CampsiteError
@@ -50,12 +38,8 @@ import com.campsitereservationapp.ui.components.ScreenHeader
 import com.campsitereservationapp.ui.components.loadJpegBytes
 import com.campsitereservationapp.ui.components.rememberImageBitmap
 import com.campsitereservationapp.ui.theme.CampBackground
-import com.campsitereservationapp.ui.theme.CampPrimary
 import com.campsitereservationapp.ui.theme.CampRed
-import com.campsitereservationapp.ui.theme.CampSubtleText
 import com.campsitereservationapp.ui.theme.CampTertiary
-import com.campsitereservationapp.ui.theme.CampText
-import com.campsitereservationapp.ui.theme.CampWhite
 import kotlinx.coroutines.launch
 
 /**
@@ -66,7 +50,8 @@ import kotlinx.coroutines.launch
  *
  * **Design rationale:** reuses [CampsiteFormViewModel] via [CampsiteFormViewModel.provideFactory]
  * in editing mode, pre-populating existing values with live image picking capabilities. Uses the
- * standard [ScreenHeader] and the form cards and white fields from LotteryFormParts.kt.
+ * standard [ScreenHeader], the form cards from LotteryFormParts.kt, and the same white
+ * fields and poster picker as the register screen (CampsiteFormParts.kt).
  *
  * **Outstanding issues:** None.
  *
@@ -139,7 +124,7 @@ fun EditCampsiteScreen(
             LotteryErrors(listOf("Failed to load campsite details."))
         } else if (currentStep == 1) {
             LotterySection("Details", AppIcons.Campsite) {
-                FormTextField(
+                CampsiteTextField(
                     label = "Name",
                     value = state.name,
                     onValueChange = {
@@ -149,7 +134,7 @@ fun EditCampsiteScreen(
                     placeholder = "e.g. Pine Ridge",
                 )
                 Spacer(modifier = Modifier.height(12.dp))
-                FormTextField(
+                CampsiteTextField(
                     label = "Location",
                     value = state.location,
                     onValueChange = {
@@ -159,7 +144,7 @@ fun EditCampsiteScreen(
                     placeholder = "e.g. Jasper, Alberta",
                 )
                 Spacer(modifier = Modifier.height(12.dp))
-                FormTextField(
+                CampsiteTextField(
                     label = "Maximum capacity",
                     value = state.capacity,
                     onValueChange = {
@@ -173,7 +158,7 @@ fun EditCampsiteScreen(
             Spacer(modifier = Modifier.height(16.dp))
 
             LotterySection("About", AppIcons.Info) {
-                FormTextField(
+                CampsiteTextField(
                     label = "Description and amenities",
                     value = state.description,
                     onValueChange = viewModel::onDescriptionChange,
@@ -182,7 +167,7 @@ fun EditCampsiteScreen(
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 // Rules and policies (US 02.11.01)
-                FormTextField(
+                CampsiteTextField(
                     label = "Rules and policies (optional)",
                     value = state.rules,
                     onValueChange = viewModel::onRulesChange,
@@ -233,44 +218,21 @@ fun EditCampsiteScreen(
             )
         } else {
             LotterySection("Poster", AppIcons.AddPhoto) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(if (imageBitmap != null) 180.dp else 120.dp)
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(CampWhite)
-                        .clickable { pickPhoto() },
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (imageBitmap != null) {
-                        Image(
-                            bitmap = imageBitmap,
-                            contentDescription = "Selected campsite image",
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    } else {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(AppIcons.AddPhoto, contentDescription = null, tint = CampPrimary, modifier = Modifier.size(32.dp))
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text("Tap to add a photo", fontSize = 15.sp, fontWeight = FontWeight.Medium, color = CampText)
-                            Text("Shown on your campsite's card", fontSize = 12.sp, color = CampSubtleText)
-                        }
-                    }
-                }
+                PosterPicker(poster = imageBitmap, onPick = pickPhoto)
                 if (imageBitmap != null) {
-                    Spacer(modifier = Modifier.height(4.dp))
-                    TextButton(onClick = { viewModel.onPosterImageRemoved() }) {
-                        Icon(AppIcons.Delete, contentDescription = null, tint = CampRed, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("Remove photo", color = CampRed)
-                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    IconActionButton(
+                        text = "Remove photo",
+                        icon = AppIcons.Delete,
+                        onClick = viewModel::onPosterImageRemoved,
+                        color = CampRed,
+                    )
                 }
             }
             Spacer(modifier = Modifier.height(16.dp))
 
             LotterySection("Tags", AppIcons.Lottery) {
-                FormTextField(
+                CampsiteTextField(
                     label = "Tags, separated by commas",
                     value = tagsText,
                     onValueChange = { newTagsText ->

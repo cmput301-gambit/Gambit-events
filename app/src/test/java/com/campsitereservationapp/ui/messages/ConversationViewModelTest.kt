@@ -1,12 +1,15 @@
 package com.campsitereservationapp.ui.messages
 
 import com.campsitereservationapp.data.CampsiteRepository
+import com.campsitereservationapp.data.ImageRepository
 import com.campsitereservationapp.data.DataSource
 import com.campsitereservationapp.data.MessageRepository
 import com.campsitereservationapp.data.MockDataSource
 import com.campsitereservationapp.data.ReservationRepository
 import com.campsitereservationapp.data.UserRepository
 import com.campsitereservationapp.model.Campsite
+import com.campsitereservationapp.model.ImageKind
+import com.campsitereservationapp.model.Image
 import com.campsitereservationapp.model.DateRange
 import com.campsitereservationapp.model.Identifiable
 import com.campsitereservationapp.model.Message
@@ -56,6 +59,7 @@ class ConversationViewModelTest {
     private lateinit var campsiteRepository: CampsiteRepository
     private lateinit var userRepository: UserRepository
     private lateinit var messageRepository: MessageRepository
+    private lateinit var imageRepository: ImageRepository
 
     private val pineRidge = Campsite(id = "campsite-pine-ridge", ownerId = "owner-bobby", name = "Pine Ridge")
 
@@ -73,8 +77,14 @@ class ConversationViewModelTest {
         reservationRepository = ReservationRepository(MockDataSource(listOf(priyasReservation)))
         campsiteRepository = CampsiteRepository(MockDataSource(listOf(pineRidge)))
         userRepository = UserRepository(
-            MockDataSource(listOf(User(id = "entrant-priya", name = "Priya"), User(id = "owner-bobby", name = "Bobby")))
+            MockDataSource(listOf(
+                User(id = "entrant-priya", name = "Priya", profileImageId = "img-priya"),
+                User(id = "owner-bobby", name = "Bobby"),
+            ))
         )
+        imageRepository = ImageRepository(MockDataSource(listOf(
+            Image("img-priya", "entrant-priya", ImageKind.PROFILE, "entrant-priya", "priya-jpeg"),
+        )))
         messageRepository = MessageRepository(MockDataSource())
     }
 
@@ -84,7 +94,7 @@ class ConversationViewModelTest {
     }
 
     private fun viewModelFor(userId: String) = ConversationViewModel(
-        reservationRepository, campsiteRepository, userRepository, messageRepository, userId,
+        reservationRepository, campsiteRepository, userRepository, messageRepository, imageRepository, userId,
     )
 
     private fun message(id: String, role: SenderRole, hour: Int, text: String = "hi") = Message(
@@ -108,6 +118,36 @@ class ConversationViewModelTest {
         assertNull(state.blockedReason)
         assertEquals("Priya", state.otherPartyName)
         assertEquals("Pine Ridge", state.campsiteName)
+        assertTrue(state.canSend)
+    }
+
+    @Test
+    fun otherPartysPicture_showsWhenSet_andIsNullWhenNot() = runTest {
+        // Bobby sees Priya's picture; Priya sees the placeholder, since Bobby has none.
+        val owner = viewModelFor("owner-bobby")
+        owner.load("reservation-priya")
+        val guest = viewModelFor("entrant-priya")
+        guest.load("reservation-priya")
+        advanceUntilIdle()
+
+        assertEquals("priya-jpeg", owner.uiState.value.otherPartyPicture)
+        assertNull(guest.uiState.value.otherPartyPicture)
+    }
+
+    @Test
+    fun brokenPictureLookup_stillOpensTheChat_withThePlaceholder() = runTest {
+        // Every image lookup fails, like a dropped connection on a large picture.
+        imageRepository = ImageRepository(object : DataSource<Image> by MockDataSource() {
+            override suspend fun get(id: String): Image? = throw IllegalStateException("network down")
+        })
+        val owner = viewModelFor("owner-bobby")
+        owner.load("reservation-priya")
+        advanceUntilIdle()
+
+        val state = owner.uiState.value
+        assertNull(state.blockedReason)
+        assertEquals("Priya", state.otherPartyName)
+        assertNull(state.otherPartyPicture)
         assertTrue(state.canSend)
     }
 

@@ -8,6 +8,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.campsitereservationapp.CampsiteApp
 import com.campsitereservationapp.data.CampsiteRepository
+import com.campsitereservationapp.data.ImageRepository
 import com.campsitereservationapp.data.MessageRepository
 import com.campsitereservationapp.data.ReservationRepository
 import com.campsitereservationapp.data.UserRepository
@@ -44,6 +45,7 @@ data class ConversationMessage(
  * @property blockedReason why this user can't use this conversation, or null if they can
  * @property campsiteName name of the reserved campsite
  * @property otherPartyName who the user is talking to
+ * @property otherPartyPicture their profile picture as Base64 JPEG text, or null for the placeholder
  * @property messages the conversation, oldest first
  * @property draft the message being typed
  * @property error a message about the last send, or null
@@ -54,6 +56,7 @@ data class ConversationUiState(
     val blockedReason: String? = null,
     val campsiteName: String = "",
     val otherPartyName: String = "",
+    val otherPartyPicture: String? = null,
     val messages: List<ConversationMessage> = emptyList(),
     val draft: String = "",
     val error: String? = null,
@@ -88,6 +91,7 @@ data class ConversationUiState(
  * @param campsiteRepository used to find the campsite and its owner
  * @param userRepository used to show the other person's name
  * @param messageRepository where messages are sent and read
+ * @param imageRepository used to show the other person's profile picture
  * @param currentUserId the person using the phone
  */
 class ConversationViewModel(
@@ -95,6 +99,7 @@ class ConversationViewModel(
     private val campsiteRepository: CampsiteRepository,
     private val userRepository: UserRepository,
     private val messageRepository: MessageRepository,
+    private val imageRepository: ImageRepository,
     private val currentUserId: String,
 ) : ViewModel() {
 
@@ -176,8 +181,10 @@ class ConversationViewModel(
         ownerId = campsite.ownerId
         isOwner = owner
         val otherId = if (owner) found.entrantId else campsite.ownerId
-        val otherName = userRepository.get(otherId)?.name?.takeIf { it.isNotBlank() }
+        val other = userRepository.get(otherId)
+        val otherName = other?.name?.takeIf { it.isNotBlank() }
             ?: if (owner) "Guest" else "Campsite owner"
+        val otherPicture = loadPicture(other?.profileImageId)
 
         _uiState.update {
             it.copy(
@@ -185,10 +192,22 @@ class ConversationViewModel(
                 blockedReason = null,
                 campsiteName = campsite.name,
                 otherPartyName = otherName,
+                otherPartyPicture = otherPicture,
             )
         }
         watchMessages(found.id)
     }
+
+    // The picture is only decoration, so a failed lookup quietly shows the
+    // placeholder instead of blocking the whole conversation.
+    private suspend fun loadPicture(imageId: String?): String? =
+        try {
+            imageRepository.find(imageId)?.data
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            null
+        }
 
     private fun watchMessages(reservationId: String) {
         watchJob?.cancel()
@@ -292,6 +311,7 @@ class ConversationViewModel(
                     app.container.campsiteRepository,
                     app.container.userRepository,
                     app.container.messageRepository,
+                    app.container.imageRepository,
                     app.container.currentUserId,
                 )
             }

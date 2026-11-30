@@ -33,7 +33,7 @@ import com.campsitereservationapp.ui.theme.CampText
 import com.campsitereservationapp.ui.theme.CampWhite
 
 /*
- * Shared pieces of the campsite form screens (register now, edit later):
+ * Shared pieces of the campsite form screens (register and edit):
  * a labelled white text box and the poster picker.
  *
  * Purpose: gives the campsite forms the same white boxes on grey cards as
@@ -43,7 +43,7 @@ import com.campsitereservationapp.ui.theme.CampWhite
  * [LotterySection] cards. Kept internal to the campsite package because only
  * the form screens use it. Colours come from ui/theme.
  *
- * Outstanding issues: Edit Campsite doesn't use these yet.
+ * Outstanding issues: none.
  */
 
 /**

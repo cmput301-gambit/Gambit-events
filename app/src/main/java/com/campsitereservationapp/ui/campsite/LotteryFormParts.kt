@@ -10,15 +10,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DateRangePicker
 import androidx.compose.material3.DateRangePickerState
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -34,8 +30,6 @@ import com.campsitereservationapp.ui.theme.CampPrimaryDark
 import com.campsitereservationapp.ui.theme.CampRed
 import com.campsitereservationapp.ui.theme.CampSubtleText
 import com.campsitereservationapp.ui.theme.CampTertiary
-import com.campsitereservationapp.ui.theme.CampText
-import com.campsitereservationapp.ui.theme.CampWhite
 
 /*
  * Shared pieces of the form screens in this package: create and edit lottery
@@ -120,50 +114,7 @@ internal fun LotteryNumberField(
     onValueChange: (String) -> Unit,
     placeholder: String,
     modifier: Modifier = Modifier,
-) = FormTextField(label, value, onValueChange, placeholder, modifier, keyboardType = KeyboardType.Number)
-
-/**
- * A labelled white text box for the campsite and lottery forms.
- *
- * @param label text above the box
- * @param value what is typed in
- * @param onValueChange called with the new text
- * @param placeholder grey hint shown while empty
- * @param modifier extra layout options
- * @param minLines more than 1 makes a taller box for longer text, such as rules
- * @param keyboardType which keyboard opens, e.g. numbers only
- */
-@Composable
-internal fun FormTextField(
-    label: String,
-    value: String,
-    onValueChange: (String) -> Unit,
-    placeholder: String,
-    modifier: Modifier = Modifier,
-    minLines: Int = 1,
-    keyboardType: KeyboardType = KeyboardType.Text,
-) {
-    Column(modifier = modifier) {
-        Text(label, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = CampText)
-        Spacer(modifier = Modifier.height(4.dp))
-        OutlinedTextField(
-            value = value,
-            onValueChange = onValueChange,
-            placeholder = { Text(placeholder, fontSize = 14.sp) },
-            singleLine = minLines == 1,
-            minLines = minLines,
-            keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
-            shape = RoundedCornerShape(12.dp),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = CampWhite,
-                unfocusedContainerColor = CampWhite,
-                focusedBorderColor = CampPrimary,
-                unfocusedBorderColor = CampWhite,
-            ),
-            modifier = Modifier.fillMaxWidth(),
-        )
-    }
-}
+) = CampsiteTextField(label, value, onValueChange, placeholder, modifier, keyboardType = KeyboardType.Number)
 
 /**
  * Red messages under the form, one per line. Draws nothing when the list is empty.

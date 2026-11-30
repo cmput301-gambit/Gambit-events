@@ -103,7 +103,7 @@ fun EntrantHomeContent(
     onCampsiteClick: (campsiteId: String) -> Unit,
 ) {
     HomeLayout(tabs = tabs) {
-        HomeTopBar(onInboxClick = onInboxClick) {
+        HomeTopBar(onInboxClick = onInboxClick, hasUnread = state.hasUnread) {
             IconButton(onClick = onSearchClick, modifier = Modifier.align(Alignment.CenterEnd)) {
                 Icon(
                     imageVector = AppIcons.Search,
@@ -113,7 +113,7 @@ fun EntrantHomeContent(
                 )
             }
         }
-        WelcomeLine(greeting = "Welcome back", name = state.entrantName)
+        WelcomeLine(greeting = "Welcome back,", name = state.entrantName)
         Text(
             "Available Campsites",
             fontSize = 22.sp,

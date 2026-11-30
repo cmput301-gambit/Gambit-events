@@ -148,7 +148,13 @@ fun CampsiteAppEntry(){
         }
         composable("SentNotifications") { SentNotificationsScreen(navController) }
         composable("SharedLotteries") { SharedLotteriesScreen(navController) }
-        composable("Inbox") { InboxScreen(navController) }
+        // "Inbox" opens the entrant side; "Inbox?side=owner" opens chats with guests.
+        composable(
+            route = "Inbox?side={side}",
+            arguments = listOf(navArgument("side") { type = NavType.StringType; defaultValue = "entrant" }),
+        ) { backStackEntry ->
+            InboxScreen(navController, asOwner = backStackEntry.arguments?.getString("side") == "owner")
+        }
         composable(
             route = "Reserve/{lotteryId}",
             arguments = listOf(navArgument("lotteryId") { type = NavType.StringType })

@@ -8,10 +8,14 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.campsitereservationapp.CampsiteApp
 import com.campsitereservationapp.data.CampsiteRepository
 import com.campsitereservationapp.data.ImageRepository
+import com.campsitereservationapp.data.MessageRepository
+import com.campsitereservationapp.data.NotificationRepository
 import com.campsitereservationapp.data.RatingRepository
+import com.campsitereservationapp.data.ReservationRepository
 import com.campsitereservationapp.data.UserRepository
 import com.campsitereservationapp.model.Campsite
 import com.campsitereservationapp.model.ImageKind
+import com.campsitereservationapp.ui.messages.observeUnreadMessageCount
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -26,6 +30,7 @@ import kotlinx.coroutines.flow.stateIn
  * @property campsiteRating each campsite's average star rating, by campsite ID; unrated campsites are missing
  * @property campsitePosters each campsite's poster as Base64 JPEG text, by campsite ID; campsites with no poster are missing
  * @property isLoading true until the first data arrives, so the screen doesn't flash "no campsites"
+ * @property hasUnread true when the entrant has unread messages or notifications, for the mail icon's dot
  */
 data class EntrantHomeUiState(
     val entrantName: String = "",
@@ -33,6 +38,7 @@ data class EntrantHomeUiState(
     val campsiteRating: Map<String, Float> = emptyMap(),
     val campsitePosters: Map<String, String> = emptyMap(),
     val isLoading: Boolean = true,
+    val hasUnread: Boolean = false,
 )
 
 /**
@@ -55,6 +61,10 @@ data class EntrantHomeUiState(
  * @property campsiteRepository the campsites to list
  * @property ratingRepository the ratings, averaged for each card
  * @property imageRepository the posters for each card
+ * @property notificationRepository unread notifications, for the mail icon's dot
+ * @property messageRepository unread messages, for the mail icon's dot
+ * @property reservationRepository the bookings those messages are about, so the dot only counts
+ * messages the entrant side of the Inbox shows ([observeUnreadMessageCount])
  * @property currentEntrantId the device ID of the entrant using the app
  */
 class EntrantHomeScreenViewModel(
@@ -62,6 +72,9 @@ class EntrantHomeScreenViewModel(
     campsiteRepository: CampsiteRepository,
     ratingRepository: RatingRepository,
     imageRepository: ImageRepository,
+    notificationRepository: NotificationRepository,
+    messageRepository: MessageRepository,
+    reservationRepository: ReservationRepository,
     currentEntrantId: String,
 ) : ViewModel() {
 
@@ -74,7 +87,13 @@ class EntrantHomeScreenViewModel(
         campsiteRepository.observeAll(),
         ratingRepository.observeAll(),
         imageRepository.observeAll(),
-    ) { user, campsites, ratings, images ->
+        notificationRepository.observeUnreadCount(currentEntrantId)
+            .combine(
+                observeUnreadMessageCount(
+                    reservationRepository, campsiteRepository, messageRepository, currentEntrantId, asOwner = false,
+                )
+            ) { a, b -> a + b > 0 },
+    ) { user, campsites, ratings, images, hasUnread ->
         val posterData = images.filter { it.kind == ImageKind.CAMPSITE }.associate { it.id to it.data }
         EntrantHomeUiState(
             entrantName = user?.name.orEmpty(),
@@ -86,6 +105,7 @@ class EntrantHomeScreenViewModel(
                 campsite.posterImageId?.let { posterData[it] }?.let { campsite.id to it }
             }.toMap(),
             isLoading = false,
+            hasUnread = hasUnread,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -110,6 +130,9 @@ class EntrantHomeScreenViewModel(
                     app.container.campsiteRepository,
                     app.container.ratingRepository,
                     app.container.imageRepository,
+                    app.container.notificationRepository,
+                    app.container.messageRepository,
+                    app.container.reservationRepository,
                     app.container.currentUserId,
                 )
             }

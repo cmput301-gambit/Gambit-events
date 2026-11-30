@@ -2,13 +2,21 @@ package com.campsitereservationapp.ui.home
 
 import com.campsitereservationapp.data.CampsiteRepository
 import com.campsitereservationapp.data.ImageRepository
+import com.campsitereservationapp.data.MessageRepository
+import com.campsitereservationapp.data.NotificationRepository
 import com.campsitereservationapp.data.MockDataSource
 import com.campsitereservationapp.data.RatingRepository
+import com.campsitereservationapp.data.ReservationRepository
 import com.campsitereservationapp.data.UserRepository
 import com.campsitereservationapp.model.Campsite
+import com.campsitereservationapp.model.DateRange
 import com.campsitereservationapp.model.Image
 import com.campsitereservationapp.model.ImageKind
+import com.campsitereservationapp.model.Message
+import com.campsitereservationapp.model.Notification
 import com.campsitereservationapp.model.Rating
+import com.campsitereservationapp.model.Reservation
+import com.campsitereservationapp.model.ReservationStatus
 import com.campsitereservationapp.model.User
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -24,6 +32,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.time.LocalDate
 
 /**
  * Unit tests for [EntrantHomeScreenViewModel].
@@ -35,10 +44,14 @@ import org.junit.Test
 class EntrantHomeScreenViewModelTest {
 
     private val testDispatcher = StandardTestDispatcher()
+    private val stay = DateRange(LocalDate.of(2026, 12, 2), LocalDate.of(2026, 12, 4))
     private lateinit var userRepository: UserRepository
     private lateinit var campsiteRepository: CampsiteRepository
     private lateinit var ratingRepository: RatingRepository
     private lateinit var imageRepository: ImageRepository
+    private lateinit var notificationRepository: NotificationRepository
+    private lateinit var messageRepository: MessageRepository
+    private lateinit var reservationRepository: ReservationRepository
     private lateinit var viewModel: EntrantHomeScreenViewModel
 
     @Before
@@ -48,8 +61,12 @@ class EntrantHomeScreenViewModelTest {
         campsiteRepository = CampsiteRepository(MockDataSource())
         ratingRepository = RatingRepository(MockDataSource())
         imageRepository = ImageRepository(MockDataSource())
+        notificationRepository = NotificationRepository(MockDataSource())
+        messageRepository = MessageRepository(MockDataSource())
+        reservationRepository = ReservationRepository(MockDataSource())
         viewModel = EntrantHomeScreenViewModel(
-            userRepository, campsiteRepository, ratingRepository, imageRepository, "entrant-priya"
+            userRepository, campsiteRepository, ratingRepository, imageRepository,
+            notificationRepository, messageRepository, reservationRepository, "entrant-priya"
         )
     }
 
@@ -68,6 +85,56 @@ class EntrantHomeScreenViewModelTest {
         assertFalse(state.isLoading)
         assertTrue(state.campsites.isEmpty())
         assertEquals("", state.entrantName)
+        assertFalse(state.hasUnread)
+    }
+
+    @Test
+    fun mailDotShowsForAnUnreadNotificationOrMessage() = runTest {
+        backgroundScope.launch(testDispatcher) { viewModel.uiState.collect {} }
+
+        // Read items don't count.
+        notificationRepository.add(Notification(id = "n1", recipientId = "entrant-priya", message = "You won!", read = true))
+        advanceUntilIdle()
+        assertFalse(viewModel.uiState.value.hasUnread)
+
+        // An unread message from the owner of a campsite Priya booked turns the dot on.
+        campsiteRepository.add(Campsite(id = "camp-pine", ownerId = "owner-bobby", name = "Pine Ridge"))
+        reservationRepository.add(
+            Reservation(id = "res-1", entrantId = "entrant-priya", campsiteId = "camp-pine", dates = stay)
+        )
+        messageRepository.add(
+            Message(id = "m1", reservationId = "res-1", senderId = "owner-bobby", recipientId = "entrant-priya", text = "Hi!")
+        )
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.hasUnread)
+    }
+
+    @Test
+    fun mailDotIgnoresMessagesTheEntrantInboxDoesNotShow() = runTest {
+        backgroundScope.launch(testDispatcher) { viewModel.uiState.collect {} }
+        // Priya owns Aspen Hollow, and Ali booked it. She also booked Pine Ridge, then cancelled.
+        campsiteRepository.add(Campsite(id = "camp-aspen", ownerId = "entrant-priya", name = "Aspen Hollow"))
+        campsiteRepository.add(Campsite(id = "camp-pine", ownerId = "owner-bobby", name = "Pine Ridge"))
+        reservationRepository.add(
+            Reservation(id = "res-ali", entrantId = "entrant-ali", campsiteId = "camp-aspen", dates = stay)
+        )
+        reservationRepository.add(
+            Reservation(
+                id = "res-old", entrantId = "entrant-priya", campsiteId = "camp-pine", dates = stay,
+                status = ReservationStatus.CANCELLED,
+            )
+        )
+
+        // A guest's message belongs on her owner side, and a cancelled booking has no chat to open.
+        messageRepository.add(
+            Message(id = "m1", reservationId = "res-ali", senderId = "entrant-ali", recipientId = "entrant-priya", text = "Is there parking?")
+        )
+        messageRepository.add(
+            Message(id = "m2", reservationId = "res-old", senderId = "owner-bobby", recipientId = "entrant-priya", text = "Sorry to see you go")
+        )
+        advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.hasUnread)
     }
 
     @Test
