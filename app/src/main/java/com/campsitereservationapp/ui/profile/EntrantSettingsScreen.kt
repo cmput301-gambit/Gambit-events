@@ -73,6 +73,20 @@ import kotlinx.coroutines.launch
 /**
  * Screen for managing user profile settings, notification toggles, and account details.
  *
+ * **Purpose:** the Settings screen (route `UserSettings`). The user edits their
+ * name, email, phone (US 01.07.03) and profile picture (01.08.02), turns
+ * notifications off (01.10.01), opens the policy (01.11.01) and deletes their
+ * account (01.08.01).
+ *
+ * **Design rationale:** MVVM. This composable wires [EntrantSettingsViewModel]
+ * and the photo picker to [EntrantSettingsContent], which only draws state, so
+ * previews can show it without a ViewModel. Confirm and error popups are driven
+ * by flags in [EntrantSettingsState].
+ *
+ * **Outstanding issues:** None.
+ *
+ * Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 30, 2026; Purpose / Design rationale / Outstanding issues lines and EntrantSettingsContent KDoc.
+ *
  * @param navController navigation controller used for screen transitions
  * @param viewModel view model managing profile state and updates
  */
@@ -167,6 +181,21 @@ fun EntrantSettingsScreen(
     }
 }
 
+/**
+ * Draws the settings screen from [state], with no ViewModel, so it can be previewed.
+ *
+ * @param state profile, notification and popup state to show
+ * @param profileImageBitmap the current profile picture, or null for the placeholder
+ * @param onBack called when the back arrow is tapped
+ * @param onToggleUpdateUser opens or closes the profile edit form
+ * @param onSaveProfile called with the edited name, phone and email when Update is tapped
+ * @param onProfilePictureRemoved called when Remove Image is tapped
+ * @param onToggleNotifications called when the notifications switch is flipped
+ * @param onPolicyClick opens the policy screen
+ * @param onDeleteAccount asks to delete the account (shows the confirm popup)
+ * @param photoPickerLauncher opens the system photo picker, or null in previews
+ * @param modifier layout changes for the whole screen
+ */
 @Composable
 fun EntrantSettingsContent(
     state: EntrantSettingsState,

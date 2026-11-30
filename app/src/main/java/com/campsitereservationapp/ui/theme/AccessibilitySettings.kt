@@ -43,11 +43,12 @@ object ColorBlindPalette {
 /**
  * Picks color or colour blind safe when mode is on
  *
- * @param normal
- * @param colorBlind
- * @return
+ * Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 30, 2026; filled in the empty @param and @return tags.
+ *
+ * @param normal the colour to use normally
+ * @param colorBlind the colour blind safe replacement
+ * @return [colorBlind] while colour blind mode is on, otherwise [normal]
  */
-
 fun cb(normal: Color, colorBlind: Color): Color =
     if (ColorBlindPalette.enabled) colorBlind else normal
 

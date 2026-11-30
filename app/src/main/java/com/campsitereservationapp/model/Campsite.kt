@@ -24,6 +24,10 @@ enum class CampsiteError {
  * **Design rationale:** plain data class with no Firestore code, so it's
  * easy to unit test. CampsiteRepository handles saving and loading.
  *
+ * **Outstanding issues:** None.
+ *
+ * Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 30, 2026; Outstanding issues line.
+ *
  * @property id unique ID, also used as the Firestore document ID
  * @property ownerId ID of the [CampsiteOwner] who listed this campsite
  * @property name display name shown to entrants

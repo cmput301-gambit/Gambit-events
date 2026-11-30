@@ -24,6 +24,32 @@ Sources:
 
  */
 
+/*
+ * Shared full-width buttons in the Gambit colours.
+ *
+ * Purpose: three button styles (primary, secondary, outline) from the Figma
+ * design guide, so screens could share one look.
+ *
+ * Design rationale: thin wrappers over Material 3 buttons that read colours
+ * from the theme, so colour blind mode recolours them too.
+ *
+ * Outstanding issues: no screen uses these yet (screens style their own
+ * Material buttons). The `shape` parameter on PrimaryButton and
+ * SecondaryButton is accepted but never applied.
+ *
+ * Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 30, 2026; file header and KDoc.
+ */
+
+/**
+ * Filled button in the primary colour, for the main action on a screen.
+ * Turns grey when disabled.
+ *
+ * @param text label on the button
+ * @param onClick called when tapped
+ * @param modifier layout changes; the button always fills the width
+ * @param enabled false greys the button out and ignores taps
+ * @param shape currently ignored (see Outstanding issues)
+ */
 @Composable
 fun PrimaryButton(
     text: String,
@@ -46,7 +72,15 @@ fun PrimaryButton(
     }
 }
 
-// @Composable - Secondary
+/**
+ * Filled button in the secondary colour, for a less important action.
+ *
+ * @param text label on the button
+ * @param onClick called when tapped
+ * @param modifier layout changes; the button always fills the width
+ * @param enabled false ignores taps
+ * @param shape currently ignored (see Outstanding issues)
+ */
 @Composable
 fun SecondaryButton(
     text: String,
@@ -68,6 +102,13 @@ fun SecondaryButton(
     }
 }
 
+/**
+ * Outlined button with primary-coloured text, for actions like Cancel.
+ *
+ * @param text label on the button
+ * @param onClick called when tapped
+ * @param modifier layout changes; the button always fills the width
+ */
 @Composable
 fun OutlineButton(
     text: String,
@@ -82,6 +123,7 @@ fun OutlineButton(
     }
 }
 
+/** Android Studio preview of every button style. */
 @Preview(showBackground = true)
 @Composable
 fun ButtonsPreview() {

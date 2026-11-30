@@ -28,10 +28,17 @@ import androidx.compose.ui.unit.sp
 import com.campsitereservationapp.model.Reservation
 
 /**
- * Reservation Card List
+ * Card for one reservation in a list, with a chat button and unread badge.
  *
- * A component that can be used by Owner/Entrant although, Entrant will require editing
- * All components are followed by the design guide provided in Figma.
+ * **Purpose:** used by the owner's reservation list (`OwnerReservationListScreen`)
+ * and the entrant's (`ReservationListScreen`).
+ *
+ * **Design rationale:** one shared card so both roles' lists look the same;
+ * styled from the team's Figma design guide.
+ *
+ * **Outstanding issues:** the entrant side may need its own wording later.
+ *
+ * Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 30, 2026; Purpose / Design rationale / Outstanding issues lines.
  *
  * @param name text shown on the card
  * @param partySize how many people, or null to hide the line
