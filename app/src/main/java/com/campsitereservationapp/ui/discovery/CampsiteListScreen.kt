@@ -1,5 +1,6 @@
 package com.campsitereservationapp.ui.discovery
 
+import com.campsitereservationapp.ui.popBackSafely
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import android.graphics.Bitmap
@@ -179,7 +180,7 @@ fun CampsiteListScreen(
     ) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { navController.popBackStack() }) {
+                IconButton(onClick = { navController.popBackSafely() }) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Color.Black)
                 }
                 SearchBar(

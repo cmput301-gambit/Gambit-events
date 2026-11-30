@@ -1,5 +1,6 @@
 package com.campsitereservationapp.ui.admin
 
+import com.campsitereservationapp.ui.popBackSafely
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -84,7 +85,7 @@ fun AdminProfileListScreen(
     ) {
         ScreenHeader(
             title = "Profiles",
-            onBack = { navController.popBackStack() },
+            onBack = { navController.popBackSafely() },
             subtitle = when {
                 state.isLoading -> "Loading..."
                 state.users.size == 1 -> "1 profile"

@@ -1,5 +1,6 @@
 package com.campsitereservationapp.ui.reservations
 
+import com.campsitereservationapp.ui.popBackSafely
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -141,7 +142,7 @@ fun ReserveScreen(
     ) {
         ScreenHeader(
             title = "Reserve Your Dates",
-            onBack = { navController.popBackStack() },
+            onBack = { navController.popBackSafely() },
             subtitle = state.campsiteName.ifBlank { null },
         )
         if (campsitesAvailable.count() > 1 && isLoaded.value) {
@@ -196,14 +197,14 @@ fun ReserveScreen(
                 campsiteLocation = state.campsiteLocation,
                 campsiteCapacity = state.campsiteCapacity,
                 reservation = confirmation,
-                onDone = { navController.popBackStack() },
+                onDone = { navController.popBackSafely() },
             )
             blockedReason != null -> LotteryHint(blockedReason)
             else -> ReserveForm(state, viewModel,
                 onReserveClicked = {
                     viewModel.reserve()
                 },
-                onCancelClicked = { navController.popBackStack() },
+                onCancelClicked = { navController.popBackSafely() },
             )
         }
         Spacer(modifier = Modifier.height(24.dp))

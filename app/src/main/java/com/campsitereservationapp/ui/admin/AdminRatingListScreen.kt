@@ -1,5 +1,6 @@
 package com.campsitereservationapp.ui.admin
 
+import com.campsitereservationapp.ui.popBackSafely
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -73,7 +74,7 @@ fun AdminRatingListScreen(
     ) {
         ScreenHeader(
             title = "Ratings",
-            onBack = { navController.popBackStack() },
+            onBack = { navController.popBackSafely() },
             subtitle = when {
                 state.isLoading -> "Loading..."
                 state.ratings.size == 1 -> "1 rating"

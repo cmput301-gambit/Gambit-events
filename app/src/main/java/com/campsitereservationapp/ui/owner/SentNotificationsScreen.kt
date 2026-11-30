@@ -1,5 +1,6 @@
 package com.campsitereservationapp.ui.owner
 
+import com.campsitereservationapp.ui.popBackSafely
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -66,7 +67,7 @@ fun SentNotificationsScreen(
     viewModel: SentNotificationsViewModel = viewModel(factory = SentNotificationsViewModel.Factory),
 ) {
     val state by viewModel.uiState.collectAsState()
-    SentNotificationsContent(state = state, onBack = { navController.popBackStack() })
+    SentNotificationsContent(state = state, onBack = { navController.popBackSafely() })
 }
 
 /**

@@ -1,5 +1,6 @@
 package com.campsitereservationapp.ui.owner
 
+import com.campsitereservationapp.ui.popBackSafely
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -91,7 +92,7 @@ fun OwnerReservationListScreen(
     OwnerReservationListContent(
         state = state,
         onFilterChange = viewModel::onFilterChange,
-        onBack = { navController.popBackStack() },
+        onBack = { navController.popBackSafely() },
         onReservationClick = {
             viewModel.onReservationSelected(it.id)
             onReservationClick(it)

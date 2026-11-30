@@ -1,5 +1,6 @@
 package com.campsitereservationapp.ui.campsite
 
+import com.campsitereservationapp.ui.popBackSafely
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -89,7 +90,7 @@ fun OwnerEditLotteryCampsiteSelectionScreen(
     ) {
         ScreenHeader(
             title = "Lottery Campsites",
-            onBack = { navController.popBackStack() },
+            onBack = { navController.popBackSafely() },
             subtitle = "Tick the campsites this lottery should include",
         )
 

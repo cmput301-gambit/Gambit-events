@@ -1,5 +1,6 @@
 package com.campsitereservationapp.ui.messages
 
+import com.campsitereservationapp.ui.popBackSafely
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -70,7 +71,7 @@ fun OwnerGuestsScreen(
     LaunchedEffect(campsiteId) { viewModel.load(campsiteId) }
     OwnerGuestsContent(
         state = state,
-        onBack = { navController.popBackStack() },
+        onBack = { navController.popBackSafely() },
         onMessage = { reservationId -> navController.navigate("Conversation/$reservationId") },
     )
 }

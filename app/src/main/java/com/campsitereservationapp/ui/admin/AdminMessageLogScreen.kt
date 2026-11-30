@@ -1,5 +1,6 @@
 package com.campsitereservationapp.ui.admin
 
+import com.campsitereservationapp.ui.popBackSafely
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -77,7 +78,7 @@ fun AdminMessageLogScreen(
     ) {
         ScreenHeader(
             title = "Message Log",
-            onBack = { navController.popBackStack() },
+            onBack = { navController.popBackSafely() },
             subtitle = when {
                 state.isLoading -> "Loading..."
                 state.messages.size == 1 -> "1 message from owners"

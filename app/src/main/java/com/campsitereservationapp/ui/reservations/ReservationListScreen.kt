@@ -1,5 +1,6 @@
 package com.campsitereservationapp.ui.reservations
 
+import com.campsitereservationapp.ui.popBackSafely
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.width
@@ -94,7 +95,7 @@ fun ReservationListScreen(
 
     ReservationListContent(
         state = state,
-        onBack = { navController.popBackStack() },
+        onBack = { navController.popBackSafely() },
         onShowPastChange = viewModel::onShowPastChange,
         onCancel = viewModel::cancel,
         onMessage = { navController.navigate("Conversation/$it") },

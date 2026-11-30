@@ -2,6 +2,7 @@
 
 package com.campsitereservationapp.ui.campsite
 
+import com.campsitereservationapp.ui.popBackSafely
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -75,7 +76,7 @@ fun BookedDatesScreen(
     val state by viewModel.uiState.collectAsState()
     BookedDatesContent(
         state = state,
-        onBack = { navController.popBackStack() },
+        onBack = { navController.popBackSafely() },
         onPreviousMonth = viewModel::onPreviousMonth,
         onNextMonth = viewModel::onNextMonth,
     )

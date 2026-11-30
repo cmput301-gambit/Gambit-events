@@ -10,6 +10,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.Lifecycle
+import androidx.navigation.NavController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -217,4 +219,22 @@ fun CampsiteAppEntry() {
             composable("Accessibility") { AccessibilityScreen(navController) }
         }
     }
+}
+
+/**
+ * Goes back one screen, ignoring taps that arrive while a screen change is still
+ * animating, and never popping the last screen.
+ *
+ * Spamming a back arrow used to call [NavController.popBackStack] many times
+ * in a row: screens were popped while they were still being drawn, and the
+ * start screen itself could be popped, which crashed or blanked the app. Only
+ * the screen that is fully on display (RESUMED) is allowed to go back.
+ *
+ * @return true if a screen was popped
+ */
+fun NavController.popBackSafely(): Boolean {
+    val current = currentBackStackEntry ?: return false
+    if (!current.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return false
+    if (previousBackStackEntry == null) return false
+    return popBackStack()
 }

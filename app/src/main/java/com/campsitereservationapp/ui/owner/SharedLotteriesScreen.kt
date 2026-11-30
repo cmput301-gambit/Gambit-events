@@ -1,5 +1,6 @@
 package com.campsitereservationapp.ui.owner
 
+import com.campsitereservationapp.ui.popBackSafely
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -75,7 +76,7 @@ fun SharedLotteriesScreen(
     ) {
         ScreenHeader(
             title = "Shared Lotteries",
-            onBack = { navController.popBackStack() },
+            onBack = { navController.popBackSafely() },
             subtitle = if (state.isLoading) "Loading..." else "List your campsites with other owners",
         )
 

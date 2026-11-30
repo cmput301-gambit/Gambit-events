@@ -1,5 +1,6 @@
 package com.campsitereservationapp.ui.campsite
 
+import com.campsitereservationapp.ui.popBackSafely
 import android.annotation.SuppressLint
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -202,8 +203,8 @@ fun EditLotteryScreen(
 private fun leaveEditLottery(navController: NavController) {
     val cameFromChooser = navController.previousBackStackEntry?.destination?.route
         ?.startsWith("OwnerEditLotteryCampsiteSelectionScreen") == true
-    navController.popBackStack()
-    if (cameFromChooser) navController.popBackStack()
+    navController.popBackSafely()
+    if (cameFromChooser) navController.popBackSafely()
 }
 
 /**

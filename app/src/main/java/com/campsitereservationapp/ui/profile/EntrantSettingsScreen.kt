@@ -1,5 +1,6 @@
 package com.campsitereservationapp.ui.profile
 
+import com.campsitereservationapp.ui.popBackSafely
 import android.net.Uri
 import androidx.activity.compose.ManagedActivityResultLauncher
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -99,7 +100,7 @@ fun EntrantSettingsScreen(
 
     EntrantSettingsContent(
         state = state,
-        onBack = { navController.popBackStack() },
+        onBack = { navController.popBackSafely() },
         onToggleUpdateUser = viewModel::toggleUpdateUserOpen,
         onSaveProfile = viewModel::updateUserDetails,
         onToggleNotifications = viewModel::toggleReceiveNotifications,
