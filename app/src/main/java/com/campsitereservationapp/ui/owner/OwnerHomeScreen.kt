@@ -44,7 +44,7 @@ import com.campsitereservationapp.ui.theme.CampsiteReservationAppTheme
  * an Edit button, and gives every owner task through the bottom bar:
  * Campsites (your campsites, add one), Lotteries (create, shared lotteries,
  * waitlists), Guests (reservations, sent notifications) and Profile (edit
- * profile, switch to the entrant view).
+ * profile, switch to the entrant or admin view).
  *
  * **Design rationale:** laid out like the entrant home page (mail icon and
  * logo on top, a welcome line, a list of [CampsitePosterCard]s) so the two
@@ -52,7 +52,8 @@ import com.campsitereservationapp.ui.theme.CampsiteReservationAppTheme
  * upwards into small menus. With no campsites yet,
  * the page offers a "Make one?" link to the register form.
  *
- * **Outstanding issues:** nothing checks that the user is actually an owner.
+ * **Outstanding issues:** nothing checks that the user is actually an owner,
+ * and Admin View shows for every user (the same as on the entrant home).
  *
  * @param navController navigation controller used for screen transitions
  * @param viewModel provides the owner's name, campsites, ratings and posters
@@ -101,6 +102,7 @@ fun OwnerHomeScreen(
                             popUpTo("EntrantHome") { inclusive = true }
                         }
                     },
+                    MenuAction("Admin View", AppIcons.Admin) { go("AdminHome") },
                 ),
             ),
         ),
