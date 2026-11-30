@@ -29,12 +29,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import com.campsitereservationapp.ui.components.AppIcons
+import com.campsitereservationapp.ui.components.IconActionButton
+import com.campsitereservationapp.ui.theme.CampSecondary
 
 /**
  * Screen where a campsite owner sees who joined each of their lotteries (US 02.09.01).
  *
  * **Purpose:** lists the owner's lotteries with the campsite name, how many
  * entrants joined, and their names. Shows a loading message until the data arrives.
+ * The host of an open lottery can also draw it straight away with Draw Now.
  *
  * **Outstanding issues:** plain styling for now.
  *
@@ -86,6 +90,25 @@ fun OwnerWaitlistScreen(
                 },
             )
         }
+        // "Draw now?" popup, shown while a draw is waiting for confirmation.
+        state.lotteryPendingDraw?.let {
+            AlertDialog(
+                onDismissRequest = viewModel::cancelDraw,
+                title = { Text("Draw Lottery Now?") },
+                text = {
+                    Text(
+                        "Winners will be picked from the current waitlist and everyone will be " +
+                            "notified. Registration closes and this can't be undone."
+                    )
+                },
+                confirmButton = {
+                    TextButton(onClick = viewModel::confirmDraw) { Text("Draw Now") }
+                },
+                dismissButton = {
+                    TextButton(onClick = viewModel::cancelDraw) { Text("Cancel") }
+                },
+            )
+        }
         when {
             state.isLoading -> Text("Loading your lotteries...")
             state.lotteries.isEmpty() -> Text("You don't have any lotteries yet.")
@@ -117,7 +140,7 @@ private fun WaitlistSection(lottery: LotteryWaitlist, navController: NavControll
             Column () {
                 Text(lottery.campsiteNames, style = MaterialTheme.typography.titleMedium)
                 Text(
-                    text = "${lottery.entrantNames.size} on the waitlist",
+                    text = "${lottery.stage} · ${lottery.entrantNames.size} on the waitlist",
                     style = MaterialTheme.typography.bodySmall,
                 )
                 Spacer(modifier = Modifier.height(4.dp))
@@ -135,6 +158,15 @@ private fun WaitlistSection(lottery: LotteryWaitlist, navController: NavControll
                     onClick = { navController.navigate("NotifyWaitlist/${lottery.lotteryId}") }
                 ) {
                     Text("Notify Waitlist")
+                }
+                // Only the host of an OPEN lottery can draw it early.
+                if (lottery.canDrawNow) {
+                    IconActionButton(
+                        text = "Draw Now",
+                        icon = AppIcons.Draw,
+                        onClick = { viewModel.requestDraw(lottery.lotteryId) },
+                        color = CampSecondary,
+                    )
                 }
             }
             Button(

@@ -1,21 +1,18 @@
 package com.campsitereservationapp.ui.campsite
 
 import android.annotation.SuppressLint
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.DateRangePicker
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDateRangePickerState
 import androidx.compose.material3.setSelection
 import androidx.compose.runtime.Composable
@@ -27,11 +24,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.campsitereservationapp.model.DateRange
 import com.campsitereservationapp.model.LotteryError
 import com.campsitereservationapp.model.LotteryStatus
+import com.campsitereservationapp.ui.components.AppIcons
+import com.campsitereservationapp.ui.components.DetailLine
+import com.campsitereservationapp.ui.components.IconActionButton
+import com.campsitereservationapp.ui.components.ScreenHeader
+import com.campsitereservationapp.ui.theme.CampBackground
+import com.campsitereservationapp.ui.theme.CampRed
+import com.campsitereservationapp.ui.theme.CampText
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -108,121 +113,80 @@ fun EditLotteryScreen(
 
     Column(
         modifier = Modifier
-            .fillMaxWidth()
-            .padding(16.dp)
+            .fillMaxSize()
+            .background(CampBackground)
             .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp)
     ) {
-        Spacer(modifier = Modifier.height(30.dp))
-
-        Text(
-            text = "Back",
-            modifier = Modifier.clickable { leaveEditLottery(navController) }
+        ScreenHeader(
+            title = "Edit Lottery",
+            onBack = { leaveEditLottery(navController) },
+            subtitle = if (!state.isLoading && !state.loadError) "Stage: ${state.lotteryStage}" else null,
         )
 
-        Spacer(modifier = Modifier.height(16.dp))
-
-        Text(
-            text = "Edit your Lottery",
-            style = MaterialTheme.typography.headlineSmall
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
         if (state.isLoading) {
-            Text("Loading campsite details...")
+            LotteryHint("Loading lottery details...")
         } else if (state.loadError) {
-            Text("Failed to load lottery details.", color = MaterialTheme.colorScheme.error)
+            LotteryErrors(listOf("Failed to load lottery details."))
         } else if (!state.isHost) {
             // A co-owner of a shared lottery can't change the host's settings (US 02.04.08).
             CoOwnerLotteryView(state, viewModel)
         } else {
-            // Registration Date Period
-            // Same size as the create screen (OwnerLotteryDetailsScreen). Keep it full width: the picker
-            // draws days at a fixed size, so any narrower cuts off the last weekday column.
-            val dateRangeModifier = Modifier
-                .height(400.dp)
-                .fillMaxWidth()
-                .align(Alignment.CenterHorizontally)
-            Text("Registration  Date Range", style = MaterialTheme.typography.labelLarge, modifier = Modifier.align(Alignment.CenterHorizontally))
+            LotterySection("Registration dates", AppIcons.Dates, contentPadding = 0.dp) {
+                LotteryDateRangePicker(pickerStateRegistration)
+            }
             Spacer(modifier = Modifier.height(16.dp))
-            DateRangePicker(
-                state = pickerStateRegistration,
-                modifier = dateRangeModifier,
-            )
 
-            Spacer(modifier = Modifier.height(32.dp))
-
-            // Reservation Date Period
-            Text("Reservation Date Range", style = MaterialTheme.typography.labelLarge, modifier = Modifier.align(Alignment.CenterHorizontally))
+            LotterySection("Reservation dates", AppIcons.Dates, contentPadding = 0.dp) {
+                LotteryDateRangePicker(pickerStateReservation)
+            }
             Spacer(modifier = Modifier.height(16.dp))
-            DateRangePicker(
-                state = pickerStateReservation,
-                modifier = dateRangeModifier,
-            )
 
-
-            Row ()
-            {
-                // Winner Amount
-                Column(modifier = Modifier.fillMaxWidth(0.5f))
-                {
-                    Text("Amount of Lottery Winners", style = MaterialTheme.typography.labelLarge)
-                    OutlinedTextField(
+            LotterySection("Winners and waitlist", AppIcons.Lottery) {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    LotteryNumberField(
+                        label = "Number of winners",
                         value = state.winnerAmount,
                         onValueChange = viewModel::onWinnerAmountChange,
-                        placeholder = { Text("Enter Winner Amount") },
-                        //modifier = Modifier.fillMaxWidth(0.5f)
+                        placeholder = "e.g. 3",
+                        modifier = Modifier.weight(1f),
                     )
-                }
-                // Waitlist Capacity
-                Column (modifier = Modifier.fillMaxWidth()) {
-                    Text("Capacity of waitlist (optional)", style = MaterialTheme.typography.labelLarge)
-                    OutlinedTextField(
+                    LotteryNumberField(
+                        label = "Waitlist cap (optional)",
                         value = viewModel.getWaitinglistCapacity(),
                         onValueChange = viewModel::onWaitlistCapacityChange,
-                        placeholder = { Text("Enter Waitlist Maximum") },
-                        //modifier = Modifier.fillMaxWidth(0.5f)
+                        placeholder = "No limit",
+                        modifier = Modifier.weight(1f),
                     )
                 }
             }
+            Spacer(modifier = Modifier.height(16.dp))
 
-            SharedLotteryToggle(state, viewModel)
+            LotterySection("Stage and sharing", AppIcons.Info) {
+                MinimalDropdownMenu(viewModel, mutableStateOf(state.lotteryStage), selected = state.lotteryStage)
+                SharedLotteryToggle(state, viewModel)
+            }
+
             CoOwnerList(state, viewModel)
+            Spacer(modifier = Modifier.height(12.dp))
 
-            MinimalDropdownMenu(viewModel, mutableStateOf(state.lotteryStage), selected = state.lotteryStage)
+            LotteryErrors(
+                state.errors.map(::formatLotteryError) +
+                    if (state.saveError) listOf("Failed to save lottery. Please try again.") else emptyList()
+            )
+            Spacer(modifier = Modifier.height(8.dp))
 
-            // Display Validation Errors
-            if (state.errors.isNotEmpty()) {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    state.errors.forEach { error ->
-                        Text(
-                            text = formatLotteryError(error),
-                            color = MaterialTheme.colorScheme.error,
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.padding(vertical = 2.dp)
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.height(12.dp))
-            }
-
-            if (state.saveError) {
-                Text(
-                    text = "Failed to save campsite. Please try again.",
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodyMedium
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-            }
-
-            Button(
-                onClick = {
-                    viewModel.save() },
+            IconActionButton(
+                text = if (state.isSaving) "Saving..." else "Save Changes",
+                icon = AppIcons.Accept,
+                onClick = { viewModel.save() },
                 enabled = !state.isSaving,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(if (state.isSaving) "Saving..." else "Submit")
-            }
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp),
+            )
         }
+        Spacer(modifier = Modifier.height(24.dp))
     }
 }
 
@@ -251,40 +215,36 @@ private fun leaveEditLottery(navController: NavController) {
  */
 @Composable
 private fun CoOwnerLotteryView(state: LotteryFormUiState, viewModel: LotteryFormViewModel) {
-    Text(
-        "This is a shared lottery run by another owner. Only the host can change its dates, " +
-            "winner count and stage.",
-        style = MaterialTheme.typography.bodyMedium,
-    )
-    Spacer(modifier = Modifier.height(12.dp))
-    Text("Stage: ${state.lotteryStage}", style = MaterialTheme.typography.bodyMedium)
-    Text(
-        "Registration: ${state.registrationPeriod.start} to ${state.registrationPeriod.finish}",
-        style = MaterialTheme.typography.bodyMedium,
-    )
-    Text(
-        "Reservations: ${state.reservationPeriod.start} to ${state.reservationPeriod.finish}",
-        style = MaterialTheme.typography.bodyMedium,
-    )
-    Text("Winners: ${state.winnerAmount}", style = MaterialTheme.typography.bodyMedium)
-    Spacer(modifier = Modifier.height(16.dp))
-    state.actionError?.let {
-        Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
-        Spacer(modifier = Modifier.height(12.dp))
-    }
-    if (state.lotteryStage == LotteryStatus.DRAFT.name) {
-        Button(
-            onClick = viewModel::withdraw,
-            enabled = !state.isSaving,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Text(if (state.isSaving) "Withdrawing..." else "Withdraw my campsites")
-        }
-    } else {
-        Text(
-            "The host has opened this lottery, so its campsites are locked.",
-            style = MaterialTheme.typography.bodySmall,
+    LotterySection("Shared lottery", AppIcons.Lottery) {
+        LotteryHint(
+            "This is a shared lottery run by another owner. Only the host can change its dates, " +
+                "winner count and stage."
         )
+        Spacer(modifier = Modifier.height(8.dp))
+        DetailLine(AppIcons.Info, "Stage: ${state.lotteryStage}")
+        DetailLine(
+            AppIcons.Dates,
+            "Registration: ${state.registrationPeriod.start} to ${state.registrationPeriod.finish}",
+        )
+        DetailLine(
+            AppIcons.Dates,
+            "Reservations: ${state.reservationPeriod.start} to ${state.reservationPeriod.finish}",
+        )
+        DetailLine(AppIcons.User, "Winners: ${state.winnerAmount}")
+        Spacer(modifier = Modifier.height(12.dp))
+        LotteryErrors(listOfNotNull(state.actionError))
+        if (state.lotteryStage == LotteryStatus.DRAFT.name) {
+            IconActionButton(
+                text = if (state.isSaving) "Withdrawing..." else "Withdraw my campsites",
+                icon = AppIcons.Reject,
+                onClick = viewModel::withdraw,
+                color = CampRed,
+                enabled = !state.isSaving,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        } else {
+            LotteryHint("The host has opened this lottery, so its campsites are locked.")
+        }
     }
 }
 
@@ -298,32 +258,33 @@ private fun CoOwnerLotteryView(state: LotteryFormUiState, viewModel: LotteryForm
 @Composable
 private fun CoOwnerList(state: LotteryFormUiState, viewModel: LotteryFormViewModel) {
     if (state.coOwners.isEmpty()) return
-    Spacer(modifier = Modifier.height(12.dp))
-    Text("Campsites from other owners", style = MaterialTheme.typography.labelLarge)
-    state.coOwners.forEach { coOwner ->
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 4.dp)
-        ) {
-            Text(
-                coOwner.campsiteNames.joinToString(", ").ifBlank { "Owner ${coOwner.ownerId}" },
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.weight(1f),
-            )
-            if (state.lotteryStage == LotteryStatus.DRAFT.name) {
-                TextButton(
-                    onClick = { viewModel.removeCoOwner(coOwner.ownerId) },
-                    enabled = !state.isSaving,
-                ) {
-                    Text("Remove", color = MaterialTheme.colorScheme.error)
+    Spacer(modifier = Modifier.height(16.dp))
+    LotterySection("Campsites from other owners", AppIcons.Campsite) {
+        state.coOwners.forEach { coOwner ->
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 4.dp)
+            ) {
+                Text(
+                    coOwner.campsiteNames.joinToString(", ").ifBlank { "Owner ${coOwner.ownerId}" },
+                    fontSize = 15.sp,
+                    color = CampText,
+                    modifier = Modifier.weight(1f),
+                )
+                if (state.lotteryStage == LotteryStatus.DRAFT.name) {
+                    IconActionButton(
+                        text = "Remove",
+                        icon = AppIcons.Delete,
+                        onClick = { viewModel.removeCoOwner(coOwner.ownerId) },
+                        color = CampRed,
+                        enabled = !state.isSaving,
+                    )
                 }
             }
         }
-    }
-    state.actionError?.let {
-        Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+        LotteryErrors(listOfNotNull(state.actionError))
     }
 }
 

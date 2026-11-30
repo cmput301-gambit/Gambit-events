@@ -13,6 +13,7 @@ import com.campsitereservationapp.data.MessageRepository
 import com.campsitereservationapp.data.ReservationRepository
 import com.campsitereservationapp.data.UserRepository
 import com.campsitereservationapp.model.Campsite
+import com.campsitereservationapp.model.LotteryStatus
 import com.campsitereservationapp.ui.campsite.CampsiteFormUiState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -30,11 +31,16 @@ import kotlin.coroutines.cancellation.CancellationException
  * @property lotteryId ID of the lottery
  * @property campsiteNames names of the campsites in the lottery, joined with commas
  * @property entrantNames names of everyone on the waitlist (their ID if they have no name)
+ * @property stage the lottery's current stage, such as OPEN or CLOSED
+ * @property canDrawNow true when the viewing owner can draw it straight away:
+ *   they host it and it is OPEN
  */
 data class LotteryWaitlist(
     val lotteryId: String,
     val campsiteNames: String,
     val entrantNames: List<String>,
+    val stage: LotteryStatus = LotteryStatus.OPEN,
+    val canDrawNow: Boolean = false,
 )
 
 /**
@@ -45,12 +51,14 @@ data class LotteryWaitlist(
  *   wrongly say there are no lotteries while loading
  * @property lotteryPendingRemoval the lottery the owner tapped Remove on, waiting
  *  for them to confirm; null when no confirmation popup is showing
- *
+ * @property lotteryPendingDraw the lottery the owner tapped Draw Now on, waiting
+ *  for them to confirm; null when no confirmation popup is showing
  */
 data class OwnerWaitlistUiState(
     val lotteries: List<LotteryWaitlist> = emptyList(),
     val isLoading: Boolean = true,
     val lotteryPendingRemoval: String? = null,
+    val lotteryPendingDraw: String? = null,
 )
 
 /**
@@ -139,6 +147,44 @@ class OwnerWaitlistViewModel(
         removeLottery(lottery)
     }
 
+    // The lottery the owner tapped Draw Now on, until they confirm or cancel.
+    private val pendingDrawId = MutableStateFlow<String?>(null)
+
+    /**
+     * Called when the owner taps Draw Now. Opens a confirmation popup, since
+     * a draw can't be undone.
+     *
+     * @param lotteryId the lottery the owner wants to draw
+     */
+    fun requestDraw(lotteryId: String) {
+        pendingDrawId.value = lotteryId
+    }
+
+    /** Called when the owner taps Cancel or closes the popup. Nothing is drawn. */
+    fun cancelDraw() {
+        pendingDrawId.value = null
+    }
+
+    /**
+     * Called when the owner confirms. Draws the lottery now and notifies its
+     * entrants, then closes the popup. Does nothing if no draw is pending.
+     */
+    fun confirmDraw() {
+        val lotteryId = pendingDrawId.value ?: return
+        pendingDrawId.value = null
+        viewModelScope.launch {
+            try {
+                if (!lotteryRepository.drawNow(lotteryId, currentOwnerId)) {
+                    Log.w("OwnerWaitlist", "Lottery $lotteryId could not be drawn")
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("OwnerWaitlist", "Failed to draw lottery $lotteryId", e)
+            }
+        }
+    }
+
 
     /**
      * Removes availability by sending an update to the state flow of the [CampsiteFormUiState].
@@ -225,7 +271,8 @@ class OwnerWaitlistViewModel(
             campsiteRepository.observeAll(),
             userRepository.observeAll(),
             pendingRemovalId,
-        ) { lotteries, campsites, users, pending ->
+            pendingDrawId,
+        ) { lotteries, campsites, users, pending, pendingDraw ->
             val namesById = users.associate { it.id to it.name }
             OwnerWaitlistUiState(
                 lotteries = lotteries.map { lottery ->
@@ -238,11 +285,13 @@ class OwnerWaitlistViewModel(
                         entrantNames = lottery.waitingList.entrantList.map { id ->
                             namesById[id].takeUnless { it.isNullOrBlank() } ?: id
                         },
-
+                        stage = lottery.stage,
+                        canDrawNow = lottery.ownerId == currentOwnerId && lottery.readyToDrawNow() != null,
                     )
                 },
                 isLoading = false,
-                lotteryPendingRemoval = pending
+                lotteryPendingRemoval = pending,
+                lotteryPendingDraw = pendingDraw,
             )
         }.stateIn(
             scope = viewModelScope,

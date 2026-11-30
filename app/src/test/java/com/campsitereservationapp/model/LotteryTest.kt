@@ -140,6 +140,12 @@ class LotteryTest {
         assertNull(draft.readyToDraw(dayAfter))
     }
 
+    @Test
+    fun readyToDrawNow_whileRegistrationStillOpen_movesToDrawn() {
+        assertEquals(LotteryStatus.DRAWN, openLottery().readyToDrawNow()?.stage)
+    }
+
+
     // ---- withoutUser (US 01.08.01, 03.02.01) ----
 
     @Test

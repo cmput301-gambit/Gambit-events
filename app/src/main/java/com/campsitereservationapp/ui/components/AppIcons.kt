@@ -31,6 +31,7 @@ import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -102,6 +103,7 @@ object AppIcons {
     val Send = Icons.AutoMirrored.Filled.Send
     val Accept = Icons.Filled.Check
     val Reject = Icons.Filled.Close
+    val Draw = Icons.Filled.PlayArrow
 }
 
 /**

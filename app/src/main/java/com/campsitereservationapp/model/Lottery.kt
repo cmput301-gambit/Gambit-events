@@ -54,8 +54,7 @@ enum class LotteryStatus {
  * Co-owner IDs are stored on the lottery, not worked out from its
  * campsites, so "lotteries this owner runs" needs no campsite lookups.
  *
- * **Outstanding issues:** the DRAWN stage is only set by the automatic draw;
- * owners can't trigger a draw by hand yet. Easy fix though. The model doesn't
+ * **Outstanding issues:** The model doesn't
  * know which campsite belongs to which owner, so callers pass a co-owner's
  * campsite IDs in when removing them.
  *
@@ -186,6 +185,16 @@ data class Lottery(
         } else {
             null
         }
+
+    /**
+     * Returns a copy of this lottery marked ready to draw right away, for an
+     * owner who doesn't want to wait for registration to end. Like
+     * [readyToDraw], but ignores the dates.
+     *
+     * @return the lottery in the DRAWN stage, or null if it isn't OPEN
+     */
+    fun readyToDrawNow(): Lottery? =
+        if (stage == LotteryStatus.OPEN) copy(stage = LotteryStatus.DRAWN) else null
 
     /**
      * Returns a copy of this lottery with winners picked at random and
