@@ -218,6 +218,35 @@ class LotteryRepositoryTest {
         assertEquals(LotteryStatus.OPEN, lotteryRepository.get("lottery-pine-summer")!!.stage)
     }
 
+    // ================== Draw Now ==================
+
+    @Test
+    fun drawNow_drawsBeforeRegistrationEndsAndNotifiesEveryEntrant() = runTest {
+        val repository = drawingRepository()
+        repository.add(summerLottery(registrationEnds = drawDay))
+
+        assertTrue(repository.drawNow("lottery-pine-summer", "owner-bobby"))
+
+        val drawn = repository.get("lottery-pine-summer")!!
+        assertEquals(LotteryStatus.CLOSED, drawn.stage)
+        assertTrue(drawn.sentNotifications)
+        assertEquals(2, drawn.waitingList.entrantWinners.size)
+        assertEquals(5, notificationRepository.getAll().size)
+    }
+
+    @Test
+    fun drawNow_bySomeoneOtherThanTheHost_changesNothing() = runTest {
+        val repository = drawingRepository()
+        repository.add(summerLottery(registrationEnds = drawDay))
+
+        assertFalse(repository.drawNow("lottery-pine-summer", "owner-jill"))
+
+        assertEquals(LotteryStatus.OPEN, repository.get("lottery-pine-summer")!!.stage)
+        assertTrue(notificationRepository.getAll().isEmpty())
+    }
+
+
+
     // ---------- Shared lotteries (US 02.04.08) ----------
 
     private suspend fun setUpSharedDraft(): Lottery {

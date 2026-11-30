@@ -5,6 +5,7 @@ import com.campsitereservationapp.data.CampsiteRepository
 import com.campsitereservationapp.data.LotteryRepository
 import com.campsitereservationapp.data.MessageRepository
 import com.campsitereservationapp.data.MockDataSource
+import com.campsitereservationapp.data.NotificationRepository
 import com.campsitereservationapp.data.ReservationRepository
 import com.campsitereservationapp.data.UserRepository
 import com.campsitereservationapp.model.Campsite
@@ -15,6 +16,7 @@ import com.campsitereservationapp.model.Message
 import com.campsitereservationapp.model.Reservation
 import com.campsitereservationapp.model.User
 import com.campsitereservationapp.model.WaitingList
+import com.campsitereservationapp.service.NotificationHandler
 import com.campsitereservationapp.ui.owner.OwnerWaitlistViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -29,6 +31,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -184,6 +187,37 @@ class OwnerWaitlistViewModelTest {
 
         assertFalse(viewModel.uiState.value.isLoading)
         assertTrue(viewModel.uiState.value.lotteries.isEmpty())
+    }
+
+    // ---- Draw Now ----
+
+    private fun useDrawingRepository() {
+        lotteryRepository = LotteryRepository(
+            MockDataSource(listOf(bobbysLottery, jillsLottery)),
+            campsiteRepository,
+            NotificationHandler(NotificationRepository(MockDataSource())),
+        )
+    }
+
+
+
+
+    @Test
+    fun confirmDraw_drawsTheLotteryAndHidesTheButton() = runTest {
+        useDrawingRepository()
+        val viewModel = viewModelFor("owner-bobby")
+        startCollecting(viewModel)
+        viewModel.requestDraw(bobbysLottery.id)
+        viewModel.confirmDraw()
+        advanceUntilIdle()
+
+        val drawn = lotteryRepository.get(bobbysLottery.id)!!
+        assertEquals(LotteryStatus.CLOSED, drawn.stage)
+        assertEquals(1, drawn.waitingList.entrantWinners.size)
+        val shown = viewModel.uiState.value.lotteries[0]
+        assertEquals(LotteryStatus.CLOSED, shown.stage)
+        assertFalse(shown.canDrawNow)
+        assertNull(viewModel.uiState.value.lotteryPendingDraw)
     }
 
     @Test

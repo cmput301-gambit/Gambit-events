@@ -36,6 +36,7 @@ import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.SwapHoriz
@@ -121,6 +122,7 @@ object AppIcons {
     val Send = Icons.AutoMirrored.Filled.Send
     val Accept = Icons.Filled.Check
     val Reject = Icons.Filled.Close
+    val Draw = Icons.Filled.PlayArrow
 }
 
 /**

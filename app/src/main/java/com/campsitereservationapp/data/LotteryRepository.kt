@@ -156,6 +156,29 @@ class LotteryRepository(
     }
 
     /**
+     * Draws an open lottery straight away, without waiting for its
+     * registration period to end, then notifies each entrant whether they
+     * won. Only the lottery's host can do this, since only the host
+     * controls its stage (US 02.04.08).
+     *
+     * Moving it to DRAWN happens inside modify and the draw itself goes
+     * through [drawLotteries], so a lottery is still drawn and notified only
+     * once, even if the automatic draw runs at the same time.
+     *
+     * @param lotteryId the lottery to draw
+     * @param hostId the owner asking; must be the lottery's host
+     * @return true if the lottery was drawn; false if it doesn't exist, isn't
+     * OPEN, isn't theirs, or this repository has no [notificationHandler]
+     */
+    suspend fun drawNow(lotteryId: String, hostId: String): Boolean {
+        if (notificationHandler == null) return false
+        modify(lotteryId) { lottery ->
+            if (lottery.ownerId == hostId) lottery.readyToDrawNow() else null
+        } ?: return false
+        return drawLotteries()
+    }
+
+    /**
      * Adds an entrant to a lottery's waiting list and saves it, as one step.
      *
      * @param lotteryId the lottery to join
