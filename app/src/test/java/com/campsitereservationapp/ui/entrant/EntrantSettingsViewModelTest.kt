@@ -188,4 +188,33 @@ class EntrantSettingsViewModelTest {
         advanceUntilIdle()
         assertEquals(Image.encode(img2.bytes()?: ByteArray(0)), viewModel.uiState.value.currentProfileImage)
     }
+
+    // Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 30, 2026; test for Cancel keeping an unsaved picture.
+    @Test
+    fun cancelEditProfile_discardsPickedPicture_evenAfterNotificationToggle() = runTest {
+        val newUser = User(id = repository.newId(), name = "Priya Shah")
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            repository.add(newUser)
+            viewModel.uiState.collect { }
+        }
+        val saved = Image(id = "id", kind = ImageKind.PROFILE, data = "c2F2ZWQ=")
+        val picked = Image(id = "id", kind = ImageKind.PROFILE, data = "cGlja2Vk")
+        advanceUntilIdle()
+        viewModel.onProfilePicturePicked(saved.bytes() ?: ByteArray(0))
+        viewModel.updateUserDetails()
+        advanceUntilIdle()
+        val savedId = viewModel.uiState.value.currentUser.profileImageId
+
+        viewModel.toggleUpdateUserOpen()
+        viewModel.onProfilePicturePicked(picked.bytes() ?: ByteArray(0))
+        viewModel.cancelEditProfile()
+        advanceUntilIdle()
+        assertEquals(false, viewModel.uiState.value.isUpdateUserOpen)
+        assertEquals(Image.encode(saved.bytes() ?: ByteArray(0)), viewModel.uiState.value.currentProfileImage)
+
+        viewModel.toggleReceiveNotifications()
+        advanceUntilIdle()
+        assertEquals(savedId, viewModel.uiState.value.currentUser.profileImageId)
+        assertEquals(1, imageRepository.getAll().size)
+    }
 }
