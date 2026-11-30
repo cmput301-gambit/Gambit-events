@@ -191,7 +191,8 @@ class OwnerIntentTest {
         composeRule.onNodeWithText("Liam Chen - Pine Ridge").performClick()
         composeRule.onNodeWithContentDescription("Reject reservation").performClick()
         composeRule.onNodeWithText("Reject").assertIsNotEnabled()
-        field("e.g. Forest fire nearby, campsite closed").performTextInput("Forest fire closure near Hinton")
+        // The empty field shows its "Reason" label rather than the placeholder.
+        field("Reason").performTextInput("Forest fire closure near Hinton")
         composeRule.onNodeWithText("Reject").assertIsEnabled().performClick()
 
         waitFor { repos.reservations.get(LIAM_RESERVATION)!!.status == ReservationStatus.REJECTED }
@@ -202,8 +203,11 @@ class OwnerIntentTest {
         waitFor {
             repos.notifications.getAll().any { it.recipientId == LIAM && it.type == NotificationType.RESERVATION_REJECTED }
         }
-        // The rejected stay leaves the owner's active list.
-        waitForText("No reservations found for your campsites.")
+        // The rejected stay leaves the owner's active list; Priya's booking stays.
+        composeRule.waitUntil(TIMEOUT) {
+            composeRule.onAllNodes(hasText("Liam Chen - Pine Ridge")).fetchSemanticsNodes().isEmpty()
+        }
+        composeRule.onNodeWithText("Priya Shah - Lakeside Loop").assertExists()
     }
 
     private fun showEditLottery() {

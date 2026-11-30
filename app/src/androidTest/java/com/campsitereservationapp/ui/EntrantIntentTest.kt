@@ -125,7 +125,7 @@ class EntrantIntentTest {
     @Test
     fun activeLotteryFilter_showsOnlyCampsitesWithOpenLottery() {
         showCampsiteSearch()
-        waitForText("Aspen Hollow")
+        waitForText("Pine Ridge")
 
         composeRule.onNode(isToggleable()).performClick()
 

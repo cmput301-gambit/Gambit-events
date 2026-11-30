@@ -98,7 +98,7 @@ class AdminIntentTest {
     @Test
     fun profiles_removeProfile_deletesUserAndTheirData() {
         showProfiles()
-        composeRule.onNodeWithText("Priya Shah").assertExists()
+        composeRule.onNodeWithText("Bobby Smith").assertExists()
 
         // Profiles are sorted by name, so Ava Thompson's card is first.
         composeRule.onAllNodesWithText("Remove profile").onFirst().performClick()
