@@ -97,7 +97,6 @@ object AppIcons {
     val User = Icons.Filled.Person
     val Rating = Icons.Filled.Star
     val Photos = Icons.Filled.AccountBox
-    val AddPhoto = Icons.Filled.AddPhotoAlternate
     val Notification = Icons.Filled.Notifications
     val Message = Icons.Filled.Email
     val Lottery = Icons.AutoMirrored.Filled.List
