@@ -135,6 +135,23 @@ class ConversationViewModelTest {
     }
 
     @Test
+    fun brokenPictureLookup_stillOpensTheChat_withThePlaceholder() = runTest {
+        // Every image lookup fails, like a dropped connection on a large picture.
+        imageRepository = ImageRepository(object : DataSource<Image> by MockDataSource() {
+            override suspend fun get(id: String): Image? = throw IllegalStateException("network down")
+        })
+        val owner = viewModelFor("owner-bobby")
+        owner.load("reservation-priya")
+        advanceUntilIdle()
+
+        val state = owner.uiState.value
+        assertNull(state.blockedReason)
+        assertEquals("Priya", state.otherPartyName)
+        assertNull(state.otherPartyPicture)
+        assertTrue(state.canSend)
+    }
+
+    @Test
     fun owner_sendsMessage_toTheGuest_andDraftClears() = runTest {
         val viewModel = viewModelFor("owner-bobby")
         viewModel.load("reservation-priya")

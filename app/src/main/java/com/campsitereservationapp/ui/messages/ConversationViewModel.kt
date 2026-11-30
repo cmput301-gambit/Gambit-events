@@ -184,7 +184,7 @@ class ConversationViewModel(
         val other = userRepository.get(otherId)
         val otherName = other?.name?.takeIf { it.isNotBlank() }
             ?: if (owner) "Guest" else "Campsite owner"
-        val otherPicture = imageRepository.find(other?.profileImageId)?.data
+        val otherPicture = loadPicture(other?.profileImageId)
 
         _uiState.update {
             it.copy(
@@ -197,6 +197,17 @@ class ConversationViewModel(
         }
         watchMessages(found.id)
     }
+
+    // The picture is only decoration, so a failed lookup quietly shows the
+    // placeholder instead of blocking the whole conversation.
+    private suspend fun loadPicture(imageId: String?): String? =
+        try {
+            imageRepository.find(imageId)?.data
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            null
+        }
 
     private fun watchMessages(reservationId: String) {
         watchJob?.cancel()
