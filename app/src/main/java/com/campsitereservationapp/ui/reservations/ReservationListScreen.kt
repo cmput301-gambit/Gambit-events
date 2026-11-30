@@ -1,5 +1,21 @@
 package com.campsitereservationapp.ui.reservations
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.draw.clip
+import com.campsitereservationapp.ui.components.AppIcons
+import com.campsitereservationapp.ui.components.DetailLine
+import com.campsitereservationapp.ui.components.IconActionButton
+import com.campsitereservationapp.ui.components.Pill
+import com.campsitereservationapp.ui.components.ScreenHeader
+import com.campsitereservationapp.ui.theme.CampBackground
+import com.campsitereservationapp.ui.theme.CampPrimary
+import com.campsitereservationapp.ui.theme.CampRed
+import com.campsitereservationapp.ui.theme.CampSubtleText
+import com.campsitereservationapp.ui.theme.CampTertiary
+import com.campsitereservationapp.ui.theme.CampText
+import com.campsitereservationapp.ui.theme.CampWhite
 import android.content.Context
 import android.net.Uri
 import android.util.Log
@@ -16,18 +32,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -54,16 +65,17 @@ import com.campsitereservationapp.ui.campsite.ReservationListViewModel
 import com.campsitereservationapp.ui.theme.CampsiteReservationAppTheme
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
-import androidx.compose.material3.FilterChip
 
 /**
  * Reservation List Screen (US 01.06.01, 01.07.01, 01.14.01)
  *
- * Purpose: Shows the reservations where users are able to cancel and confirm cancellation.
- * Back button will return to home screen.
- * Each reservation also has a Message owner button that opens the conversation with the campsite owner.
+ * **Purpose:** shows the entrant's reservations, active or past. Each one has a
+ * Message owner button that opens the conversation with the campsite owner, and
+ * active ones can be cancelled after a confirmation popup.
  *
- * Design Rationale: Reliant on components from the theme that's reused so screen matches the Figma.
+ * **Design rationale:** styled like the other lists ([ScreenHeader], white cards,
+ * [Pill]s, [IconActionButton]s, theme colours). The Active / Past switch uses the
+ * same rounded pills as the admin logs.
  *
  * **Outstanding issues:** past and cancelled reservations aren't shown anywhere yet (US 01.06.02).
  *
@@ -141,112 +153,42 @@ fun ReservationListContent(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .statusBarsPadding()
+            .background(CampBackground)
+            .padding(horizontal = 20.dp)
     ) {
-        TextButton(
-            onClick = onBack,
-            modifier = Modifier.padding(start = 8.dp, top = 16.dp)
-        ) {
-            Text("Back", color = MaterialTheme.colorScheme.onBackground)
-        }
-        Text(
-            "My Reservations",
-            color = MaterialTheme.colorScheme.onBackground,
-            style = MaterialTheme.typography.headlineMedium,
-            modifier = Modifier.padding(horizontal = 24.dp)
-        )
-        Row (
-            modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            FilterChip(
-                selected = !state.showPast,
-                onClick = {onShowPastChange(false)},
-                label = {Text("Active")}
-            )
-            FilterChip(
-                selected = state.showPast,
-                onClick = {onShowPastChange(true)},
-                label = {Text("Past")}
-            )
+        ScreenHeader(title = "My Reservations", onBack = onBack)
+
+        // Active / Past switch, as pills like the admin logs.
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterPill("Active", selected = !state.showPast, onClick = { onShowPastChange(false) })
+            FilterPill("Past", selected = state.showPast, onClick = { onShowPastChange(true) })
         }
 
         Spacer(Modifier.height(16.dp))
 
         when {
-            state.isLoading -> {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
-                }
+            state.isLoading -> Unit
+            state.reservations.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text(
+                    if (state.showPast) "No past reservations." else "No active reservations.",
+                    fontSize = 18.sp,
+                    color = CampSubtleText,
+                )
             }
-            state.reservations.isEmpty() -> {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(24.dp),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        if (state.showPast)"No past reservations" else "No active reservations",
-                        color = MaterialTheme.colorScheme.onBackground,
-                        style = MaterialTheme.typography.titleMedium
+            else -> LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .navigationBarsPadding(),
+                contentPadding = PaddingValues(bottom = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                items(state.reservations, key = { it.reservation.id }) { item ->
+                    ReservationCard(
+                        item = item,
+                        isPast = state.showPast,
+                        onMessage = { onMessage(item.reservation.id) },
+                        onCancel = { toCancel = item },
                     )
-                }
-            }
-            else -> {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    items(state.reservations, key = { it.reservation.id }) { item ->
-                        Card(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(32.dp),
-                            colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.primary
-                            )
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(16.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        if (state.showPast) "PAST" else "CONFIRMED",
-                                        color = MaterialTheme.colorScheme.secondary,
-                                        fontSize = 13.sp,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                    Text(
-                                        item.campsiteName,
-                                        color = MaterialTheme.colorScheme.onPrimary,
-                                        style = MaterialTheme.typography.titleLarge
-                                    )
-                                    Text(
-                                        formatDates(item.reservation),
-                                        color = MaterialTheme.colorScheme.onPrimary
-                                    )
-                                    TextButton(onClick = { onMessage(item.reservation.id) }) {
-                                        Text("Message owner", color = MaterialTheme.colorScheme.onPrimary)
-                                    }
-                                }
-                                if(!state.showPast) {
-                                    Button(
-                                        onClick = { toCancel = item },
-                                        colors = ButtonDefaults.buttonColors(
-                                            containerColor = MaterialTheme.colorScheme.tertiary,
-                                            contentColor = MaterialTheme.colorScheme.onTertiary
-                                        )
-                                    ) {
-                                        Text("Cancel")
-                                    }
-                                }
-                            }
-                        }
-                    }
                 }
             }
         }
@@ -292,6 +234,80 @@ fun ReservationListContent(
             dismissButton = {
                 TextButton(onClick = dismissDialog) { Text("Keep it") }
             }
+        )
+    }
+}
+
+/**
+ * One reservation: the campsite, its status, the dates, and buttons to
+ * message the owner or cancel.
+ *
+ * @param item the reservation and its campsite's name
+ * @param isPast true on the Past tab, where the stay is over and can't be cancelled
+ * @param onMessage called when Message owner is tapped
+ * @param onCancel called when Cancel is tapped
+ */
+@Composable
+private fun ReservationCard(
+    item: ReservationListItem,
+    isPast: Boolean,
+    onMessage: () -> Unit,
+    onCancel: () -> Unit,
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = CampWhite),
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    item.campsiteName,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = CampText,
+                    modifier = Modifier.weight(1f),
+                )
+                Spacer(Modifier.width(8.dp))
+                Pill(
+                    text = if (isPast) "Past" else "Confirmed",
+                    color = if (isPast) CampTertiary else CampPrimary,
+                )
+            }
+            Spacer(Modifier.height(6.dp))
+            DetailLine(AppIcons.Dates, formatDates(item.reservation))
+            Spacer(Modifier.height(12.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                IconActionButton("Message owner", AppIcons.Message, onMessage, Modifier.weight(1f))
+                if (!isPast) {
+                    IconActionButton("Cancel", AppIcons.Reject, onCancel, Modifier.weight(1f), color = CampRed)
+                }
+            }
+        }
+    }
+}
+
+/**
+ * A rounded pill for picking which reservations to show.
+ *
+ * @param label text on the pill
+ * @param selected true if this pill is the current choice
+ * @param onClick called when the pill is tapped
+ */
+@Composable
+private fun FilterPill(label: String, selected: Boolean, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(28.dp))
+            .background(if (selected) CampPrimary else CampWhite)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 20.dp, vertical = 10.dp)
+    ) {
+        Text(
+            text = label,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Medium,
+            color = if (selected) CampWhite else CampText,
         )
     }
 }
