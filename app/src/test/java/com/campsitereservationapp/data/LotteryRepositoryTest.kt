@@ -235,6 +235,18 @@ class LotteryRepositoryTest {
     }
 
     @Test
+    fun drawNow_lotteryReopenedAfterAnEarlierDraw_drawsAndNotifiesAgain() = runTest {
+        // Drawn once, then set back to OPEN in Edit Lottery: sentNotifications is still true.
+        val repository = drawingRepository()
+        repository.add(summerLottery(registrationEnds = drawDay).copy(sentNotifications = true))
+
+        assertTrue(repository.drawNow("lottery-pine-summer", "owner-bobby"))
+
+        assertEquals(LotteryStatus.CLOSED, repository.get("lottery-pine-summer")!!.stage)
+        assertEquals(2, notificationRepository.getAll().count { it.type == NotificationType.LOTTERY_WON })
+    }
+
+    @Test
     fun drawNow_bySomeoneOtherThanTheHost_changesNothing() = runTest {
         val repository = drawingRepository()
         repository.add(summerLottery(registrationEnds = drawDay))

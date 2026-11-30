@@ -100,12 +100,15 @@ class LotteryRepository(
 
 
     /**
-     * Draws every lottery that is ready (stage DRAWN, notifications not yet
-     * sent), then sends each entrant their win or lose notification.
+     * Draws every lottery that is ready (stage DRAWN), then sends each
+     * entrant their win or lose notification.
      *
      * Safe to call from several devices at once: each draw happens inside
      * modify, so only one device draws a given lottery and only that device
-     * sends its notifications.
+     * sends its notifications. The stage is what guards this (the draw moves
+     * it from DRAWN to CLOSED), not [Lottery.sentNotifications]: a lottery
+     * drawn before and then set back to OPEN in Edit Lottery still has that
+     * flag set, and must still be drawn and notified again.
      *
      * @return true when the draws ran; false, without drawing anything, if
      * this repository has no [notificationHandler]
@@ -114,7 +117,7 @@ class LotteryRepository(
         val handler = notificationHandler ?: return false
         // One snapshot of the lotteries ready to draw, not a live stream.
         // Ask the server, not the phone's cache, so recent changes are seen. CRUCIAL
-        val ready = getAll().filter { it.stage == LotteryStatus.DRAWN && !it.sentNotifications }
+        val ready = getAll().filter { it.stage == LotteryStatus.DRAWN }
         for (lottery in ready) {
             // Null means another device already drew it, so skip.
             val drawn = modify(lottery.id) { it.drawn() } ?: continue
