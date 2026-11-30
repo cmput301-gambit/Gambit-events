@@ -14,15 +14,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -37,15 +35,27 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.campsitereservationapp.model.CampsiteError
+import com.campsitereservationapp.ui.components.AppIcons
+import com.campsitereservationapp.ui.components.IconActionButton
+import com.campsitereservationapp.ui.components.ScreenHeader
 import com.campsitereservationapp.ui.components.loadJpegBytes
 import com.campsitereservationapp.ui.components.rememberImageBitmap
+import com.campsitereservationapp.ui.theme.CampBackground
+import com.campsitereservationapp.ui.theme.CampPrimary
+import com.campsitereservationapp.ui.theme.CampRed
+import com.campsitereservationapp.ui.theme.CampSubtleText
+import com.campsitereservationapp.ui.theme.CampTertiary
+import com.campsitereservationapp.ui.theme.CampText
+import com.campsitereservationapp.ui.theme.CampWhite
 import kotlinx.coroutines.launch
 
 /**
@@ -55,7 +65,8 @@ import kotlinx.coroutines.launch
  * or delete it along with its lotteries, reservations and ratings after confirming.
  *
  * **Design rationale:** reuses [CampsiteFormViewModel] via [CampsiteFormViewModel.provideFactory]
- * in editing mode, pre-populating existing values with live image picking capabilities.
+ * in editing mode, pre-populating existing values with live image picking capabilities. Uses the
+ * standard [ScreenHeader] and the form cards and white fields from LotteryFormParts.kt.
  *
  * **Outstanding issues:** None.
  *
@@ -98,114 +109,95 @@ fun EditCampsiteScreen(
         }
     }
 
+    val goBack: () -> Unit = {
+        if (currentStep == 2) {
+            currentStep = 1
+        } else {
+            navController.popBackStack()
+        }
+    }
+    val pickPhoto: () -> Unit = {
+        photoPickerLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+    }
+
     Column(
         modifier = Modifier
-            .fillMaxWidth()
-            .padding(16.dp)
+            .fillMaxSize()
+            .background(CampBackground)
             .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp)
     ) {
-        Spacer(modifier = Modifier.height(30.dp))
-
-        Text(
-            text = "Back",
-            modifier = Modifier.clickable {
-                if (currentStep == 2) {
-                    currentStep = 1
-                } else {
-                    navController.popBackStack()
-                }
-            }
+        ScreenHeader(
+            title = "Edit Campsite",
+            onBack = { goBack() },
+            subtitle = if (currentStep == 1) "Step 1 of 2: the basics" else "Step 2 of 2: optional extras",
         )
 
-        Spacer(modifier = Modifier.height(16.dp))
-
         if (state.isLoading) {
-            Text("Loading campsite details...")
+            LotteryHint("Loading campsite details...")
         } else if (state.loadError) {
-            Text("Failed to load campsite details.", color = MaterialTheme.colorScheme.error)
+            LotteryErrors(listOf("Failed to load campsite details."))
         } else if (currentStep == 1) {
-            Text(
-                text = "Edit Campsite",
-                style = MaterialTheme.typography.headlineSmall
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // Name
-            Text("Name of Campsite", style = MaterialTheme.typography.labelLarge)
-            OutlinedTextField(
-                value = state.name,
-                onValueChange = {
-                    step1Error = null
-                    viewModel.onNameChange(it)
-                },
-                placeholder = { Text("Type Name") },
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            // Location
-            Text("Location of Campsite", style = MaterialTheme.typography.labelLarge)
-            OutlinedTextField(
-                value = state.location,
-                onValueChange = {
-                    step1Error = null
-                    viewModel.onLocationChange(it)
-                },
-                placeholder = { Text("Type Location") },
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            // Description
-            Text("Description of Campsite (Amenities)", style = MaterialTheme.typography.labelLarge)
-            OutlinedTextField(
-                value = state.description,
-                onValueChange = viewModel::onDescriptionChange,
-                placeholder = { Text("Type Description") },
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            // Rules and policies (US 02.11.01)
-            Text("Campsite Rules and Policies (Optional)", style = MaterialTheme.typography.labelLarge)
-            OutlinedTextField(
-                value = state.rules,
-                onValueChange = viewModel::onRulesChange,
-                placeholder = { Text("Type Rules and Policies") },
-                modifier = Modifier.fillMaxWidth(),
-                minLines = 3,
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            // Maximum Capacity
-            Text("Maximum Capacity", style = MaterialTheme.typography.labelLarge)
-            OutlinedTextField(
-                value = state.capacity,
-                onValueChange = {
-                    step1Error = null
-                    viewModel.onCapacityChange(it)
-                },
-                placeholder = { Text("Type Capacity Number") },
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            step1Error?.let { err ->
-                Text(
-                    text = err,
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodySmall
+            LotterySection("Details", AppIcons.Campsite) {
+                FormTextField(
+                    label = "Name",
+                    value = state.name,
+                    onValueChange = {
+                        step1Error = null
+                        viewModel.onNameChange(it)
+                    },
+                    placeholder = "e.g. Pine Ridge",
                 )
                 Spacer(modifier = Modifier.height(12.dp))
+                FormTextField(
+                    label = "Location",
+                    value = state.location,
+                    onValueChange = {
+                        step1Error = null
+                        viewModel.onLocationChange(it)
+                    },
+                    placeholder = "e.g. Jasper, Alberta",
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                FormTextField(
+                    label = "Maximum capacity",
+                    value = state.capacity,
+                    onValueChange = {
+                        step1Error = null
+                        viewModel.onCapacityChange(it)
+                    },
+                    placeholder = "How many people can stay",
+                    keyboardType = KeyboardType.Number,
+                )
             }
+            Spacer(modifier = Modifier.height(16.dp))
 
-            Button(
+            LotterySection("About", AppIcons.Info) {
+                FormTextField(
+                    label = "Description and amenities",
+                    value = state.description,
+                    onValueChange = viewModel::onDescriptionChange,
+                    placeholder = "Fire pits, showers, lake access...",
+                    minLines = 3,
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                // Rules and policies (US 02.11.01)
+                FormTextField(
+                    label = "Rules and policies (optional)",
+                    value = state.rules,
+                    onValueChange = viewModel::onRulesChange,
+                    placeholder = "Quiet hours, pets, campfires...",
+                    minLines = 3,
+                )
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+
+            LotteryErrors(listOfNotNull(step1Error))
+            Spacer(modifier = Modifier.height(8.dp))
+
+            IconActionButton(
+                text = "Continue",
+                icon = AppIcons.Forward,
                 onClick = {
                     val parsedCap = state.capacity.toIntOrNull()
                     if (state.name.isBlank()) {
@@ -217,162 +209,111 @@ fun EditCampsiteScreen(
                         currentStep = 2
                     }
                 },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text("Continue")
-            }
-
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp),
+            )
             Spacer(modifier = Modifier.height(12.dp))
 
             // Owner deletes this campsite and everything tied to it (lotteries,
             // reservations, ratings, poster) through CascadeDeleter.
             if (state.deleteError) {
-                Text(
-                    text = "Failed to delete campsite. Please try again.",
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodyMedium
-                )
+                LotteryErrors(listOf("Failed to delete campsite. Please try again."))
                 Spacer(modifier = Modifier.height(8.dp))
             }
-            Button(
+            IconActionButton(
+                text = if (state.isDeleting) "Deleting..." else "Delete Campsite",
+                icon = AppIcons.Delete,
                 onClick = { confirmDelete = true },
+                color = CampRed,
                 enabled = !state.isDeleting,
-                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(if (state.isDeleting) "Deleting..." else "Delete Campsite")
-            }
-        } else {
-            Text(
-                text = "Edit Campsite\n(Optional)",
-                style = MaterialTheme.typography.headlineSmall
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp),
             )
-
+        } else {
+            LotterySection("Poster", AppIcons.AddPhoto) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(if (imageBitmap != null) 180.dp else 120.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(CampWhite)
+                        .clickable { pickPhoto() },
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (imageBitmap != null) {
+                        Image(
+                            bitmap = imageBitmap,
+                            contentDescription = "Selected campsite image",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    } else {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Icon(AppIcons.AddPhoto, contentDescription = null, tint = CampPrimary, modifier = Modifier.size(32.dp))
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text("Tap to add a photo", fontSize = 15.sp, fontWeight = FontWeight.Medium, color = CampText)
+                            Text("Shown on your campsite's card", fontSize = 12.sp, color = CampSubtleText)
+                        }
+                    }
+                }
+                if (imageBitmap != null) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    TextButton(onClick = { viewModel.onPosterImageRemoved() }) {
+                        Icon(AppIcons.Delete, contentDescription = null, tint = CampRed, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Remove photo", color = CampRed)
+                    }
+                }
+            }
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Insert Image Area
-            Text("Insert Image (Optional)", style = MaterialTheme.typography.labelLarge)
-            Spacer(modifier = Modifier.height(8.dp))
-
-            if (imageBitmap != null) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(180.dp)
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(Color(0xFFD9D9D9))
-                        .clickable {
-                            photoPickerLauncher.launch(
-                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                            )
-                        },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Image(
-                        bitmap = imageBitmap,
-                        contentDescription = "Selected campsite image",
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                }
-                Spacer(modifier = Modifier.height(4.dp))
-                TextButton(onClick = {
-                    viewModel.onPosterImageRemoved()
-                }) {
-                    Text("Remove Image", color = MaterialTheme.colorScheme.error)
-                }
-            } else {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(120.dp)
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(Color(0xFFD9D9D9))
-                        .clickable {
-                            photoPickerLauncher.launch(
-                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                            )
-                        },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            text = "Upload Image",
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = Color.DarkGray
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = ".PNG, .JPEG, .IMG, .JPG",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Color.Gray
-                        )
-                    }
-                }
+            LotterySection("Tags", AppIcons.Lottery) {
+                FormTextField(
+                    label = "Tags, separated by commas",
+                    value = tagsText,
+                    onValueChange = { newTagsText ->
+                        tagsText = newTagsText
+                        val tagsList = newTagsText.split(",").map { it.trim() }
+                        viewModel.onTagsChange(tagsList)
+                    },
+                    placeholder = "e.g. lakeside, pets allowed",
+                )
             }
-
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Campsite Tags
-            Text("Campsite Tags (Optional)", style = MaterialTheme.typography.labelLarge)
-            OutlinedTextField(
-                value = tagsText,
-                onValueChange = { newTagsText ->
-                    tagsText = newTagsText
-                    val tagsList = newTagsText.split(",").map { it.trim() }
-                    viewModel.onTagsChange(tagsList)
-                },
-                placeholder = { Text("Type Description") },
-                modifier = Modifier.fillMaxWidth()
+            LotteryErrors(
+                state.errors.map(::formatCampsiteError) +
+                    if (state.saveError) listOf("Failed to save changes. Please try again.") else emptyList()
             )
+            Spacer(modifier = Modifier.height(8.dp))
 
-            Spacer(modifier = Modifier.height(24.dp))
-
-            // Display Validation Errors
-            if (state.errors.isNotEmpty()) {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    state.errors.forEach { error ->
-                        Text(
-                            text = formatCampsiteError(error),
-                            color = MaterialTheme.colorScheme.error,
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.padding(vertical = 2.dp)
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.height(12.dp))
-            }
-
-            if (state.saveError) {
-                Text(
-                    text = "Failed to save changes. Please try again.",
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodyMedium
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-            }
-
-            OutlinedButton(
+            IconActionButton(
+                text = "Skip",
+                icon = AppIcons.Forward,
                 onClick = {
                     viewModel.onTagsChange(emptyList())
                     viewModel.save()
                 },
+                color = CampTertiary,
                 enabled = !state.isSaving,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text("Skip for Now")
-            }
-
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp),
+            )
             Spacer(modifier = Modifier.height(12.dp))
-
-            Button(
+            IconActionButton(
+                text = if (state.isSaving) "Saving..." else "Save",
+                icon = AppIcons.Accept,
                 onClick = { viewModel.save() },
                 enabled = !state.isSaving,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(if (state.isSaving) "Saving..." else "Save")
-            }
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp),
+            )
         }
+        Spacer(modifier = Modifier.height(24.dp))
     }
 
     if (confirmDelete) {
@@ -389,7 +330,7 @@ fun EditCampsiteScreen(
                 TextButton(onClick = {
                     confirmDelete = false
                     viewModel.deleteCampsite()
-                }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
+                }) { Text("Delete", color = CampRed) }
             },
             dismissButton = {
                 TextButton(onClick = { confirmDelete = false }) { Text("Cancel") }

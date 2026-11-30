@@ -30,6 +30,7 @@ import com.campsitereservationapp.model.CampsiteQr
 import com.campsitereservationapp.ui.campsite.CampsiteDetailsLayout
 import com.campsitereservationapp.ui.campsite.CampsiteDetailsViewModel
 import com.campsitereservationapp.ui.campsite.PillButton
+import com.campsitereservationapp.ui.components.AppIcons
 import com.campsitereservationapp.ui.components.toImageBitmap
 import com.campsitereservationapp.ui.theme.CampPrimary
 import com.campsitereservationapp.ui.theme.CampWhite
@@ -43,7 +44,7 @@ import com.campsitereservationapp.ui.theme.CampWhite
  *
  * **Design rationale:** reuses [CampsiteDetailsLayout] so it looks like the entrant view, with
  * an Owner View tag and the owner's buttons ("View Booked Dates", "View Reservations",
- * "Edit Lottery", "Message Guests", and "Show QR Code" for the campsite's owner, US 02.02.01)
+ * "Edit Lottery", "Messages", and "QR Code" for the campsite's owner, US 02.02.01)
  * in place of the waitlist buttons. Owners can't rate their own campsite here.
  *
  * **Outstanding issues:** none.
@@ -72,6 +73,7 @@ fun OwnerCampsiteDetailsScreen(
     ) {
         PillButton(
             text = "View Booked Dates",
+            icon = AppIcons.Dates,
             onClick = { navController.navigate("BookedDates/$campsiteId") },
             modifier = Modifier.fillMaxWidth(),
             containerColor = CampPrimary,
@@ -84,12 +86,14 @@ fun OwnerCampsiteDetailsScreen(
         ) {
             PillButton(
                 text = "Edit Lottery",
+                icon = AppIcons.Edit,
                 onClick = { state.lotteryId?.let { navController.navigate("EditLottery/$it") } },
                 enabled = state.lotteryId != null,
                 modifier = Modifier.weight(1f),
             )
             PillButton(
                 text = "Reservations",
+                icon = AppIcons.Lottery,
                 onClick = { navController.navigate("OwnerReservations") },
                 modifier = Modifier.weight(1f),
             )
@@ -101,7 +105,8 @@ fun OwnerCampsiteDetailsScreen(
         ) {
             // Lets the owner message entrants who reserved this campsite (US 02.12.01).
             PillButton(
-                text = "Message Guests",
+                text = "Messages",
+                icon = AppIcons.Message,
                 onClick = { navController.navigate("OwnerGuests/$campsiteId") },
                 modifier = Modifier.weight(1f),
             )
@@ -109,6 +114,7 @@ fun OwnerCampsiteDetailsScreen(
             if (state.isViewerOwner) {
                 PillButton(
                     text = "QR Code",
+                    icon = AppIcons.Share,
                     onClick = { showQr = true },
                     modifier = Modifier.weight(1f),
                 )
