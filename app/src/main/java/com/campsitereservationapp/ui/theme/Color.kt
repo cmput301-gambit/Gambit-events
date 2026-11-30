@@ -1,13 +1,39 @@
+/**
+ * Purpose: the Gambit colour palette (from the Figma design guide), used by
+ * Theme.kt and directly by screens.
+ *
+ * Design rationale: colours that change in colour blind mode are getters that
+ * call cb() from AccessibilitySettings.kt, so they switch without restarting
+ * the app. The rest are plain constants.
+ *
+ * Outstanding issues: only CampPrimary, CampSecondary and CampRed have colour
+ * blind versions.
+ *
+ * Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 30, 2026; file header and KDoc for the first seven colours.
+ */
 package com.campsitereservationapp.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
+/** Beige page background. */
 val CampBackground = Color(0xFFEDE7D9)
+
+/** Main green for buttons, headers and selected items (blue in colour blind mode). */
 val CampPrimary: Color get() = cb(Color(0xFF55713D), Color(0xFF0072B2))
+
+/** Light blue for secondary buttons and chips (orange in colour blind mode). */
 val CampSecondary: Color get() = cb(Color(0xFFA0C4E8), Color(0xFFE69F00))
+
+/** Brown for pressed or hovered items. */
 val CampHover = Color(0xFF4F3824)
+
+/** Black body text. */
 val CampText = Color(0xFF000000)
-val CampTertiary = Color(0xFFC3C4C2) //Grey
+
+/** Light grey for cards, text fields and disabled buttons. */
+val CampTertiary = Color(0xFFC3C4C2)
+
+/** White text on coloured buttons and white cards. */
 val CampWhite = Color(0xFFFFFFFF)
 
 /** Dark green for page titles. */
