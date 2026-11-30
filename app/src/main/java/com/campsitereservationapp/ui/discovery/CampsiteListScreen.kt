@@ -106,7 +106,7 @@ fun CampsiteListScreen(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(CampPrimary)
+            .background(CampBackground)
             .statusBarsPadding(),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -355,7 +355,7 @@ fun CampsiteSummaryCard(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
-            .background(CampBackground)
+            .background(CampPrimary)
             .padding(12.dp),
     ) {
         Text(
