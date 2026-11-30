@@ -1,5 +1,6 @@
 package com.campsitereservationapp.ui.reservations
 
+import com.campsitereservationapp.service.NotificationHandler
 import android.content.Context
 import android.net.Uri
 import android.util.Log
@@ -21,6 +22,7 @@ import com.campsitereservationapp.model.LotteryStatus
 import com.campsitereservationapp.model.Reservation
 import com.campsitereservationapp.model.ReservationStatus
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -63,6 +65,7 @@ data class ReserveUiState(
     val error: String? = null,
     val confirmation: Reservation? = null,
     val sendCSV: Boolean = false,
+    val sendNotification: Boolean = false,
     val csvRequested: Boolean = false,
     val entrantName: String = "",
     val campsiteRules: String = "",
@@ -116,6 +119,7 @@ class ReserveViewModel(
     private val reservationRepository: ReservationRepository,
     private val userRepository: UserRepository,
     private val currentUserId: String,
+    private val notificationHandler: NotificationHandler? = null,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ReserveUiState())
@@ -206,6 +210,18 @@ class ReserveViewModel(
      */
     fun onToggleReceiveCSV(newState: Boolean){
         _uiState.update { it.copy(sendCSV = newState) }
+    }
+
+    /**
+     * Toggles whether a confirmation notification is sent once the
+     * reservation is saved (US 01.05.02).
+     *
+     * @param newState true to send the notification
+     *
+     * Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 30, 2026; reservation/cancellation confirmation notification tick box (US 01.05.02, 01.07.02).
+     */
+    fun onToggleSendNotification(newState: Boolean) {
+        _uiState.update { it.copy(sendNotification = newState) }
     }
 
     /**
@@ -371,6 +387,21 @@ class ReserveViewModel(
             _uiState.update { it.copy(rulesAccepted = state.rulesAccepted) }
             showError("Those dates were just taken. Pick other dates.")
         } else {
+            // Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 30, 2026; reservation/cancellation confirmation notification tick box (US 01.05.02, 01.07.02).
+            // Sent before the confirmation (and its Done button) shows, and
+            // NonCancellable, so leaving the screen can't drop it.
+            if (state.sendNotification) {
+                // The reservation is already saved, so a failed notification only gets logged.
+                try {
+                    withContext(NonCancellable) {
+                        notificationHandler?.sendReservationConfirmation(saved, state.campsiteName, cancelled = false)
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.e(TAG, "Failed to send reservation confirmation", e)
+                }
+            }
             _uiState.update { it.copy(confirmation = saved, error = null, csvRequested = it.sendCSV) }
         }
     }
@@ -498,6 +529,7 @@ class ReserveViewModel(
                     app.container.reservationRepository,
                     app.container.userRepository,
                     app.container.currentUserId,
+                    app.container.notificationHandler,
                 )
             }
         }

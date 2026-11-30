@@ -1,5 +1,6 @@
 package com.campsitereservationapp.ui.owner
 
+import com.campsitereservationapp.ui.popBackSafely
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -78,7 +79,7 @@ fun OwnerWaitlistScreen(
 
     OwnerWaitlistContent(
         state = state,
-        onBack = { navController.popBackStack() },
+        onBack = { navController.popBackSafely() },
         onEdit = { id -> navController.navigate("OwnerEditLotteryCampsiteSelectionScreen/$id") },
         onNotify = { id -> navController.navigate("NotifyWaitlist/$id") },
         onRequestDraw = viewModel::requestDraw,

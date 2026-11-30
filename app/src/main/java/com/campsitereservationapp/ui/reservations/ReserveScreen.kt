@@ -1,5 +1,6 @@
 package com.campsitereservationapp.ui.reservations
 
+import com.campsitereservationapp.ui.popBackSafely
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -141,7 +142,7 @@ fun ReserveScreen(
     ) {
         ScreenHeader(
             title = "Reserve Your Dates",
-            onBack = { navController.popBackStack() },
+            onBack = { navController.popBackSafely() },
             subtitle = state.campsiteName.ifBlank { null },
         )
         if (campsitesAvailable.count() > 1 && isLoaded.value) {
@@ -196,14 +197,14 @@ fun ReserveScreen(
                 campsiteLocation = state.campsiteLocation,
                 campsiteCapacity = state.campsiteCapacity,
                 reservation = confirmation,
-                onDone = { navController.popBackStack() },
+                onDone = { navController.popBackSafely() },
             )
             blockedReason != null -> LotteryHint(blockedReason)
             else -> ReserveForm(state, viewModel,
                 onReserveClicked = {
                     viewModel.reserve()
                 },
-                onCancelClicked = { navController.popBackStack() },
+                onCancelClicked = { navController.popBackSafely() },
             )
         }
         Spacer(modifier = Modifier.height(24.dp))
@@ -264,6 +265,15 @@ private fun ReserveForm(
             colors = CheckboxDefaults.colors(checkedColor = CampPrimary),
         )
         Text("I want a downloadable CSV of my reservation.", fontSize = 15.sp, color = CampText)
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Checkbox(
+            onCheckedChange = viewModel::onToggleSendNotification,
+            checked = state.sendNotification,
+            colors = CheckboxDefaults.colors(checkedColor = CampPrimary),
+        )
+        // Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 30, 2026; reservation/cancellation confirmation notification tick box (US 01.05.02, 01.07.02).
+        Text("Send me a notification confirming my reservation.", fontSize = 15.sp, color = CampText)
     }
 
     Spacer(modifier = Modifier.height(16.dp))

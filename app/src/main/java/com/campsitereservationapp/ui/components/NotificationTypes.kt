@@ -2,6 +2,7 @@ package com.campsitereservationapp.ui.components
 
 import androidx.compose.ui.graphics.Color
 import com.campsitereservationapp.model.NotificationType
+import com.campsitereservationapp.ui.theme.CampTertiary
 import com.campsitereservationapp.ui.theme.CampPrimary
 import com.campsitereservationapp.ui.theme.CampRed
 import com.campsitereservationapp.ui.theme.CampSecondary
@@ -34,6 +35,9 @@ fun notificationTypeLabel(type: NotificationType): String = when (type) {
     NotificationType.OWNER_MESSAGE -> "Owner message"
     NotificationType.RESERVATION_REJECTED -> "Rejected"
     NotificationType.SHARED_LOTTERY_OPENED -> "Lottery opened"
+    // Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 30, 2026; reservation/cancellation confirmation notification tick box (US 01.05.02, 01.07.02).
+    NotificationType.RESERVATION_CONFIRMED -> "Reserved"
+    NotificationType.RESERVATION_CANCELLED -> "Cancelled"
 }
 
 /**
@@ -48,4 +52,7 @@ fun notificationTypeColor(type: NotificationType): Color = when (type) {
     NotificationType.OWNER_MESSAGE -> CampSecondary
     NotificationType.RESERVATION_REJECTED -> CampRed
     NotificationType.SHARED_LOTTERY_OPENED -> CampYellow
+    // Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 30, 2026; reservation/cancellation confirmation notification tick box (US 01.05.02, 01.07.02).
+    NotificationType.RESERVATION_CONFIRMED -> CampPrimary
+    NotificationType.RESERVATION_CANCELLED -> CampTertiary
 }

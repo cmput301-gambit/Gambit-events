@@ -205,6 +205,31 @@ class NotificationHandler(private val notificationRepository: NotificationReposi
     )
 
     /**
+     * Sends the entrant a confirmation of a reservation they made or
+     * cancelled, and saves it to their inbox (US 01.05.02, 01.07.02). Only
+     * called when they tick the box, so it ignores the opt-out like the
+     * rejection notice does.
+     *
+     * @param reservation the reservation that was made or cancelled
+     * @param campsiteName name of the campsite, shown in the message
+     * @param cancelled true for a cancellation, false for a new reservation
+     * @param today the date to put on the notification
+     * @return the saved notification
+     *
+     * Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 30, 2026; reservation/cancellation confirmation notification tick box (US 01.05.02, 01.07.02).
+     */
+    suspend fun sendReservationConfirmation(
+        reservation: Reservation,
+        campsiteName: String,
+        cancelled: Boolean,
+        today: LocalDate = LocalDate.now(),
+    ): Notification = notificationRepository.add(
+        Notification.reservationConfirmation(
+            notificationRepository.newId(), reservation, campsiteName, cancelled, today
+        )
+    )
+
+    /**
      * Tells every co-owner of a shared lottery that the host opened it, and saves each notice
      * to their inbox (US 02.04.08). Like reservation rejections, it ignores the opt-out,
      * because co-owners need to know their campsites are now locked in.

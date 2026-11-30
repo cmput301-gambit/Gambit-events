@@ -1,5 +1,6 @@
 package com.campsitereservationapp.ui.messages
 
+import com.campsitereservationapp.ui.popBackSafely
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -82,7 +83,7 @@ fun ConversationScreen(
     LaunchedEffect(reservationId) { viewModel.load(reservationId) }
     ConversationContent(
         state = state,
-        onBack = { navController.popBackStack() },
+        onBack = { navController.popBackSafely() },
         onDraftChanged = viewModel::onDraftChanged,
         onSend = viewModel::send,
     )

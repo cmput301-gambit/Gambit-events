@@ -1,5 +1,8 @@
 package com.campsitereservationapp.ui.entrant
 
+import com.campsitereservationapp.service.NotificationHandler
+import com.campsitereservationapp.model.NotificationType
+import com.campsitereservationapp.data.NotificationRepository
 import com.campsitereservationapp.data.CampsiteRepository
 import com.campsitereservationapp.data.LotteryRepository
 import com.campsitereservationapp.data.MockDataSource
@@ -430,5 +433,38 @@ class ReserveViewModelTest {
         advanceUntilIdle()
 
         assertFalse(viewModel.uiState.value.csvRequested)
+    }
+
+    // Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 30, 2026; tests for the confirmation notification tick box.
+    private suspend fun kotlinx.coroutines.test.TestScope.reserveWithBox(ticked: Boolean): NotificationRepository {
+        val notificationRepository = NotificationRepository(MockDataSource())
+        val viewModel = ReserveViewModel(
+            lotteryRepository, campsiteRepository, reservationRepository, userRepository,
+            "entrant-priya", NotificationHandler(notificationRepository),
+        )
+        viewModel.load("lottery-pine-ridge")
+        advanceUntilIdle()
+        viewModel.onDatesPicked(day(2), day(4))
+        viewModel.onRulesAcceptedChange(true)
+        viewModel.onToggleSendNotification(ticked)
+        viewModel.reserve()
+        advanceUntilIdle()
+        assertNotNull(viewModel.uiState.value.confirmation)
+        return notificationRepository
+    }
+
+    @Test
+    fun notificationBoxTicked_sendsOneConfirmation() = runTest {
+        val sent = reserveWithBox(ticked = true).getAll()
+
+        assertEquals(1, sent.size)
+        assertEquals("entrant-priya", sent.single().recipientId)
+        assertEquals(NotificationType.RESERVATION_CONFIRMED, sent.single().type)
+        assertTrue(sent.single().message.contains("Pine Ridge"))
+    }
+
+    @Test
+    fun notificationBoxNotTicked_sendsNothing() = runTest {
+        assertTrue(reserveWithBox(ticked = false).getAll().isEmpty())
     }
 }

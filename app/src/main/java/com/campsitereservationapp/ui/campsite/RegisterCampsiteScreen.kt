@@ -1,5 +1,6 @@
 package com.campsitereservationapp.ui.campsite
 
+import com.campsitereservationapp.ui.popBackSafely
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -92,7 +93,7 @@ fun RegisterCampsiteScreen(
     }
 
     val goBack = {
-        if (currentStep == 2) currentStep = 1 else navController.popBackStack()
+        if (currentStep == 2) currentStep = 1 else navController.popBackSafely()
     }
     // Back on step 2 returns to step 1 instead of throwing the whole form away.
     BackHandler(enabled = currentStep == 2) { currentStep = 1 }

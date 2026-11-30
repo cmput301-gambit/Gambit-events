@@ -179,7 +179,16 @@ class NotifyWaitlistViewModel(
             val recipientIds = recipientsOf(latest)
             _uiState.update { it.copy(waitlistCount = recipientIds.size) }
             if (recipientIds.isEmpty()) {
-                showError("No one is on this waitlist yet, so there's no one to notify.")
+                // Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 30, 2026; fix for the empty-waitlist error when the owner is alone on their own waitlist.
+                // The sender is never messaged, so an owner who joined their own
+                // waitlist can be the only one on it.
+                showError(
+                    if (currentUserId in latest.waitingList.entrantList) {
+                        "You're the only one on this waitlist, so there's no one else to notify."
+                    } else {
+                        "No one is on this waitlist yet, so there's no one to notify."
+                    }
+                )
                 return
             }
             val users = recipientIds.mapNotNull { userRepository.get(it) }

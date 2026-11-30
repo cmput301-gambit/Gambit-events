@@ -1,5 +1,6 @@
 package com.campsitereservationapp.ui.owner
 
+import com.campsitereservationapp.ui.popBackSafely
 import android.content.Intent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
@@ -68,7 +69,7 @@ fun OwnerCampsiteDetailsScreen(
 
     CampsiteDetailsLayout(
         state = state,
-        onClose = { navController.popBackStack() },
+        onClose = { navController.popBackSafely() },
         tag = "Owner View",
     ) {
         PillButton(

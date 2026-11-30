@@ -1,5 +1,6 @@
 package com.campsitereservationapp.ui.admin
 
+import com.campsitereservationapp.ui.popBackSafely
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -55,7 +56,7 @@ fun AdminHomeScreen(
             .verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        BackLogoBar(onBack = { navController.popBackStack() })
+        BackLogoBar(onBack = { navController.popBackSafely() })
 
         Spacer(modifier = Modifier.height(32.dp))
 

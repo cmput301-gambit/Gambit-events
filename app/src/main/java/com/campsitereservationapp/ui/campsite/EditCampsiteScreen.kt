@@ -1,5 +1,6 @@
 package com.campsitereservationapp.ui.campsite
 
+import com.campsitereservationapp.ui.popBackSafely
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -98,7 +99,7 @@ fun EditCampsiteScreen(
         if (currentStep == 2) {
             currentStep = 1
         } else {
-            navController.popBackStack()
+            navController.popBackSafely()
         }
     }
     val pickPhoto: () -> Unit = {

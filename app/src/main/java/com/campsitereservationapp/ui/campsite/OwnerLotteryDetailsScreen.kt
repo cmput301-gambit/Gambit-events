@@ -1,5 +1,6 @@
 package com.campsitereservationapp.ui.campsite
 
+import com.campsitereservationapp.ui.popBackSafely
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -122,7 +123,7 @@ fun OwnerLotteryDetailsScreen(
     ) {
         ScreenHeader(
             title = "Create Lottery",
-            onBack = { navController.popBackStack() },
+            onBack = { navController.popBackSafely() },
             subtitle = "These dates apply to every campsite you picked",
         )
 

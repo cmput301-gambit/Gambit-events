@@ -1,5 +1,6 @@
 package com.campsitereservationapp.ui.admin
 
+import com.campsitereservationapp.ui.popBackSafely
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -88,7 +89,7 @@ fun AdminImageListScreen(
     ) {
         ScreenHeader(
             title = "Uploaded Images",
-            onBack = { navController.popBackStack() },
+            onBack = { navController.popBackSafely() },
             subtitle = when {
                 state.isLoading -> "Loading..."
                 state.images.size == 1 -> "1 image"

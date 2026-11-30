@@ -1,5 +1,6 @@
 package com.campsitereservationapp.ui.home
 
+import com.campsitereservationapp.ui.popBackSafely
 import android.content.Context
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -62,7 +63,7 @@ fun PolicyAndGuidelinesScreen(
                 contentDescription = "Back",
                 modifier = Modifier
                     .size(36.dp)
-                    .clickable(onClick = {navController.popBackStack()})
+                    .clickable(onClick = {navController.popBackSafely()})
             )
             Spacer(modifier = Modifier.padding(horizontal = 20.dp))
             Text(

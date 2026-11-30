@@ -1,5 +1,8 @@
 package com.campsitereservationapp.ui.campsite
 
+import com.campsitereservationapp.service.NotificationHandler
+import com.campsitereservationapp.model.NotificationType
+import com.campsitereservationapp.data.NotificationRepository
 import com.campsitereservationapp.data.CampsiteRepository
 import com.campsitereservationapp.data.MockDataSource
 import com.campsitereservationapp.data.ReservationRepository
@@ -246,5 +249,37 @@ class ReservationListViewModelTest {
         advanceUntilIdle()
         assertFalse(viewModel.uiState.value.showPast)
         assertEquals(listOf("r1"), viewModel.uiState.value.reservations.map { it.reservation.id })
+    }
+
+    // Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 30, 2026; tests for the confirmation notification tick box.
+    private suspend fun TestScope.cancelWithBox(ticked: Boolean): NotificationRepository {
+        val notificationRepository = NotificationRepository(MockDataSource())
+        val viewModel = ReservationListViewModel(
+            reservationRepository, campsiteRepository, "entrant-priya", today,
+            NotificationHandler(notificationRepository),
+        )
+        startCollecting(viewModel)
+        advanceUntilIdle()
+        viewModel.onToggleSendNotification(ticked)
+        viewModel.cancel("r1")
+        advanceUntilIdle()
+        assertEquals(ReservationStatus.CANCELLED, reservationRepository.get("r1")?.status)
+        // The box is cleared after a cancel, so it isn't ticked for the next one.
+        assertFalse(viewModel.uiState.value.sendNotification)
+        return notificationRepository
+    }
+
+    @Test
+    fun cancelNotificationBoxTicked_sendsOneConfirmation() = runTest {
+        val sent = cancelWithBox(ticked = true).getAll()
+
+        assertEquals(1, sent.size)
+        assertEquals(NotificationType.RESERVATION_CANCELLED, sent.single().type)
+        assertTrue(sent.single().message.contains("Pine Ridge"))
+    }
+
+    @Test
+    fun cancelNotificationBoxNotTicked_sendsNothing() = runTest {
+        assertTrue(cancelWithBox(ticked = false).getAll().isEmpty())
     }
 }

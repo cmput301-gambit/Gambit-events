@@ -1,5 +1,6 @@
 package com.campsitereservationapp.ui.campsite
 
+import com.campsitereservationapp.ui.popBackSafely
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -116,7 +117,7 @@ fun CampsiteDetailsScreen(
 
     CampsiteDetailsLayout(
         state = state,
-        onClose = { navController.popBackStack() },
+        onClose = { navController.popBackSafely() },
         tag = if (isAdmin) "Admin View" else null,
         showRateButton = !isAdmin && !state.hasGivenRating,
         onRate = {
@@ -132,7 +133,7 @@ fun CampsiteDetailsScreen(
                 icon = AppIcons.Delete,
                 onClick = {
                     viewModel.deleteCampsite(state.viewedCampsite.id)
-                    navController.popBackStack()
+                    navController.popBackSafely()
                 },
                 color = CampRed,
                 modifier = Modifier.fillMaxWidth(),

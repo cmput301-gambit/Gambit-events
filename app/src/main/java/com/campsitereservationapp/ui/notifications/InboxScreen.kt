@@ -1,5 +1,6 @@
 package com.campsitereservationapp.ui.notifications
 
+import com.campsitereservationapp.ui.popBackSafely
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -101,7 +102,7 @@ fun InboxScreen(
         inbox = inbox,
         conversations = conversations,
         asOwner = asOwner,
-        onBack = { navController.popBackStack() },
+        onBack = { navController.popBackSafely() },
         onOpenConversation = { id -> navController.navigate("Conversation/$id") },
         onNotificationTapped = { notification ->
             inboxViewModel.onNotificationTapped(notification)

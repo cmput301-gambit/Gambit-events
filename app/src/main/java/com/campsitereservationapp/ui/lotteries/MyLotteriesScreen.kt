@@ -1,5 +1,6 @@
 package com.campsitereservationapp.ui.lotteries
 
+import com.campsitereservationapp.ui.popBackSafely
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -76,7 +77,7 @@ fun MyLotteriesScreen(
     val state by viewModel.uiState.collectAsState()
     MyLotteriesContent(
         state = state,
-        onBack = { navController.popBackStack() },
+        onBack = { navController.popBackSafely() },
         onOpenCampsite = { id -> navController.navigate("EntrantCampsiteDetails/$id") },
         onBook = { lotteryId -> navController.navigate("Reserve/$lotteryId") },
         onFindCampsites = { navController.navigate("EntrantCampsiteSearch") },

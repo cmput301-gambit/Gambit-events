@@ -8,6 +8,7 @@
  */
 package com.campsitereservationapp.ui.profile
 
+import com.campsitereservationapp.ui.popBackSafely
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -37,7 +38,7 @@ fun AccessibilityScreen(navController: NavController) {
             .statusBarsPadding()
             .verticalScroll(rememberScrollState())
     ) {
-        IconButton(onClick = { navController.popBackStack() }) {
+        IconButton(onClick = { navController.popBackSafely() }) {
             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
         }
         AccessibilitySettingsSection()

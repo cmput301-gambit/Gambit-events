@@ -1,5 +1,6 @@
 package com.campsitereservationapp.ui.reservations
 
+import com.campsitereservationapp.ui.popBackSafely
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.width
@@ -94,11 +95,12 @@ fun ReservationListScreen(
 
     ReservationListContent(
         state = state,
-        onBack = { navController.popBackStack() },
+        onBack = { navController.popBackSafely() },
         onShowPastChange = viewModel::onShowPastChange,
         onCancel = viewModel::cancel,
         onMessage = { navController.navigate("Conversation/$it") },
         onCheckedChanged = viewModel::onToggleReceiveCSV,
+        onNotifyChanged = viewModel::onToggleSendNotification,
         onCsvLaunched = viewModel::onCsvLaunched,
         onSendCsv = viewModel::sendCSV
     )
@@ -125,6 +127,7 @@ fun ReservationListContent(
     onCsvLaunched: () -> Unit,
     onSendCsv: (Context, Uri, ReservationListItem?) -> Unit,
     onMessage: (reservationId: String) -> Unit = {},
+    onNotifyChanged: (Boolean) -> Unit = {},
 ) {
     // The reservation the entrant tapped Cancel on, waiting for confirmation.
     var toCancel by remember { mutableStateOf<ReservationListItem?>(null) }
@@ -200,6 +203,7 @@ fun ReservationListContent(
     val dismissDialog = {
         toCancel = null
         onCheckedChanged(false)
+        onNotifyChanged(false)
     }
 
     // Confirmation box, so a stray tap can't cancel a trip.
@@ -222,6 +226,20 @@ fun ReservationListContent(
                         )
                         Text(
                             "I want a downloadable CSV of my cancellation.",
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Checkbox(
+                            onCheckedChange = onNotifyChanged,
+                            checked = state.sendNotification
+                        )
+                        Text(
+                            // Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 30, 2026; reservation/cancellation confirmation notification tick box (US 01.05.02, 01.07.02).
+                            "Send me a notification confirming my cancellation.",
                             modifier = Modifier.weight(1f),
                         )
                     }

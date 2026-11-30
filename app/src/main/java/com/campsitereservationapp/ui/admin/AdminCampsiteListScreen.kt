@@ -1,5 +1,6 @@
 package com.campsitereservationapp.ui.admin
 
+import com.campsitereservationapp.ui.popBackSafely
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -78,7 +79,7 @@ fun AdminCampsiteListScreen(
     ) {
         ScreenHeader(
             title = "Campsites",
-            onBack = { navController.popBackStack() },
+            onBack = { navController.popBackSafely() },
             subtitle = when {
                 state.isLoading -> "Loading..."
                 state.campsites.size == 1 -> "1 campsite"

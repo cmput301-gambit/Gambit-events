@@ -1,5 +1,6 @@
 package com.campsitereservationapp.ui.owner
 
+import com.campsitereservationapp.ui.popBackSafely
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -71,7 +72,7 @@ fun NotifyWaitlistScreen(
     LaunchedEffect(lotteryId) { viewModel.load(lotteryId) }
     NotifyWaitlistContent(
         state = state,
-        onBack = { navController.popBackStack() },
+        onBack = { navController.popBackSafely() },
         onDraftChanged = viewModel::onDraftChanged,
         onSend = viewModel::send,
     )
