@@ -32,6 +32,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.campsitereservationapp.model.Campsite
+import com.campsitereservationapp.ui.theme.CampPrimary
+import com.campsitereservationapp.ui.theme.CampSecondary
 import com.campsitereservationapp.ui.theme.CampsiteReservationAppTheme
 
 /**
@@ -65,6 +67,7 @@ fun CampsitePosterCard(
     buttonText: String,
     onButtonClick: () -> Unit,
     buttonIcon: ImageVector? = null,
+    cardColor: Color = CampPrimary,
     modifier: Modifier = Modifier,
 ) {
     val bitmap = rememberImageBitmap(poster)
@@ -73,7 +76,7 @@ fun CampsitePosterCard(
             .fillMaxWidth()
             .defaultMinSize(minHeight = 200.dp)
             .clip(RoundedCornerShape(28.dp))
-            .background(MaterialTheme.colorScheme.primary),
+            .background(color = CampPrimary),
     ) {
         if (bitmap != null) {
             Image(
@@ -129,7 +132,7 @@ fun CampsitePosterCard(
                 onClick = onButtonClick,
                 shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.secondary,
+                    containerColor = CampSecondary,
                     contentColor = MaterialTheme.colorScheme.onSecondary,
                 ),
                 contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
