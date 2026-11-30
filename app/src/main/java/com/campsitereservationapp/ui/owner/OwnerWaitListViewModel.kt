@@ -23,7 +23,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
@@ -105,6 +107,20 @@ class OwnerWaitlistViewModel(
     val messageRepository: MessageRepository,
     imageRepository: ImageRepository,
 ) : ViewModel() {
+
+    init {
+        // Finish any lottery whose registration ended while the app was open,
+        // so the owner doesn't need to restart the app to see the results.
+        viewModelScope.launch {
+            try {
+                lotteryRepository.drawDueLotteries()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("OwnerWaitlist", "Failed to draw due lotteries", e)
+            }
+        }
+    }
 
     // The lottery the admin tapped Remove on, until they confirm or cancel.
     private val pendingRemovalId = MutableStateFlow<String?>(null)
@@ -190,7 +206,12 @@ class OwnerWaitlistViewModel(
         pendingDrawId.value = null
         viewModelScope.launch {
             try {
-                if (!lotteryRepository.drawNow(lotteryId, currentOwnerId)) {
+                // NonCancellable: leaving the screen must not stop a draw halfway,
+                // which left it stuck until the app was restarted.
+                val drew = withContext(NonCancellable) {
+                    lotteryRepository.drawNow(lotteryId, currentOwnerId)
+                }
+                if (!drew) {
                     Log.w("OwnerWaitlist", "Lottery $lotteryId could not be drawn")
                 }
             } catch (e: CancellationException) {

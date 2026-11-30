@@ -118,14 +118,20 @@ class LotteryRepository(
         // One snapshot of the lotteries ready to draw, not a live stream.
         // Ask the server, not the phone's cache, so recent changes are seen. CRUCIAL
         val ready = getAll().filter { it.stage == LotteryStatus.DRAWN }
-        for (lottery in ready) {
-            // Null means another device already drew it, so skip.
-            val drawn = modify(lottery.id) { it.drawn() } ?: continue
-            val campsites = drawn.campsiteIds.mapNotNull { campsiteRepository.get(it) }
-            handler.sendResultNotifications(drawn, campsites)
-            modify(drawn.id) { it.markNotified() }
-        }
+        for (lottery in ready) drawAndNotify(lottery.id, handler)
         return true
+    }
+
+    /**
+     * Draws one lottery in the DRAWN stage and sends its win/lose
+     * notifications. Does nothing if it isn't DRAWN (for example, another
+     * device already drew it).
+     */
+    private suspend fun drawAndNotify(lotteryId: String, handler: NotificationHandler) {
+        val drawn = modify(lotteryId) { it.drawn() } ?: return
+        val campsites = drawn.campsiteIds.mapNotNull { campsiteRepository.get(it) }
+        handler.sendResultNotifications(drawn, campsites)
+        modify(drawn.id) { it.markNotified() }
     }
 
     /**
@@ -150,7 +156,6 @@ class LotteryRepository(
         // Only start a transaction for lotteries that are actually due.
         // Ask the server, not the phone's cache, so recent changes are seen. CRUCIAL
         val due = getAll().filter { it.readyToDraw(today) != null }
-            .filter { it.readyToDraw(today) != null }
         for (lottery in due) {
             // Null means another device already moved it, which is fine.
             modify(lottery.id) { it.readyToDraw(today) }
@@ -174,11 +179,14 @@ class LotteryRepository(
      * OPEN, isn't theirs, or this repository has no [notificationHandler]
      */
     suspend fun drawNow(lotteryId: String, hostId: String): Boolean {
-        if (notificationHandler == null) return false
+        val handler = notificationHandler ?: return false
         modify(lotteryId) { lottery ->
             if (lottery.ownerId == hostId) lottery.readyToDrawNow() else null
         } ?: return false
-        return drawLotteries()
+        // Draw this lottery directly, not through a scan of every lottery,
+        // so it is finished straight away instead of on the next app start.
+        drawAndNotify(lotteryId, handler)
+        return true
     }
 
     /**
