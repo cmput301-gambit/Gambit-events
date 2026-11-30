@@ -147,7 +147,7 @@ fun OwnerWaitlistContent(
             .padding(horizontal = 20.dp)
     ) {
         ScreenHeader(
-            title = "Lottery Waitlists",
+            title = "Your Lotteries",
             onBack = onBack,
             subtitle = when {
                 state.lotteries.isEmpty() -> null

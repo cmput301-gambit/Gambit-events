@@ -43,7 +43,7 @@ import com.campsitereservationapp.ui.theme.CampsiteReservationAppTheme
  * **Purpose:** shows the owner's own campsites as big poster cards, each with
  * an Edit button, and gives every owner task through the bottom bar:
  * Campsites (your campsites, add one), Lotteries (create, shared lotteries,
- * waitlists), Guests (reservations, sent notifications) and Profile (edit
+ * your lotteries), Guests (reservations, sent notifications) and Profile (edit
  * profile, switch to the entrant or admin view).
  *
  * **Design rationale:** laid out like the entrant home page (mail icon and
@@ -79,7 +79,7 @@ fun OwnerHomeScreen(
             BarTab(
                 "Lotteries", AppIcons.LotteryTab, CampSecondary,
                 actions = listOf(
-                    MenuAction("Lottery Waitlists", AppIcons.ListView) { go("OwnerWaitlists") },
+                    MenuAction("Your Lotteries", AppIcons.ListView) { go("OwnerWaitlists") },
                     // Lets owners list campsites in another owner's lottery (US 02.04.08).
                     MenuAction("Shared Lotteries", AppIcons.Group) { go("SharedLotteries") },
                     MenuAction("Create Lottery", AppIcons.Add) { go("OwnerLotteryCampsiteSelectionScreen") },
