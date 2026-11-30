@@ -6,8 +6,8 @@
  * call cb() from AccessibilitySettings.kt, so they switch without restarting
  * the app. The rest are plain constants.
  *
- * Outstanding issues: only CampPrimary, CampSecondary and CampRed have colour
- * blind versions.
+ * Outstanding issues: only CampPrimary, CampPrimaryDark, CampPrimaryLight,
+ * CampSecondary and CampRed have colour blind versions.
  *
  * Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 30, 2026; file header and KDoc for the first seven colours.
  */
@@ -36,11 +36,18 @@ val CampTertiary = Color(0xFFC3C4C2)
 /** White text on coloured buttons and white cards. */
 val CampWhite = Color(0xFFFFFFFF)
 
-/** Dark green for page titles. */
-val CampPrimaryDark = Color(0xFF2C3E2B)
+/**
+ * Dark green for page titles (dark blue in colour blind mode).
+ *
+ */
+val CampPrimaryDark: Color get() = cb(Color(0xFF2C3E2B), Color(0xFF003A5C))
 
-/** Pale green behind the user's own chat bubbles and other light green highlights. */
-val CampPrimaryLight = Color(0xFFDCE5D3)
+/**
+ * Pale green behind the users own chat bubbles and other light green
+ * highlights (pale blue in colour blind mode).
+ *
+ */
+val CampPrimaryLight: Color get() = cb(Color(0xFFDCE5D3), Color(0xFFD3E5F2))
 
 /** Light cream for popups and boxes that sit inside a grey card. */
 val CampCream = Color(0xFFF5F1EA)
