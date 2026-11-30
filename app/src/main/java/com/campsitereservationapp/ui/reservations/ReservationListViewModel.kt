@@ -1,5 +1,6 @@
 package com.campsitereservationapp.ui.campsite
 
+import com.campsitereservationapp.service.NotificationHandler
 import android.content.Context
 import android.net.Uri
 import android.util.Log
@@ -53,6 +54,7 @@ data class ReservationListUiState(
     val showPast: Boolean = false,
     val isLoading: Boolean = true,
     val sendCSV: Boolean = false,
+    val sendNotification: Boolean = false,
     val csvRequested: Boolean = false,
 )
 
@@ -82,6 +84,7 @@ class ReservationListViewModel(
     campsiteRepository: CampsiteRepository,
     entrantId: String,
     today: LocalDate = LocalDate.now(),
+    private val notificationHandler: NotificationHandler? = null,
 ) : ViewModel() {
 
     private val showPast = MutableStateFlow(false)
@@ -89,6 +92,7 @@ class ReservationListViewModel(
     //Checkbox state
     private val isSendCSV = MutableStateFlow(false)
     private val csvRequested = MutableStateFlow(false)
+    private val isSendNotification = MutableStateFlow(false)
 
     /** The current screen state, updated whenever reservations or campsites change. */
     val uiState: StateFlow<ReservationListUiState> =
@@ -96,9 +100,10 @@ class ReservationListViewModel(
             reservationRepository.observeForEntrant(entrantId),
             campsiteRepository.observeAll(),
             showPast,
-            isSendCSV,
+            // Paired, since combine takes at most five flows.
+            isSendCSV.combine(isSendNotification) { csv, notify -> csv to notify },
             csvRequested,
-        ) { reservations, campsites, past, csv, csvReq ->
+        ) { reservations, campsites, past, (csv, notify), csvReq ->
             val namesById = campsites.associate { it.id to it.name }
             val shown = reservations
                 .filter {
@@ -117,6 +122,7 @@ class ReservationListViewModel(
                 showPast = past,
                 isLoading = false,
                 sendCSV = csv,
+                sendNotification = notify,
                 csvRequested = csvReq,
             )
         }.stateIn(
@@ -140,8 +146,13 @@ class ReservationListViewModel(
     fun cancel(reservationId: String) {
         viewModelScope.launch {
             try {
-                reservationRepository.cancel(reservationId)
+                val campsiteName = uiState.value.reservations
+                    .firstOrNull { it.reservation.id == reservationId }?.campsiteName.orEmpty()
+                val cancelled = reservationRepository.cancel(reservationId)
                 csvRequested.update { isSendCSV.value }
+                if (cancelled != null && isSendNotification.value) {
+                    notificationHandler?.sendReservationConfirmation(cancelled, campsiteName, cancelled = true)
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -149,8 +160,19 @@ class ReservationListViewModel(
                 // stays in the list, which is the truth.
             } finally {
                 isSendCSV.update { false }
+                isSendNotification.update { false }
             }
         }
+    }
+
+    /**
+     * Toggles whether a confirmation notification is sent when the
+     * cancellation goes through (US 01.07.02).
+     *
+     * @param newState true to send the notification
+     */
+    fun onToggleSendNotification(newState: Boolean) {
+        isSendNotification.value = newState
     }
 
     fun onCsvLaunched() {
@@ -227,6 +249,7 @@ class ReservationListViewModel(
                     app.container.reservationRepository,
                     app.container.campsiteRepository,
                     app.container.currentUserId,
+                    notificationHandler = app.container.notificationHandler,
                 )
             }
         }

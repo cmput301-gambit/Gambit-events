@@ -189,4 +189,30 @@ class NotificationTest {
         assertFalse(notice.read)
         assertTrue(notice.isValid())
     }
+
+    @Test
+    fun reservationConfirmation_coversBothBookingAndCancelling() {
+        val reservation = Reservation(
+            id = "res-2",
+            entrantId = "entrant-priya",
+            campsiteId = "campsite-pine-ridge",
+            lotteryId = "lottery-1",
+            dates = DateRange(LocalDate.of(2026, 12, 2), LocalDate.of(2026, 12, 4)),
+        )
+
+        val booked = Notification.reservationConfirmation(
+            "n-2", reservation, "Pine Ridge", cancelled = false, LocalDate.of(2026, 11, 30)
+        )
+        val cancelled = Notification.reservationConfirmation(
+            "n-3", reservation, "Pine Ridge", cancelled = true, LocalDate.of(2026, 11, 30)
+        )
+
+        assertEquals(NotificationType.RESERVATION_CONFIRMED, booked.type)
+        assertEquals(NotificationType.RESERVATION_CANCELLED, cancelled.type)
+        assertEquals("entrant-priya", booked.recipientId)
+        assertTrue(booked.message.contains("confirmed"))
+        assertTrue(cancelled.message.contains("cancelled"))
+        assertTrue(booked.isValid())
+        assertTrue(cancelled.isValid())
+    }
 }

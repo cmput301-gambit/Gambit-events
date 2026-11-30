@@ -21,6 +21,12 @@ enum class NotificationType {
 
     /** The host opened a shared lottery a co-owner added campsites to (US 02.04.08). */
     SHARED_LOTTERY_OPENED,
+
+    /** Confirms a reservation the entrant made, if they asked for it (US 01.05.02). */
+    RESERVATION_CONFIRMED,
+
+    /** Confirms a reservation the entrant cancelled, if they asked for it (US 01.07.02). */
+    RESERVATION_CANCELLED,
 }
 
 /**
@@ -200,6 +206,34 @@ data class Notification(
                 if (reservation.rejectionReason.isBlank()) "" else " Reason: ${reservation.rejectionReason}",
             createdAt = createdAt,
             senderId = ownerId,
+        )
+
+        /**
+         * Creates a confirmation of a reservation the entrant made or
+         * cancelled, sent when they tick the notification box (US 01.05.02,
+         * 01.07.02). It has no sender: the app sends it.
+         *
+         * @param id unique ID for the notification
+         * @param reservation the reservation that was made or cancelled
+         * @param campsiteName name of the campsite, shown in the message
+         * @param cancelled true for a cancellation, false for a new reservation
+         * @param createdAt the date the notification is created
+         * @return a new unread confirmation
+         */
+        fun reservationConfirmation(
+            id: String,
+            reservation: Reservation,
+            campsiteName: String,
+            cancelled: Boolean,
+            createdAt: LocalDate,
+        ): Notification = Notification(
+            id = id,
+            recipientId = reservation.entrantId,
+            lotteryId = reservation.lotteryId,
+            type = if (cancelled) NotificationType.RESERVATION_CANCELLED else NotificationType.RESERVATION_CONFIRMED,
+            message = (if (cancelled) "You cancelled your reservation at " else "Your reservation is confirmed at ") +
+                "$campsiteName for ${reservation.dates.start} to ${reservation.dates.finish}.",
+            createdAt = createdAt,
         )
 
         /**

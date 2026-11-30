@@ -100,6 +100,7 @@ fun ReservationListScreen(
         onCancel = viewModel::cancel,
         onMessage = { navController.navigate("Conversation/$it") },
         onCheckedChanged = viewModel::onToggleReceiveCSV,
+        onNotifyChanged = viewModel::onToggleSendNotification,
         onCsvLaunched = viewModel::onCsvLaunched,
         onSendCsv = viewModel::sendCSV
     )
@@ -126,6 +127,7 @@ fun ReservationListContent(
     onCsvLaunched: () -> Unit,
     onSendCsv: (Context, Uri, ReservationListItem?) -> Unit,
     onMessage: (reservationId: String) -> Unit = {},
+    onNotifyChanged: (Boolean) -> Unit = {},
 ) {
     // The reservation the entrant tapped Cancel on, waiting for confirmation.
     var toCancel by remember { mutableStateOf<ReservationListItem?>(null) }
@@ -223,6 +225,19 @@ fun ReservationListContent(
                         )
                         Text(
                             "I want a downloadable CSV of my cancellation.",
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Checkbox(
+                            onCheckedChange = onNotifyChanged,
+                            checked = state.sendNotification
+                        )
+                        Text(
+                            "Send me a notification confirming my cancellation.",
                             modifier = Modifier.weight(1f),
                         )
                     }

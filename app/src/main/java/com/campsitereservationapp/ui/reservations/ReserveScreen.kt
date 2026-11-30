@@ -266,6 +266,14 @@ private fun ReserveForm(
         )
         Text("I want a downloadable CSV of my reservation.", fontSize = 15.sp, color = CampText)
     }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Checkbox(
+            onCheckedChange = viewModel::onToggleSendNotification,
+            checked = state.sendNotification,
+            colors = CheckboxDefaults.colors(checkedColor = CampPrimary),
+        )
+        Text("Send me a notification confirming my reservation.", fontSize = 15.sp, color = CampText)
+    }
 
     Spacer(modifier = Modifier.height(16.dp))
     RulesConfirmationCard(
