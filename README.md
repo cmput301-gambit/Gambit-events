@@ -28,7 +28,7 @@ All project deliverables are in the [Wiki](https://github.com/cmput301-gambit/ga
 ## AI Use Statement
 
 **Anthropic Claude (Opus 5.5 and Sonnet 5.5, via Claude Code):** KDoc comments, bug fixing, UI polish, architectural consultation and unit testing (about 30% of the work). Code written with AI help is marked in the source with an inline `Citation:` comment.
-
+The messaging, waitlist notification and QR code stories (US 02.12.01, 01.14.01, 02.10.01, 02.10.02, 02.02.01) about 30-40% of logic written with Claude Code Opus 5.5, so they aren't marked line by line.
 ## License
 
 Apache License 2.0. See [LICENSE](LICENSE).
