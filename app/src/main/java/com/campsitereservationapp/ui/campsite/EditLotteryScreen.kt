@@ -203,8 +203,11 @@ fun EditLotteryScreen(
 private fun leaveEditLottery(navController: NavController) {
     val cameFromChooser = navController.previousBackStackEntry?.destination?.route
         ?.startsWith("OwnerEditLotteryCampsiteSelectionScreen") == true
-    navController.popBackSafely()
-    if (cameFromChooser) navController.popBackSafely()
+    // Only the owner's tap is guarded. The chooser underneath is still animating
+    // in after the first pop, so the second pop must skip the guard.
+    // Citation: Claude Opus 5.5 (Anthropic), via Claude Code, accessed Nov 30, 2026; fix for Edit Lottery no longer skipping the chooser.
+    if (!navController.popBackSafely()) return
+    if (cameFromChooser) navController.popBackStack()
 }
 
 /**

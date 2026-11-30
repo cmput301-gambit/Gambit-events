@@ -171,9 +171,9 @@ class LotteryRepository(
      * won. Only the lottery's host can do this, since only the host
      * controls its stage (US 02.04.08).
      *
-     * Moving it to DRAWN happens inside modify and the draw itself goes
-     * through [drawLotteries], so a lottery is still drawn and notified only
-     * once, even if the automatic draw runs at the same time.
+     * Moving it to DRAWN and the draw itself ([drawAndNotify]) both happen
+     * inside modify, so a lottery is still drawn and notified only once, even
+     * if the automatic draw runs at the same time.
      *
      * @param lotteryId the lottery to draw
      * @param hostId the owner asking; must be the lottery's host

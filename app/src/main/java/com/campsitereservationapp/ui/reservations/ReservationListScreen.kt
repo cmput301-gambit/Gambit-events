@@ -203,6 +203,7 @@ fun ReservationListContent(
     val dismissDialog = {
         toCancel = null
         onCheckedChanged(false)
+        onNotifyChanged(false)
     }
 
     // Confirmation box, so a stray tap can't cancel a trip.
