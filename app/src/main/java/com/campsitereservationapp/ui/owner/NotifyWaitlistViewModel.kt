@@ -179,7 +179,15 @@ class NotifyWaitlistViewModel(
             val recipientIds = recipientsOf(latest)
             _uiState.update { it.copy(waitlistCount = recipientIds.size) }
             if (recipientIds.isEmpty()) {
-                showError("No one is on this waitlist yet, so there's no one to notify.")
+                // The sender is never messaged, so an owner who joined their own
+                // waitlist can be the only one on it.
+                showError(
+                    if (currentUserId in latest.waitingList.entrantList) {
+                        "You're the only one on this waitlist, so there's no one else to notify."
+                    } else {
+                        "No one is on this waitlist yet, so there's no one to notify."
+                    }
+                )
                 return
             }
             val users = recipientIds.mapNotNull { userRepository.get(it) }

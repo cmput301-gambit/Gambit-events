@@ -86,6 +86,7 @@ class NotifyWaitlistViewModelTest {
                 listOf(
                     lottery("lottery-full", listOf("entrant-priya", "entrant-noah", "entrant-ali")),
                     lottery("lottery-empty", emptyList()),
+                    lottery("lottery-only-owner", listOf("owner-bobby")),
                     lottery("lottery-opted-out", listOf("entrant-ali")),
                     lottery("lottery-closed", listOf("entrant-priya")).copy(stage = LotteryStatus.CLOSED),
                 )
@@ -202,6 +203,22 @@ class NotifyWaitlistViewModelTest {
 
         assertEquals(
             "No one is on this waitlist yet, so there's no one to notify.",
+            viewModel.uiState.value.error,
+        )
+        assertTrue(notificationRepository.getAll().isEmpty())
+    }
+
+    @Test
+    fun ownerAloneOnOwnWaitlist_saysSo_andSendsNothing() = runTest {
+        val viewModel = loaded("owner-bobby", "lottery-only-owner")
+        advanceUntilIdle()
+
+        viewModel.onDraftChanged("Hello")
+        viewModel.send()
+        advanceUntilIdle()
+
+        assertEquals(
+            "You're the only one on this waitlist, so there's no one else to notify.",
             viewModel.uiState.value.error,
         )
         assertTrue(notificationRepository.getAll().isEmpty())
