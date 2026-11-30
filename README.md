@@ -26,7 +26,7 @@ All project deliverables are in the [Wiki](https://github.com/cmput301-gambit/ga
 
 ## AI Use Statement
 
-`Anthropic, Claude AI Sonnet 5.5: Advanced Components and stylization`
+`Anthropic, Claude AI Opus 5.5/Claude AI Sonnet 5.5: KDoc comments, Bug fixing, UI polishes, Architectural consulation, Unit testing (30%)`
 
 ## License
 
